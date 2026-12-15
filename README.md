@@ -20,3 +20,4 @@ Comandi: trascina (touch) o frecce/WASD per muoverti, E/Spazio per parlare, Q o 
 - `src/audio.js`: musica e suoni sintetizzati
 - `src/scenes/`: titolo, storia a fumetti, gioco, risultati, titoli di coda
 - `vendor/phaser.min.js`: Phaser 4.3.0 (licenza MIT)
+- `hd2d/`: prova HD-2D della Cittadella (three.js r187 in `vendor/three/`, licenza MIT)

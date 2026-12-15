@@ -238,3 +238,6 @@ export function makeArt(scene) {
   const px = scene.textures.createCanvas('px', 4, 4);
   px.getContext().fillStyle = '#fff'; px.getContext().fillRect(0, 0, 4, 4); px.refresh();
 }
+
+// usati anche dalla prova HD-2D (hd2d/)
+export { ITEMS, BASE, paint };
