@@ -1,5 +1,5 @@
 // Audio sintetizzato con Web Audio: niente file da scaricare.
-// La musica è "Jingle Bells" (pubblico dominio) in stile chiptune.
+// Musica originale in stile carillon.
 import { Save } from './save.js';
 
 let ctx = null;
@@ -17,7 +17,7 @@ export function unlockAudio() {
     master.gain.value = muted ? 0 : 0.5;
     master.connect(ctx.destination);
     musicGain = ctx.createGain();
-    musicGain.gain.value = 0.16;
+    musicGain.gain.value = 0.22;
     musicGain.connect(master);
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -61,58 +61,59 @@ function noise(dur, vol = 0.3, delay = 0) {
 }
 
 export const sfx = {
-  throw: () => tone(880, 0.06, { type: 'triangle', vol: 0.12, slide: 400 }),
+  throw: () => tone(1760, 0.05, { type: 'sine', vol: 0.05, slide: 600 }),
   hit: () => tone(520, 0.08, { vol: 0.15, slide: -200 }),
   happy: () => { tone(660, 0.08, { vol: 0.2 }); tone(990, 0.12, { vol: 0.2, delay: 0.07 }); },
   hurt: () => { noise(0.25, 0.35); tone(200, 0.3, { type: 'sawtooth', vol: 0.25, slide: -120 }); },
   pickup: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.09, { vol: 0.18, delay: i * 0.05 })),
   alarm: () => [0, 0.18, 0.36].forEach(d => tone(740, 0.12, { vol: 0.2, delay: d })),
-  blip: () => tone(1200, 0.03, { type: 'square', vol: 0.05 }),
+  blip: () => tone(1500, 0.02, { type: 'sine', vol: 0.03 }),
   bossDown: () => [392, 523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, { vol: 0.22, delay: i * 0.11, type: 'triangle' })),
   lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, { vol: 0.22, delay: i * 0.2, type: 'triangle' })),
 };
 
-// Jingle Bells (ritornello). [nota MIDI, durata in ottavi]
-const E = 64, G = 67, C = 60, D = 62, F = 65;
-const MELODY = [
-  [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,0.5],[E,4],
-  [F,1],[F,1],[F,1.5],[F,0.5],[F,1],[E,1],[E,1],[E,0.5],[E,0.5],[E,1],[D,1],[D,1],[E,1],[D,2],[G,2],
-  [E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,0.5],[E,4],
-  [F,1],[F,1],[F,1.5],[F,0.5],[F,1],[E,1],[E,1],[E,0.5],[E,0.5],[G,1],[G,1],[F,1],[D,1],[C,4],
+// Musica originale: carillon in arpeggio su un giro malinconico (Lam - Fa - Do - Sol),
+// con un tappeto morbido e una campana sui primi tempi. Diventa più calda a Pero.
+const PROG = [
+  [57, 60, 64, 69], // La minore
+  [53, 57, 60, 65], // Fa
+  [48, 52, 55, 60], // Do
+  [55, 59, 62, 67], // Sol
 ];
-const BASS = [C, G, C, G, F, C, D, G, C, G, C, G, F, C, G, C];
+const ARP = [0, 1, 2, 3, 2, 1, 2, 1];
+const TOP = [76, 0, 74, 72, 0, 72, 71, 0, 69, 0, 0, 72, 74, 0, 67, 0]; // una nota ogni 4 ottavi, 0 = pausa
 const midi = n => 440 * Math.pow(2, (n - 69) / 12);
 
 export function playMusic(tempo = 1) {
   stopMusic();
   if (!ctx) return;
-  const eighth = 0.19 / tempo;
-  let i = 0;
-  let next = ctx.currentTime + 0.05;
-  let bar = 0;
-  let barTime = next;
+  const eighth = 0.3 / tempo;
+  let step = 0;
+  let next = ctx.currentTime + 0.08;
   const schedule = () => {
-    while (next < ctx.currentTime + 0.3) {
-      const [n, len] = MELODY[i];
+    while (next < ctx.currentTime + 0.4) {
       const delay = next - ctx.currentTime;
-      tone(midi(n + 12), eighth * len * 0.9, { vol: 0.5, delay, dest: musicGain });
-      next += eighth * len;
-      i = (i + 1) % MELODY.length;
-    }
-    while (barTime < ctx.currentTime + 0.3) {
-      const delay = barTime - ctx.currentTime;
-      const b = BASS[bar % BASS.length];
-      tone(midi(b - 12), eighth * 1.6, { type: 'triangle', vol: 0.9, delay, dest: musicGain });
-      tone(midi(b - 12), eighth * 1.6, { type: 'triangle', vol: 0.7, delay: delay + eighth * 2, dest: musicGain });
-      // campanellini
-      tone(2093, 0.05, { type: 'sine', vol: 0.25, delay: delay + eighth, dest: musicGain });
-      tone(2093, 0.05, { type: 'sine', vol: 0.25, delay: delay + eighth * 3, dest: musicGain });
-      barTime += eighth * 4;
-      bar++;
+      const bar = Math.floor(step / 8) % PROG.length;
+      const chord = PROG[bar];
+      const inBar = step % 8;
+      // carillon
+      tone(midi(chord[ARP[inBar]] + 12), eighth * 2.2, { type: 'sine', vol: 0.35, delay, dest: musicGain });
+      tone(midi(chord[ARP[inBar]] + 24), eighth * 0.8, { type: 'sine', vol: 0.06, delay, dest: musicGain });
+      if (inBar === 0) {
+        // tappeto e basso
+        chord.slice(0, 3).forEach(n => tone(midi(n), eighth * 8, { type: 'triangle', vol: 0.09, delay, dest: musicGain }));
+        tone(midi(chord[0] - 12), eighth * 6, { type: 'triangle', vol: 0.4, delay, dest: musicGain });
+      }
+      if (inBar % 4 === 0) {
+        const top = TOP[Math.floor(step / 4) % TOP.length];
+        if (top) tone(midi(top), eighth * 3.5, { type: 'triangle', vol: 0.22, delay, dest: musicGain });
+      }
+      next += eighth;
+      step++;
     }
   };
   schedule();
-  musicTimer = setInterval(schedule, 100);
+  musicTimer = setInterval(schedule, 120);
 }
 
 export function stopMusic() {

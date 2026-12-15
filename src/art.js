@@ -10,23 +10,24 @@ const BASE = {
 };
 
 const PERSON = {
+  // viandante col cappuccio e una lanterna: porta la luce della Stella
   hero: [
-    '....RRRRR...',
-    '...RRRRRRT..',
-    '..RRRRRRRRT.',
-    '..TTTTTTTT..',
-    '..HSSSSSSH..',
-    '..SKSSSSKS..',
-    '..SSSSsSSS..',
-    '...SSRRSS...',
-    '..CCCCCCCC..',
-    '.CCCCRRCCCC.',
-    '.SCCCRRCCCS.',
-    '.SCCCRRCCCS.',
-    '..CCCCCCCC..',
-    '..NNN..NNN..',
-    '..NNN..NNN..',
-    '..KKK..KKK..',
+    '....CCCC....',
+    '...CCCCCC...',
+    '..CCHHHHCC..',
+    '..CHSSSSHC..',
+    '..CSKSSKSC..',
+    '..CSSSSSSC..',
+    '..CCSSSSCC..',
+    '.CCCCYYCCC..',
+    '.CCCCCCCCCK.',
+    '.CCcCCCCCKYK',
+    '.SCcCCCCCKYK',
+    '..CcCCCCC.K.',
+    '..CcCCCCC...',
+    '..CCCCCCC...',
+    '...NN.NN....',
+    '...KK.KK....',
   ],
   colleague: [
     '...HHHHHH...',
@@ -63,7 +64,7 @@ const LOOKS = {
   staff: [[0, 11, 'V'], [1, 11, 'V'], [2, 11, 'O'], [3, 11, 'O'], [4, 11, 'O'], [5, 11, 'O'], [6, 11, 'O'], [7, 11, 'O'], [8, 11, 'O'], [9, 11, 'O'], [10, 11, 'O'], [11, 11, 'O'], [12, 11, 'O'], [13, 11, 'O']],
   crown: [[0, 3, 'Y.YY.Y'], [1, 3, 'YYYYYY']],
   hood: [[0, 2, 'CCCCCCCC'], [1, 1, 'CCCCCCCCCC'], [2, 1, 'C'], [2, 10, 'C'], [3, 1, 'C'], [3, 10, 'C'], [4, 1, 'C'], [4, 10, 'C']],
-  hero: [[8, 2, 'RRRRRRRR'], [9, 1, 'R'], [10, 1, 'R']],
+  hero: [],
 };
 
 function paint(scene, key, rows, palette, scale) {
@@ -82,13 +83,19 @@ function paint(scene, key, rows, palette, scale) {
   tex.refresh();
 }
 
+function shade(hex, f = 0.7) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round((n >> 16) * f), g = Math.round(((n >> 8) & 255) * f), b = Math.round((n & 255) * f);
+  return `rgb(${r},${g},${b})`;
+}
+
 function person(scene, key, { hair, shirt, look }, scale) {
   const base = (look === 'hero' ? PERSON.hero : PERSON.colleague).map(r => r.split(''));
   for (const [y, x, pat] of LOOKS[look] || []) {
     [...pat].forEach((ch, i) => { if (base[y] && x + i < 12) base[y][x + i] = ch; });
   }
   const rows = base.map(r => r.join(''));
-  paint(scene, key, rows, { ...BASE, H: hair, C: shirt }, scale);
+  paint(scene, key, rows, { ...BASE, H: hair, C: shirt, c: shade(shirt) }, scale);
 }
 
 const ITEMS = {
@@ -107,6 +114,7 @@ const ITEMS = {
   heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
   heartEmpty: ['.aa.aa.', 'a..a..a', 'a.....a', '.a...a.', '..a.a..', '...a...'],
   snow: ['.T.', 'TTT', '.T.'],
+  flame: ['...Y...', '..YY...', '..YTY..', '.YTTY..', '.YTTTY.', 'YYTTTYY', '.YYYYY.'],
   star: ['...Y...', '..YYY..', 'YYYYYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'],
 };
 
@@ -182,6 +190,14 @@ export function makeArt(scene) {
   for (const [k, rows] of Object.entries(ITEMS)) paint(scene, k, rows, BASE, 4);
   for (const [k, rows] of Object.entries(DECOR)) paint(scene, k, rows, BASE, 4);
   FLOORS.forEach((_, i) => floorTex(scene, i));
+  // alone di luce morbido attorno al protagonista
+  const gl = scene.textures.createCanvas('glow', 260, 260);
+  const gc = gl.getContext();
+  const grad = gc.createRadialGradient(130, 130, 4, 130, 130, 130);
+  grad.addColorStop(0, 'rgba(255,214,140,0.55)');
+  grad.addColorStop(0.35, 'rgba(255,180,90,0.18)');
+  grad.addColorStop(1, 'rgba(255,160,60,0)');
+  gc.fillStyle = grad; gc.fillRect(0, 0, 260, 260); gl.refresh();
   // pixel bianco per particelle e flash
   const px = scene.textures.createCanvas('px', 4, 4);
   px.getContext().fillStyle = '#fff'; px.getContext().fillRect(0, 0, 4, 4); px.refresh();

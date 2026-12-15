@@ -6,7 +6,7 @@
 //
 // I GUARDIANI qui sotto sono SEGNAPOSTO: arriveranno i personaggi veri ispirati ai colleghi.
 
-export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#2f6fd6', look: 'hero' };
+export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#7a1f2b', look: 'hero' };
 
 // look: 'hood' | 'lens' | 'feather' | 'lantern' | 'staff' | 'crown' | 'glasses' | 'headset' | 'mug' | 'cap'
 export const COLLEAGUES = {
@@ -55,14 +55,14 @@ export const CHAPTERS = [
     intro: [
       { who: 'narratore', text: 'È la Vigilia. Sopra Milano brillano le Tre Torri: il Dritto, lo Storto e il Curvo.' },
       { who: 'narratore', text: 'Poi, all\'improvviso, la Stella in cima alla Cittadella di Vetro si spegne.' },
-      { who: 'tu', text: 'Si è spenta? Proprio stasera?' },
+      { who: 'tu', text: 'Proprio stanotte.' },
       { who: 'narratore', text: 'Si può riaccendere in un solo luogo: la Forgia di Pero. Il posto più temuto di tutti. E va fatto prima di mezzanotte.' },
       { who: 'vetro', text: 'Nessuno scende dalle Torri durante la Vigilia!' },
-      { who: 'narratore', text: 'Trascina il dito per muoverti. Le scintille della Stella partono da sole: riaccendono chiunque toccano.' },
+      { who: 'narratore', text: 'Muoviti trascinando il dito, o con le frecce. Le scintille della Stella partono da sole e riaccendono ciò che toccano.' },
     ],
     outro: [
       { who: 'vetro', text: 'Questa luce... me l\'ero dimenticata. Vai. Scendi pure.' },
-      { who: 'tu', text: 'Uno è fatto. Ora giù, sotto la città.' },
+      { who: 'tu', text: 'Allora giù. Sotto la città.' },
     ],
   },
   {
@@ -83,7 +83,7 @@ export const CHAPTERS = [
     ],
     outro: [
       { who: 'lilla', text: 'Che luce calda. Prendi il cambio verso ovest: oltre c\'è il ghiaccio.' },
-      { who: 'tu', text: 'Il ghiaccio. Benissimo.' },
+      { who: 'tu', text: 'Allora verso ovest.' },
     ],
   },
   {
@@ -99,7 +99,7 @@ export const CHAPTERS = [
     intro: [
       { who: 'narratore', text: 'Il tetto della Fiera si è trasformato in un mare congelato. Onde di vetro, ferme a metà.' },
       { who: 'ghiaccio', text: 'Silenzio. Il mare dorme, e nessuno lo sveglia.' },
-      { who: 'tu', text: 'Devo solo passare. Faccio pianissimo.' },
+      { who: 'tu', text: 'Devo solo passare.' },
     ],
     outro: [
       { who: 'ghiaccio', text: 'Il mare si scioglie un po\'. Forse non era fatto per dormire per sempre.' },

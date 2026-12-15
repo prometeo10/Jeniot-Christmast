@@ -6,12 +6,18 @@ import PlayScene from './scenes/PlayScene.js';
 import ResultScene from './scenes/ResultScene.js';
 import EndingScene from './scenes/EndingScene.js';
 
+// Aspetta i font prima di creare il gioco, così i testi nascono con il carattere giusto.
+await Promise.race([
+  Promise.all(['700 20px Cinzel', '600 20px Cinzel', '400 20px Inter', '600 20px Inter', 'italic 400 20px Inter'].map(f => document.fonts.load(f))),
+  new Promise(r => setTimeout(r, 2500)),
+]).catch(() => {});
+
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
   width: W,
   height: H,
-  backgroundColor: '#0b1a2e',
+  backgroundColor: '#05080f',
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },

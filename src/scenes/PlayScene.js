@@ -1,4 +1,4 @@
-import { W, H, txt, FONT, fadeTo } from '../ui.js';
+import { W, H, txt, title, vignette, FONT, SERIF, GOLD, fadeTo } from '../ui.js';
 import { CHAPTERS, COLLEAGUES } from '../story.js';
 import { DECOR_POOLS } from '../art.js';
 import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../audio.js';
@@ -6,6 +6,8 @@ import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../
 const SCROLL = 170;          // velocità del pavimento (px/s)
 const PLAYER_Y = 800;
 const MAX_LIVES = 5;
+// colore dei bordi (vignetta) per ogni tappa
+const STAGE_VIG = ['8,16,40', '30,10,50', '10,40,70', '40,44,48', '40,14,4'];
 
 // Ostacoli: movimento, velocità extra, raggio di collisione, scritta quando ti colpiscono
 const HAZARDS = {
@@ -63,6 +65,10 @@ export default class PlayScene extends Phaser.Scene {
     this.decor = [];
     for (let y = -100; y < H + 100; y += 170) this.spawnDecor(y);
 
+    // la luce della Stella che il protagonista porta con sé
+    this.glow = this.add.image(W / 2, PLAYER_Y, 'glow').setDepth(4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
+    this.tweens.add({ targets: this.glow, scale: 1.12, alpha: 0.42, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+    vignette(this, STAGE_VIG[cfg.floor], 0.8, 19);
     this.player = this.add.image(W / 2, PLAYER_Y, 'hero').setDepth(7);
     this.target = { x: W / 2, y: PLAYER_Y };
     this.shieldRing = this.add.circle(0, 0, 44).setStrokeStyle(4, 0x7cd1f9).setDepth(8).setVisible(false);
@@ -109,7 +115,7 @@ export default class PlayScene extends Phaser.Scene {
     }).setDepth(9);
 
     playMusic(1 + (cfg.id - 1) * 0.04);
-    this.banner(`${cfg.place}`, `🕘 ${cfg.clockFrom} · Mezzanotte si avvicina`, '#ffd23f');
+    this.banner(cfg.place, `${cfg.clockFrom} · mezzanotte si avvicina`);
     this.events.once('shutdown', () => stopMusic());
   }
 
@@ -142,27 +148,31 @@ export default class PlayScene extends Phaser.Scene {
   // ---------------------------------------------------------------- HUD
   makeHud() {
     const d = 30;
-    this.add.rectangle(0, 0, W, 92, 0x0b1a2e, 0.75).setOrigin(0).setDepth(d);
+    const bar = this.add.graphics().setDepth(d);
+    bar.fillGradientStyle(0x05080f, 0x05080f, 0x05080f, 0x05080f, 0.85, 0.85, 0, 0);
+    bar.fillRect(0, 0, W, 120);
     this.heartIcons = [];
-    for (let i = 0; i < MAX_LIVES; i++) this.heartIcons.push(this.add.image(26 + i * 32, 28, 'heart').setDepth(d + 1));
-    txt(this, 96, 58, 'PAZIENZA', 13, '#cfd8e3').setDepth(d + 1);
-    this.clockText = txt(this, W / 2, 30, this.cfg.clockFrom, 30, '#ffd23f').setDepth(d + 1);
-    this.scoreText = txt(this, W - 90, 28, '0', 26).setDepth(d + 1);
-    this.comboText = txt(this, W - 90, 58, '', 16, '#7cd1f9').setDepth(d + 1);
-    this.add.rectangle(W / 2, 74, 220, 10, 0x000000, 0.5).setDepth(d + 1);
-    this.progress = this.add.rectangle(W / 2 - 110, 74, 0, 10, 0x2e8b3e).setOrigin(0, 0.5).setDepth(d + 2);
-    this.powerText = txt(this, W / 2, 112, '', 18, '#ffffff').setDepth(d + 1);
+    for (let i = 0; i < MAX_LIVES; i++) this.heartIcons.push(this.add.image(28 + i * 26, 30, 'flame').setDepth(d + 1));
+    txt(this, 20, 56, 'LUCE', 11, '#7d8aa0').setOrigin(0, 0.5).setDepth(d + 1).setLetterSpacing(2);
+    this.clockText = title(this, W / 2, 30, this.cfg.clockFrom, 26, GOLD).setDepth(d + 1);
+    this.scoreText = txt(this, W - 56, 30, '0', 20, '#e8edf4').setOrigin(1, 0.5).setDepth(d + 1);
+    this.comboText = txt(this, W - 56, 56, '', 13, GOLD).setOrigin(1, 0.5).setDepth(d + 1);
+    this.add.rectangle(W / 2, 60, 160, 2, 0xffffff, 0.15).setDepth(d + 1);
+    this.progress = this.add.rectangle(W / 2 - 80, 60, 0, 2, 0xe8c872).setOrigin(0, 0.5).setDepth(d + 2);
+    this.powerText = txt(this, W / 2, 96, '', 13, '#e8edf4').setDepth(d + 1).setLetterSpacing(1);
 
-    const pauseBtn = txt(this, W - 22, 28, 'II', 22, '#ffffff').setDepth(d + 2).setInteractive();
-    pauseBtn.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.togglePause(); });
+    const pauseBtn = this.add.container(W - 24, 30).setDepth(d + 2);
+    pauseBtn.add([this.add.rectangle(-4, 0, 3, 14, 0xcfd8e3), this.add.rectangle(4, 0, 3, 14, 0xcfd8e3)]);
+    const hit = this.add.rectangle(W - 24, 30, 44, 44, 0x000000, 0.001).setDepth(d + 3).setInteractive({ useHandCursor: true });
+    hit.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.togglePause(); });
 
     this.pauseLayer = this.add.container(0, 0).setDepth(60).setVisible(false);
-    const bg = this.add.rectangle(0, 0, W, H, 0x0b1a2e, 0.85).setOrigin(0);
-    const t = txt(this, W / 2, H / 2 - 120, 'PAUSA', 56, '#ffd23f');
-    const t2 = txt(this, W / 2, H / 2 - 50, 'Tocca lo schermo per riprendere', 20);
-    const mute = txt(this, W / 2, H / 2 + 40, isMuted() ? '🔇 Audio spento' : '🔊 Audio acceso', 24).setInteractive();
-    mute.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); mute.setText(toggleMute() ? '🔇 Audio spento' : '🔊 Audio acceso'); });
-    const quit = txt(this, W / 2, H / 2 + 110, '⏏ Torna al menu', 24, '#ff7eb6').setInteractive();
+    const bg = this.add.rectangle(0, 0, W, H, 0x05080f, 0.88).setOrigin(0);
+    const t = title(this, W / 2, H / 2 - 120, 'Pausa', 44, GOLD);
+    const t2 = txt(this, W / 2, H / 2 - 62, 'Tocca lo schermo per riprendere', 15, '#9aa8b8', { fontStyle: 'italic 400' });
+    const mute = title(this, W / 2, H / 2 + 30, isMuted() ? 'Audio: no' : 'Audio: sì', 18, '#e8edf4').setInteractive({ useHandCursor: true });
+    mute.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); mute.setText(toggleMute() ? 'AUDIO: NO' : 'AUDIO: SÌ'); });
+    const quit = title(this, W / 2, H / 2 + 90, 'Torna al titolo', 18, '#9aa8b8').setInteractive({ useHandCursor: true });
     quit.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.ended = true; fadeTo(this, 'title'); });
     this.pauseLayer.add([bg, t, t2, mute, quit]);
     this.refreshHud();
@@ -170,10 +180,10 @@ export default class PlayScene extends Phaser.Scene {
 
   refreshHud() {
     this.heartIcons.forEach((h, i) => {
-      h.setTexture(i < this.lives ? 'heart' : 'heartEmpty').setVisible(i < Math.max(3, this.lives));
+      h.setAlpha(i < this.lives ? 1 : 0.18).setVisible(i < Math.max(3, this.lives));
     });
     this.scoreText.setText(this.score.toLocaleString('it-IT'));
-    this.comboText.setText(this.mult() > 1 ? `COMBO x${this.mult()}` : '');
+    this.comboText.setText(this.mult() > 1 ? `×${this.mult()}` : '');
   }
 
   mult() { return Math.min(5, 1 + Math.floor(this.combo / 3)); }
@@ -181,25 +191,29 @@ export default class PlayScene extends Phaser.Scene {
   addScore(n, x, y) {
     const v = n * this.mult();
     this.score += v;
-    if (x !== undefined) this.pop(x, y, `+${v}`, '#ffd23f', 22);
+    if (x !== undefined) this.pop(x, y, `${v}`, GOLD, 15);
     this.refreshHud();
   }
 
-  pop(x, y, s, color = '#fff', size = 22) {
+  pop(x, y, s, color = '#fff', size = 16) {
     const t = txt(this, x, y, s, size, color).setDepth(25);
-    this.tweens.add({ targets: t, y: y - 60, alpha: 0, duration: 800, ease: 'Cubic.out', onComplete: () => t.destroy() });
+    this.tweens.add({ targets: t, y: y - 44, alpha: 0, duration: 900, ease: 'Cubic.out', onComplete: () => t.destroy() });
   }
 
-  banner(title, sub, color = '#ff7eb6') {
-    const c = this.add.container(W + 300, 330).setDepth(40);
-    const bg = this.add.rectangle(0, 0, W + 40, 120, 0x0b1a2e, 0.9).setStrokeStyle(4, 0xffffff);
-    c.add([bg, txt(this, 0, -22, title, 34, color), txt(this, 0, 26, sub, 19, '#ffffff')]);
+  // Cartiglio elegante al centro: titolo in Cinzel tra due fili dorati.
+  banner(head, sub = '', color = GOLD) {
+    const c = this.add.container(W / 2, 360).setDepth(40).setAlpha(0);
+    const t = title(this, 0, -8, head, 24, color, { wordWrap: { width: W - 80 } });
+    const parts = [this.add.rectangle(0, -44, 0, 1, 0xe8c872, 0.8), t, this.add.rectangle(0, 44, 0, 1, 0xe8c872, 0.8)];
+    if (sub) parts.push(txt(this, 0, 26, sub, 15, '#cfd8e3', { fontStyle: 'italic 400' }));
+    c.add(parts);
+    this.tweens.add({ targets: [parts[0], parts[2]], width: 220, duration: 500, ease: 'Cubic.out' });
     this.tweens.chain({
       targets: c,
       tweens: [
-        { x: W / 2, duration: 280, ease: 'Back.out' },
-        { x: W / 2, duration: 1500 },
-        { x: -400, duration: 240, ease: 'Cubic.in' },
+        { alpha: 1, y: 350, duration: 350, ease: 'Cubic.out' },
+        { alpha: 1, duration: 1500 },
+        { alpha: 0, y: 340, duration: 500 },
       ],
       onComplete: () => c.destroy(),
     });
@@ -256,7 +270,7 @@ export default class PlayScene extends Phaser.Scene {
   startMishap(m) {
     sfx.alarm();
     this.cameras.main.flash(150, 255, 210, 63);
-    this.banner('⚠ IMPREVISTO!', m.title);
+    this.banner(m.title, '', '#f2a65a');
     const go = (n, every, fn) => this.time.addEvent({ delay: every, repeat: n - 1, callback: fn });
     switch (m.type) {
       case 'burst': { // getto laterale
@@ -315,12 +329,12 @@ export default class PlayScene extends Phaser.Scene {
       s: this.add.image(W / 2, -120, `boss_${b.id}`).setDepth(6), alive: true, entering: true,
     };
     this.tweens.add({ targets: this.boss.s, y: 210, duration: 1400, ease: 'Back.out', onComplete: () => { this.boss.entering = false; } });
-    this.banner(`BOSS: ${c.name}`, `"${c.lines[0]}"`, '#ff5a5a');
+    this.banner(c.name, `«${c.lines[0]}»`);
     this.bossBar = this.add.container(0, 0).setDepth(31);
     this.bossBar.add([
-      this.add.rectangle(W / 2, 142, W - 60, 30, 0x0b1a2e, 0.85).setStrokeStyle(3, 0xffffff),
-      this.bossFill = this.add.rectangle(36, 142, W - 72, 20, 0xd62839).setOrigin(0, 0.5),
-      txt(this, W / 2, 142, c.name, 16),
+      title(this, W / 2, 118, c.name, 13, '#cfd8e3'),
+      this.add.rectangle(W / 2, 136, W - 72, 3, 0xffffff, 0.12),
+      this.bossFill = this.add.rectangle(36, 136, W - 72, 3, 0xe8c872).setOrigin(0, 0.5),
     ]);
   }
 
@@ -334,9 +348,9 @@ export default class PlayScene extends Phaser.Scene {
     switch (kind) {
       case 'aimed': { // il tormentone come proiettile
         const line = pick(b.lines);
-        const t = this.add.text(x, y + 60, line, {
-          fontFamily: FONT, fontSize: '20px', fontStyle: 'bold', color: '#1b1b24',
-          backgroundColor: '#ffffff', padding: { x: 10, y: 6 },
+        const t = this.add.text(x, y + 60, `«${line}»`, {
+          fontFamily: FONT, fontSize: '18px', fontStyle: 'italic 600', color: '#f2d38a',
+          backgroundColor: 'rgba(5,8,15,0.85)', padding: { x: 12, y: 7 },
         }).setOrigin(0.5).setDepth(8);
         const sp = 190 + this.cfg.id * 12;
         this.ents.push({ s: t, kind: 'shot', vx: Math.cos(aim) * sp, vy: Math.sin(aim) * sp, r: 0, box: true, cause: line, t: 0 });
@@ -395,7 +409,7 @@ export default class PlayScene extends Phaser.Scene {
     // tutto il resto sparisce in festa
     this.ents.forEach(e => { if (e.kind !== 'decor') { this.sparks.explode(4, e.s.x, e.s.y); e.dead = true; } });
     this.tweens.add({ targets: b.s, angle: 360, scale: 1.2, duration: 900 });
-    this.time.delayedCall(700, () => this.pop(b.s.x, b.s.y - 120, 'Riacceso!', '#ffd23f', 34));
+    this.time.delayedCall(700, () => this.banner('Riacceso', `${b.name} ti lascia passare`));
     this.clockText.setText(this.cfg.clockTo);
     this.time.delayedCall(2600, () => fadeTo(this, 'result', {
       chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: true, gifted: this.gifted, hits: this.hits,
@@ -408,7 +422,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.shield > 0) {
       this.shield = 0;
       this.invuln = 0.8;
-      this.pop(this.player.x, this.player.y - 60, 'Protetto dalla cometa!', '#7cd1f9');
+      this.pop(this.player.x, this.player.y - 60, 'Lo scudo regge', '#7cd1f9');
       sfx.hit();
       return;
     }
@@ -420,7 +434,7 @@ export default class PlayScene extends Phaser.Scene {
     sfx.hurt();
     this.cameras.main.shake(220, 0.012);
     this.cameras.main.flash(120, 214, 40, 57);
-    this.pop(this.player.x, this.player.y - 70, cause || 'Ahia!', '#ff7eb6', 24);
+    this.pop(this.player.x, this.player.y - 70, cause || '', '#f2a65a', 17);
     this.refreshHud();
     if (this.lives <= 0) this.lose();
   }
@@ -431,7 +445,7 @@ export default class PlayScene extends Phaser.Scene {
     stopMusic();
     sfx.lose();
     this.tweens.add({ targets: this.player, angle: 90, alpha: 0.4, duration: 600 });
-    this.banner('HAI PERSO LA PAZIENZA!', 'Ma la tappa riparte da qui', '#ff5a5a');
+    this.banner('La luce si spegne', 'La tappa ricomincia', '#cfd8e3');
     this.time.delayedCall(2200, () => fadeTo(this, 'result', {
       chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: false, gifted: this.gifted, hits: this.hits,
     }));
@@ -480,6 +494,7 @@ export default class PlayScene extends Phaser.Scene {
     p.angle = Phaser.Math.Clamp(dx * 0.3, -14, 14);
     p.setAlpha(this.invuln > 0 ? (Math.floor(this.invuln * 12) % 2 ? 0.3 : 1) : 1);
     this.shieldRing.setVisible(this.shield > 0).setPosition(p.x, p.y);
+    this.glow.setPosition(p.x, p.y);
     if (this.blackout > 0 || this.dark.alpha > 0) this.dark.setPosition(p.x, p.y);
   }
 
@@ -493,9 +508,9 @@ export default class PlayScene extends Phaser.Scene {
       this.dark.alpha = Math.min(1, this.dark.alpha + dt * 3);
     } else if (this.dark.alpha > 0) this.dark.alpha = Math.max(0, this.dark.alpha - dt * 2);
     const parts = [];
-    if (this.rapid > 0) parts.push(`☕ Cioccolata turbo ${Math.ceil(this.rapid)}`);
-    if (this.shield > 0) parts.push(`☄ Scudo cometa ${Math.ceil(this.shield)}`);
-    if (this.slow > 0) parts.push('Scivoli sul ghiaccio!');
+    if (this.rapid > 0) parts.push(`CIOCCOLATA CALDA ${Math.ceil(this.rapid)}`);
+    if (this.shield > 0) parts.push(`SCUDO DI COMETA ${Math.ceil(this.shield)}`);
+    if (this.slow > 0) parts.push('GHIACCIO');
     this.powerText.setText(parts.join('   '));
   }
 
@@ -575,7 +590,7 @@ export default class PlayScene extends Phaser.Scene {
 
   say(e) {
     const t = this.add.text(e.s.x, e.s.y - 50, e.line, {
-      fontFamily: FONT, fontSize: '16px', fontStyle: 'bold', color: '#1b1b24', backgroundColor: '#ffffff', padding: { x: 6, y: 3 },
+      fontFamily: FONT, fontSize: '14px', fontStyle: 'italic 400', color: '#e8edf4', backgroundColor: 'rgba(5,8,15,0.75)', padding: { x: 8, y: 4 },
     }).setOrigin(0.5).setDepth(8);
     e.bubble = t;
     this.time.delayedCall(1600, () => { if (e.bubble === t) { t.destroy(); e.bubble = null; } });
@@ -646,7 +661,7 @@ export default class PlayScene extends Phaser.Scene {
       }
       if (!hit) continue;
       if (e.kind === 'pickup') { e.dead = true; this.collect(e.type); continue; }
-      if (e.kind === 'puddle') { if (this.slow <= 0) { this.slow = 1.2; this.pop(px, py - 60, 'Sciiivolo!', '#7cd1f9'); } continue; }
+      if (e.kind === 'puddle') { if (this.slow <= 0) { this.slow = 1.2; this.pop(px, py - 60, 'Ghiaccio', '#7cd1f9'); } continue; }
       if (this.invuln > 0) continue;
       if (e.kind === 'walker') {
         e.dead = true;
@@ -662,11 +677,11 @@ export default class PlayScene extends Phaser.Scene {
   collect(type) {
     sfx.pickup();
     const { x, y } = this.player;
-    if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'CIOCCOLATA CALDA!', '#ffd23f', 26); }
-    if (type === 'star') { this.shield = 8; this.pop(x, y - 60, 'SCUDO COMETA!', '#7cd1f9', 24); }
+    if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'Cioccolata calda', GOLD); }
+    if (type === 'star') { this.shield = 8; this.pop(x, y - 60, 'Scudo di cometa', '#7cd1f9'); }
     if (type === 'panettone') {
       if (this.lives < MAX_LIVES) this.lives++;
-      this.pop(x, y - 60, '+1 PAZIENZA', '#ff7eb6', 26);
+      this.pop(x, y - 60, 'Luce +1', GOLD);
     }
     this.addScore(50);
   }
