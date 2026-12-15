@@ -98,12 +98,12 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 - **Dono.** Una pergamena con una riga sola: *Fuoco basso. Tempo lungo.* Si toglie il mantello di rotoli e accende un fuoco per tutti.
 - **Saluto.** È lui ad accendere l'ultimo fuoco della Forgia prima di partire. Nei titoli di coda lo si vede andare via salutando con la pinza.
 
-### Il Doge delle Mille Righe *(bozza, boss finale, Forgia di Pero)*
+### Il Doge delle Mille Righe *(approvato salvo la fase 3, boss finale, Forgia di Pero)*
 - **Chi è.** Un Doge d'altri tempi che regna su un capannone di lamiera: il contrasto è metà della battuta. Re degli statistici: ha previsto tutto il destino del regno nel Registro delle Mille Righe, compreso lo spegnimento della Stella, e l'ha lasciato accadere per vedere chi sarebbe arrivato. Severo quando serve, guida saggia sempre. Accanto al trono un leone alato con il libro aperto, pieno di numeri. Di notte legge fumetti.
 - **Aspetto.** Capelli corti scuri, brizzolati sulle tempie. Occhiali spessi neri e squadrati. Barba di un giorno. Manto blu notte da Doge tagliato come una giacca scura, camicia bianca col colletto aperto, niente cravatta.
 - **Duello.**
   - Fase 1, le Mille Righe *(approvata)*: righe di numeri; i colpi mirano dove sarai, non dove sei. Battute: "L'avevo previsto." · "Riga ottocentoquarantasette." · "Xe tuto calcolà."
-  - Fase 2, lo Sposalizio *(bozza)*: getta l'anello nel fuoco e sposa la Forgia; l'anello gli orbita intorno come scudo di sigilli d'oro e lui si rigenera dal fuoco. Il varco si apre solo quando si volta a controllare il fuoco. È l'unica luce accesa a Pero la notte di Natale, per vocazione. Battute: "La Forgia prima di tutto." · "Io ci sono. Sempre." · "Anche a Natale." · "Chi spegne, risponde a me."
+  - Fase 2, lo Sposalizio *(approvata)*: getta l'anello nel fuoco e sposa la Forgia; l'anello gli orbita intorno come scudo di sigilli d'oro e lui si rigenera dal fuoco. Il varco si apre solo quando si volta a controllare il fuoco. È l'unica luce accesa a Pero la notte di Natale, per vocazione. Battute: "La Forgia prima di tutto." · "Io ci sono. Sempre." · "Anche a Natale." · "Chi spegne, risponde a me."
   - Fase 3, l'Acqua Alta *(da decidere)*: l'arena si restringe; se hai incontrato Minimo, la sua acqua calda ferma la marea.
 - **Dono.** Un albo a fumetti della notte, con tutti quelli incontrati nel viaggio e lui come eroe. Capisce che la Forgia non è il fuoco ma le persone. "Questo no. Questo non l'avevo previsto."
 
