@@ -1,94 +1,28 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Missione Vigilia</title>
 		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #05080f;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+@font-face { font-family: 'Cinzel'; src: url('../godot/fonts/cinzel-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('../godot/fonts/inter-latin-400-italic.woff2') format('woff2'); font-style: italic; font-display: swap; }
+body { color: #e8edf4; background-color: #05080f; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+/* attesa: compare subito, prima ancora che il motore sia scaricato */
+#status { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 38%, #101a30 0%, #05080f 70%);
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; transition: opacity .6s; z-index: 2; }
+#status.gone { opacity: 0; pointer-events: none; }
+#stella { width: 96px; height: 96px; image-rendering: pixelated; animation: tremola 2.4s ease-in-out infinite; }
+@keyframes tremola { 0%,100% { transform: translateY(0); opacity: 1 } 50% { transform: translateY(4px); opacity: .85 } }
+#titolo { font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 34px; letter-spacing: .04em; color: #e8c872; text-shadow: 0 2px 6px #000; }
+#riga { font-family: 'Inter', Georgia, serif; font-style: italic; font-size: 15px; color: #9aa8b8; min-height: 20px; }
+#barra { width: min(60vw, 260px); height: 2px; background: rgba(232,200,114,.18); border-radius: 1px; overflow: hidden; }
+#barra > div { height: 100%; width: 0; background: #e8c872; transition: width .25s; }
+#status-notice { display: none; max-width: 80vw; text-align: center; font-family: Georgia, serif; color: #e8edf4;
+  border: 1px solid rgba(232,200,114,.6); padding: 14px 18px; background: rgba(5,8,15,.9); line-height: 1.4; }
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -96,28 +30,35 @@ body {
 	</head>
 	<body>
 		<canvas id="canvas">
-			Your browser does not support the canvas tag.
+			Il browser non supporta il gioco.
 		</canvas>
 
 		<noscript>
-			Your browser does not support JavaScript.
+			Serve JavaScript per giocare.
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--false fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
+			<img id="stella" src="../godot/assets/stella_caduta.png" alt="">
+			<div id="titolo">Missione Vigilia</div>
+			<div id="barra"><div></div></div>
+			<div id="riga">La Cittadella si prepara alla festa…</div>
 			<div id="status-notice"></div>
 		</div>
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":396396,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":400412,"index.wasm":38034280},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {
 	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
+	const statusProgress = document.querySelector('#barra > div');
+	const riga = document.getElementById('riga');
+	const t0 = performance.now();
+	const frasi = ['La Cittadella si prepara alla festa…', 'I Banditori provano la voce…', 'Mancano pochi secondi alle sei…'];
+	let fi = 0;
+	const giro = setInterval(() => { fi = (fi + 1) % frasi.length; riga.textContent = frasi[fi]; }, 2600);
 	const statusNotice = document.getElementById('status-notice');
 
 	let initializing = true;
@@ -128,13 +69,17 @@ const engine = new Engine(GODOT_CONFIG);
 			return;
 		}
 		if (mode === 'hidden') {
-			statusOverlay.remove();
+			clearInterval(giro);
+			window.tempoAvvio = (performance.now() - t0) / 1000;
+			console.log('Missione Vigilia: pronto in ' + window.tempoAvvio.toFixed(1) + ' s');
+			statusOverlay.classList.add('gone');
+			setTimeout(() => statusOverlay.remove(), 700);
 			initializing = false;
 			return;
 		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		document.getElementById('barra').style.display = mode === 'progress' ? 'block' : 'none';
 		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		if (mode === 'notice') { clearInterval(giro); riga.textContent = ''; }
 		statusMode = mode;
 	}
 
@@ -156,7 +101,7 @@ const engine = new Engine(GODOT_CONFIG);
 		} else if (typeof err === 'string') {
 			setStatusNotice(err);
 		} else {
-			setStatusNotice('An unknown error occurred.');
+			setStatusNotice('Qualcosa non è andato. Ricarica la pagina.');
 		}
 		setStatusMode('notice');
 		initializing = false;
@@ -194,7 +139,7 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			const missingMsg = 'Questo browser non riesce ad aprire il gioco. Prova con Safari, Chrome o Firefox aggiornati.\nManca:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
@@ -202,11 +147,7 @@ const engine = new Engine(GODOT_CONFIG);
 		engine.startGame({
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
+					statusProgress.style.width = Math.min(100, 100 * current / total) + '%';
 				}
 			},
 		}).then(() => {

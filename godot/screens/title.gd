@@ -29,18 +29,22 @@ func _center(c: Control) -> CenterContainer:
 
 func _roman(n: int) -> String: return ["I", "II", "III", "IV", "V"][clamp(n - 1, 0, 4)]
 
+# Nuova partita porta dritto alla caduta nel primo slot libero; la scelta dello slot
+# compare solo quando sono tutti occupati
 func _show_slots() -> void:
+	for i in Run.SLOTS:
+		if Run.slot_data(i).is_empty(): Game.go("res://screens/caduta.gd", {"slot": i}); return
 	main_box.visible = false; slots_box.visible = true; _fill_slots()
 
 func _fill_slots() -> void:
 	for c in slots_box.get_children(): c.queue_free()
-	slots_box.add_child(Game.label("Scegli dove scrivere il viaggio", 16, Game.MUTED, Game.inter_i))
+	slots_box.add_child(Game.label("Gli slot sono pieni: quale viaggio sovrascrivo?", 16, Game.MUTED, Game.inter_i))
 	for i in Run.SLOTS:
 		var d := Run.slot_data(i)
 		var t := "Slot %d · vuoto" % (i + 1)
 		if not d.is_empty(): t = "Slot %d · Canto %s, livello %d" % [i + 1, _roman(int(d.get("chapter", 1))), Party.level_for(int(d.get("xp", 0)))]
 		if armed == i: t = "Tocca di nuovo per sovrascrivere"
-		slots_box.add_child(_center(Game.button(t, func(): _pick(i), 400, 58, 17, d.is_empty() == false and armed != i)))
+		slots_box.add_child(_center(Game.button(t, func(): _pick(i), 360, 58, 15, d.is_empty() == false and armed != i)))
 	slots_box.add_child(_center(Game.button("Indietro", func(): slots_box.visible = false; main_box.visible = true; armed = -1, 200, 50, 16, true)))
 
 func _pick(i: int) -> void:

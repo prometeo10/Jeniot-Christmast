@@ -438,30 +438,46 @@ func build_hud() -> void:
 	var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color(0, Color(Game.INK, 0.85)); gr.set_color(1, Color(Game.INK, 0.0)); gt.gradient = gr
 	gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0, 1); bar.texture = gt; bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bar.set_anchors_preset(Control.PRESET_TOP_WIDE); bar.offset_bottom = 150; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bar)
-	area_lbl = Game.title("Canto I", 17); area_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE); area_lbl.position.y = 16; hud.add_child(area_lbl)
-	clock_lbl = Game.label("18:00", 14, Game.MUTED, Game.inter, HORIZONTAL_ALIGNMENT_LEFT); clock_lbl.position = Vector2(20, 18); hud.add_child(clock_lbl)
-	objective = Game.label("", 14, Color("cfd8e3"), Game.inter_i); objective.set_anchors_preset(Control.PRESET_TOP_WIDE); objective.position.y = 50
+	area_lbl = Game.title("Canto I", 17); area_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	area_lbl.offset_left = 84; area_lbl.offset_right = -140; area_lbl.offset_top = 20; area_lbl.offset_bottom = 44   # fra l'orologio e il Diario
+	area_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; area_lbl.clip_text = true; hud.add_child(area_lbl)
+	clock_lbl = Game.label("18:00", 17, Game.MUTED, Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); clock_lbl.position = Vector2(20, 20); hud.add_child(clock_lbl)
+	objective = Game.label("", 16, Color("cfd8e3"), Game.inter_i); objective.set_anchors_preset(Control.PRESET_TOP_WIDE); objective.position.y = 54
+	objective.offset_left = 20; objective.offset_right = -20
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; hud.add_child(objective)
-	var srow := HBoxContainer.new(); srow.set_anchors_preset(Control.PRESET_CENTER_TOP); srow.position.y = 84; srow.add_theme_constant_override("separation", 10)
+	var srow := HBoxContainer.new(); srow.set_anchors_preset(Control.PRESET_CENTER_TOP); srow.position.y = 96; srow.add_theme_constant_override("separation", 10)
 	srow.alignment = BoxContainer.ALIGNMENT_CENTER; srow.grow_horizontal = Control.GROW_DIRECTION_BOTH; hud.add_child(srow)
 	for id in ["tavola_di_legno", "rotelle", "bulino_nome", "carrello_con_nome"]:
-		var p := Panel.new(); p.custom_minimum_size = Vector2(40, 40); p.add_theme_stylebox_override("panel", Game.panel_style(0.4, 0.4))
+		var p := Panel.new(); p.custom_minimum_size = Vector2(56, 56); p.visible = false; p.add_theme_stylebox_override("panel", Game.panel_style(0.4, 0.4))
 		var ic := TextureRect.new(); ic.texture = Game.tex(id); ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4; p.add_child(ic)
 		srow.add_child(p); slots.append([id, p, ic])
-	var dbtn := Game.button("Diario", open_diary, 90, 36, 13); dbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT); dbtn.position = Vector2(-106, 12); hud.add_child(dbtn)
-	prompt = Game.title("", 14); prompt.visible = false; prompt.size = Vector2(160, 24); hud.add_child(prompt)
-	act_btn = Game.button("PARLA", interact, 96, 96, 15)
+	var dbtn := Game.button("Diario", open_diary, 112, 48, 16); dbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT); dbtn.position = Vector2(-128, 12); hud.add_child(dbtn)
+	prompt = Game.title("", 16); prompt.visible = false; prompt.size = Vector2(160, 24); hud.add_child(prompt)
+	act_btn = Game.button("PARLA", interact, 112, 112, 16)
 	for st in ["normal", "hover", "pressed"]:
-		var sb := Game.panel_style(0.75, 1.0, 48); sb.set_border_width_all(2); act_btn.add_theme_stylebox_override(st, sb)
-	act_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); act_btn.position = Vector2(-130, -210); act_btn.visible = false; hud.add_child(act_btn)
+		var sb := Game.panel_style(0.75, 1.0, 56); sb.set_border_width_all(2); act_btn.add_theme_stylebox_override(st, sb)
+	act_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); act_btn.position = Vector2(-140, -230); act_btn.visible = false; hud.add_child(act_btn)
 	party_bar = HBoxContainer.new(); party_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); party_bar.position = Vector2(20, -100)
 	party_bar.add_theme_constant_override("separation", 12); hud.add_child(party_bar)
-	party_hint = Game.label("", 11, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); party_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	party_hint = Game.label("", 13, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); party_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	party_hint.position = Vector2(20, -124); hud.add_child(party_hint)
 	joy_base = Panel.new(); var jb := StyleBoxFlat.new(); jb.bg_color = Color(1, 1, 1, 0.06); jb.border_color = Color(1, 1, 1, 0.25); jb.set_border_width_all(1); jb.set_corner_radius_all(54)
 	joy_base.add_theme_stylebox_override("panel", jb); joy_base.size = Vector2(108, 108); joy_base.visible = false; joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(joy_base)
+	# suggerimento del joystick: un cerchio fantasma con il dito che trascina, finché non ci si muove la prima volta
+	move_hint = Control.new(); move_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	move_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); move_hint.position = Vector2(-54, -250); move_hint.size = Vector2(108, 150)
+	var ring := Panel.new(); var rs := StyleBoxFlat.new(); rs.bg_color = Color(1, 1, 1, 0.05); rs.border_color = Color(Game.GOLD, 0.5)
+	rs.set_border_width_all(2); rs.set_corner_radius_all(54); ring.add_theme_stylebox_override("panel", rs); ring.size = Vector2(108, 108)
+	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(ring)
+	hint_dot = Panel.new(); var ds := StyleBoxFlat.new(); ds.bg_color = Color(Game.GOLD, 0.85); ds.set_corner_radius_all(14)
+	hint_dot.add_theme_stylebox_override("panel", ds); hint_dot.size = Vector2(28, 28); hint_dot.position = Vector2(40, 40)
+	hint_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(hint_dot)
+	var hl := Game.label("Trascina il dito per camminare" if DisplayServer.is_touchscreen_available() else "Frecce per camminare · Spazio per agire", 15, Game.TEXT, Game.inter6)
+	hl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hl.add_theme_constant_override("shadow_offset_y", 2)
+	hl.position = Vector2(-146, 118); hl.size = Vector2(400, 24); move_hint.add_child(hl)
+	move_hint.visible = false; hud.add_child(move_hint)
 	refresh_slots(); refresh_party()
 	set_objective(objective_text() if flags.has("piazza") else ("Scendi le scale del Dritto fino alla piazza" if talked.has("intro") else ""))
 
@@ -472,6 +488,7 @@ func refresh_slots() -> void:
 		if s[0] == "carrello_con_nome": have = done
 		s[2].modulate.a = 1.0 if have and (not done or s[0] == "carrello_con_nome") else (0.3 if have else 0.12)
 		s[1].add_theme_stylebox_override("panel", Game.panel_style(0.4, 1.0 if have else 0.4))
+		s[1].visible = have   # gli slot compaiono solo quando c'è qualcosa dentro
 
 func set_objective(s: String) -> void:
 	objective.text = s
@@ -540,6 +557,9 @@ func _process(dt: float) -> void:
 	halo.position = p + Vector3(0, 0.5, 0)
 	# fogli dell'Apprendista: righe giù, su, lato (a sinistra si specchia); colonne 0-1 respiro, 2-5 passo
 	var moving := v.length() > 0.05
+	if moving: has_moved = true
+	move_hint.visible = not has_moved and not b and talked.has("intro")
+	if move_hint.visible: hint_dot.position = Vector2(40 + sin(t * 2.2) * 26, 40 + cos(t * 2.2) * 10)
 	if moving:
 		if absf(v.x) > absf(v.y): hero_row = 2; hero.flip_h = v.x < 0
 		else: hero_row = 0 if v.y > 0 else 1; hero.flip_h = false
@@ -730,6 +750,9 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------------ banco di prova (solo con ?banco)
 var _js_cb
+var move_hint: Control
+var hint_dot: Panel
+var has_moved := false
 var bubbles: Bubbles
 var autosave_t := 0.0
 var _banner_ok: Callable

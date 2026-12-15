@@ -22,6 +22,9 @@ func _ready() -> void:
 	for i in 6:
 		var s := AudioStreamPlayer.new(); s.bus = "SFX"; add_child(s); sfx_pool.append(s)
 	apply_settings()
+	# iPhone con l'interruttore del silenzioso: Safari 17+ suona lo stesso se la sessione è "playback"
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}")
 
 func _make_bus(name: String, send: String) -> void:
 	if AudioServer.get_bus_index(name) != -1: return
@@ -63,6 +66,16 @@ func music(name: String, keep_pos := false) -> void:
 		tw.tween_property(nw, "volume_db", 0.0, FADE)
 
 func stop_music() -> void: music("")
+
+# un brano che si suona una volta sola sul bus della musica (la caduta, il finale): ferma lo stato di zona
+func music_once(name: String) -> void:
+	state = name
+	var s := stream(name)
+	var old := players[cur]
+	cur = 1 - cur
+	var nw := players[cur]
+	create_tween().tween_property(old, "volume_db", -80.0, 0.4)
+	if s: nw.stream = s; nw.volume_db = 0; nw.play()
 
 func sfx(name: String, pitch_jitter := false) -> void:
 	var s := stream(name)

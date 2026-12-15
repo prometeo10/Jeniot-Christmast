@@ -149,8 +149,7 @@ func start_run(l: String) -> void:
 	var tw := create_tween(); tw.tween_property(choice_box, "modulate:a", 0.0, 0.3); tw.parallel().tween_property(choice_dim, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(choice_box.queue_free); tw.tween_callback(choice_dim.queue_free)
 	phase = "corsa"; t = 0.0
-	Audio.stop_music()
-	Audio.sfx("momento_caduta")
+	Audio.music_once("momento_caduta")
 	ui_text("18:00", Vector2(135, 140), 1.2, 26, Color("fff4d0"), Game.cinzel)
 
 # ------------------------------------------------------------------ l'ombra vera della Stella

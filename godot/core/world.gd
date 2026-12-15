@@ -11,6 +11,7 @@ const WALL_H := 1.5
 const PITCH := deg_to_rad(50.0)
 const FOV := 24.0
 const TARGET_SHORT := 300.0
+const MIN_FIGURE_PT := 48.0
 
 const GHOST_SHADER := """
 shader_type spatial;
@@ -77,7 +78,12 @@ func fit() -> void:
 	var ft := vp.get_final_transform()
 	var sc: float = ft.get_scale().x
 	var phys := Vector2(vp.get_visible_rect().size) * sc
-	k = max(1, int(round(min(phys.x, phys.y) / TARGET_SHORT)))
+	# zoom intero: circa 300 pixel di gioco sul lato corto, ma i personaggi (32 px di gioco)
+	# non scendono mai sotto i 48 punti a schermo, anche sui telefoni
+	var dpr := 1.0
+	if OS.has_feature("web"): dpr = float(JavaScriptBridge.eval("window.devicePixelRatio || 1"))
+	else: dpr = DisplayServer.screen_get_scale()
+	k = maxi(maxi(1, int(round(minf(phys.x, phys.y) / TARGET_SHORT))), int(ceil(MIN_FIGURE_PT / 32.0 * dpr)))
 	scale = Vector2.ONE / sc
 	position = Vector2.ZERO
 	stretch_shrink = k
@@ -176,6 +182,16 @@ func pixel_mat(t2: Texture2D) -> StandardMaterial3D:
 	m.roughness = 0.8
 	return m
 
+# materiale dei muri con il taglio vicino all'eroe (shaders/muro.gdshader)
+const MURO := preload("res://shaders/muro.gdshader")
+var wall_mats: Array[ShaderMaterial] = []
+func wall_mat(t2: Texture2D, col := Color.WHITE) -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = MURO
+	if t2: m.set_shader_parameter("tex", t2)
+	else: m.set_shader_parameter("use_tex", false); m.set_shader_parameter("tint", col)
+	wall_mats.append(m)
+	return m
+
 func build_map() -> void:
 	var art: Dictionary = L.art
 	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(cols, rows); fl.mesh = pm
@@ -204,9 +220,9 @@ func build_map() -> void:
 			quad_top(cap, c, r)
 	for key in tools:
 		var mi := MeshInstance3D.new(); var st: SurfaceTool = tools[key]; st.generate_normals(); mi.mesh = st.commit()
-		mi.material_override = pixel_mat(Game.tex(key)); root3d.add_child(mi)
+		mi.material_override = wall_mat(Game.tex(key)); root3d.add_child(mi)
 	var capm := MeshInstance3D.new(); cap.generate_normals(); capm.mesh = cap.commit()
-	var cm := StandardMaterial3D.new(); cm.albedo_color = Color("141d33"); cm.roughness = 0.9; capm.material_override = cm; root3d.add_child(capm)
+	capm.material_override = wall_mat(null, Color("141d33")); root3d.add_child(capm)
 	# il Congegno, sopra le celle C
 	var cc: Array = []
 	for r in rows:
@@ -353,6 +369,7 @@ func tick(dt: float, hero: Vector3) -> void:
 	for g in ghosts: g[1].frame = g[0].frame; g[1].flip_h = g[0].flip_h
 	for b in blinkers: b[0].material_override.albedo_color.a = 0.35 + max(0.0, sin(t * 3 + b[1])) * 0.6
 	apply_light(dt, hero)
+	for m in wall_mats: m.set_shader_parameter("hero_pos", hero)
 	# lanterne: le più vicine accendono una luce vera (sul web 8 luci per oggetto)
 	lanterns.sort_custom(func(a, b): return a.p.distance_squared_to(hero) < b.p.distance_squared_to(hero))
 	for i in lamp_pool.size():

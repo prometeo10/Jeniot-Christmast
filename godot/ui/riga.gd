@@ -44,7 +44,7 @@ func _process(dt: float) -> void:
 	lbl.position = last.position + Vector2(12, -9)
 	var shown := clampi(int((t - 1.6) * 6.0), 0, text.length())
 	if shown > lbl.text.length():
-		Audio.sfx("tasto")
+		Audio.sfx("sfx_tocco")   # in attesa del tasto di macchina da scrivere dal sonoro
 		lbl.text = text.substr(0, shown)
 	if t > 4.6 and not is_queued_for_deletion():
 		set_process(false)
