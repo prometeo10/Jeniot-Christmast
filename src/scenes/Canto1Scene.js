@@ -21,6 +21,8 @@ const TRUTH = 'La Cittadella non è chiusa dai Banditori. È chiusa da qualcuno 
 // i personaggi ridisegnati a 24x32 (con il fotogramma di respiro in <nome>_idle.png)
 const HI = ['banditore_magenta', 'banditore_rosso', 'lanternaio', 'mastro_toppa_sotto', 'portatore_processione', 'ser_grazio', 'signora_dei_prodigi', 'signora_mano_alzata'];
 const HI_PX = 25;
+const HI_OBJ = ['scrigno', 'stella_caduta', 'tavola_di_legno', 'rotelle', 'carrello_con_nome', 'bullone', 'carillon_aperto', 'carillon_sotto_telo', 'chiave_inglese'];
+const objPx = n => (HI_OBJ.includes(n) ? HI_PX : 12.5);
 const at = ([c, r]) => ({ x: c + 0.5, z: r + 0.5 });
 const N = (text) => ({ who: null, text });
 
@@ -107,7 +109,9 @@ export default class Canto1Scene extends Phaser.Scene {
       'sibilla_voce_della_piazza', 'signora_dei_prodigi', 'signora_mano_alzata', 'stella_caduta', 'stendardo_cancello',
       'stendardo_edizione_buio', 'stendardo_solo_per_stanotte', 'tavola_di_legno', 'tavolo_compagnia',
       'apprendista_lui_sheet', 'apprendista_lei_sheet', ...HI.map(n => `${n}_idle`)];
-    const textures = ['muro_curvo', 'muro_dritto', 'muro_sala', 'muro_storto', 'pav_laboratorio', 'pav_piazza', 'pav_processione', 'pav_sala', 'pav_scala_chiocciola'];
+    const textures = ['muro_curvo', 'muro_dritto', 'muro_sala', 'muro_storto', 'pav_laboratorio', 'pav_piazza', 'pav_processione', 'pav_sala', 'pav_scala_chiocciola',
+      'pavimento_cittadella', 'strato0_cielo', 'strato1_citta', 'strato2_tre_torri', 'primo_piano_arco', 'primo_piano_festone',
+      ...['curvo', 'dritto', 'sala', 'storto'].flatMap(k => [1, 2, 3].map(i => `muro_${k}_${i}`))];
     await world.loadImages(SPRITES, sprites);
     await world.loadImages(TEXTURES, textures);
     if (!this.scene.isActive()) return;
@@ -164,7 +168,7 @@ export default class Canto1Scene extends Phaser.Scene {
 
     // la Stella caduta, con il guscio incrinato
     const S = at([10, 3]);
-    w.prop('stella_caduta', S.x, S.z - 0.1);
+    w.prop('stella_caduta', S.x, S.z - 0.1, { px: objPx('stella_caduta') });
     w.glowAt(S.x, 0.5, S.z, 2, 0.4);
 
     // il Lanternaio, di spalle: prima sulla terrazza, poi alla porta
@@ -207,8 +211,8 @@ export default class Canto1Scene extends Phaser.Scene {
     // oggetti, prove e segreti
     const reg = at(L.heartProof.at);
     w.prop('registro_delle_notti', reg.x, reg.z - 0.3, { scale: 0.8 });
-    if (!this.inv.has('tavola_di_legno')) { const p = at([3, 20]); this.tavola = w.prop('tavola_di_legno', p.x, p.z + 0.2, { scale: 0.9 }); }
-    if (!this.flags.has('carillon')) { const p = at(L.hiddenGift.at); this.carillon = w.prop('carillon_sotto_telo', p.x, p.z); }
+    if (!this.inv.has('tavola_di_legno')) { const p = at([3, 20]); this.tavola = w.prop('tavola_di_legno', p.x, p.z + 0.2, { px: objPx('tavola_di_legno') }); }
+    if (!this.flags.has('carillon')) { const p = at(L.hiddenGift.at); this.carillon = w.prop('carillon_sotto_telo', p.x, p.z, { px: objPx('carillon_sotto_telo') }); }
     const pc = at([4, 17]); w.prop('progetto_centrale', pc.x, pc.z + 0.2, { scale: 0.8 });
     if (Run.s.minimoAt === 1 && !this.flags.has('minimo')) { const p = at(L.secrets.minimo.at); this.minimo = w.figure(this.img('minimo'), p.x, p.z); }
 
@@ -591,11 +595,13 @@ export default class Canto1Scene extends Phaser.Scene {
       const x = W / 2 - 66 + i * 44;
       const frame = this.add.rectangle(x, 104, 34, 34, 0x8aa0c0, 0.18).setStrokeStyle(1, 0xe8c872, 0.4).setDepth(d + 1);
       const key = id === 'nome_inciso' ? 'c1_bulino_nome' : `c1_${id}`;
-      const icon = this.add.image(x, 104, key).setScale(id === 'nome_inciso' ? 2.6 : 2).setAlpha(0.12).setDepth(d + 2);
+      const icon = this.add.image(x, 104, key).setAlpha(0.12).setDepth(d + 2);
+      icon.setScale(Math.min(28 / icon.width, 28 / icon.height));
       return { id, frame, icon };
     });
     this.giftFrame = this.add.rectangle(W / 2 + 76, 104, 40, 38, 0x000000, 0.35).setStrokeStyle(1, 0xe8c872, 0.4).setDepth(d + 1);
-    this.giftIcon = this.add.image(W / 2 + 76, 104, 'c1_carrello_con_nome').setScale(2).setAlpha(0.12).setDepth(d + 2);
+    this.giftIcon = this.add.image(W / 2 + 76, 104, 'c1_carrello_con_nome').setAlpha(0.12).setDepth(d + 2);
+    this.giftIcon.setScale(Math.min(34 / this.giftIcon.width, 32 / this.giftIcon.height));
     this.refreshSlots();
     const mute = txt(this, W - 20, 30, isMuted() ? 'AUDIO NO' : 'AUDIO SÌ', 11, '#7d8aa0').setOrigin(1, 0.5).setDepth(d + 1).setInteractive({ useHandCursor: true });
     mute.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); unlockAudio(); mute.setText(toggleMute() ? 'AUDIO NO' : 'AUDIO SÌ'); });

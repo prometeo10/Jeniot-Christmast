@@ -41,6 +41,17 @@ export const CITTADELLA = {
     '##########D############', // 29 portone
   ],
   start: [10, 4],          // dopo la sequenza della caduta (scena a parte, motore dei duelli)
+  // Grafica del mondo v2 (scala 24x32): pavimento gia' cotto, muri a varianti, sfondo a strati, primo piano.
+  art: {
+    floorBaked: 'texture/pavimento_cittadella.png',          // 736x960 = 23x30 tile da 32 px, ombre ai piedi dei muri incluse
+    wallVariants: { dritto: 3, storto: 3, curvo: 3, sala: 3 }, // texture/muro_<zona>_<1..3>.png, scelta = hash(colonna, riga) % 3
+    backdrop: [                                              // parallasse dietro la Terrazza: 0 fermo, 1 lento, 2 medio
+      { img: 'texture/strato0_cielo.png', parallax: 0 }, { img: 'texture/strato1_citta.png', parallax: 0.15 }, { img: 'texture/strato2_tre_torri.png', parallax: 0.3 }],
+    foreground: [                                            // davanti alla camera, il tilt-shift li sfoca
+      { img: 'texture/primo_piano_arco.png', at: [10, 16], y: 1.2 },
+      { img: 'texture/primo_piano_festone.png', at: [10, 18], y: 2.4, width: 6 },
+      { img: 'texture/primo_piano_festone.png', at: [10, 25], y: 2.4, width: 6 }],
+  },
   zones: [
     { id: 'terrazza', rows: [0, 4], cols: [5, 15], name: 'La Terrazza dei Balconi', floor: 'pav_torri', wall: 'muro_dritto', light: 'terrazza' },
     { id: 'sala', rows: [0, 4], cols: [16, 22], name: 'La Sala della Lanterna', floor: 'pav_sala', wall: 'muro_sala', light: 'sala' },

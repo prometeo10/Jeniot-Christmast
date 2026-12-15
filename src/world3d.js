@@ -143,7 +143,14 @@ export class World3D {
     }
     const plane = new THREE.PlaneGeometry(1, 1); plane.rotateX(-Math.PI / 2);
     const m4 = new THREE.Matrix4();
-    for (const [name, list] of Object.entries(floors)) {
+    const baked = level.art?.floorBaked && this.img(level.art.floorBaked.replace(/^.*\/|\.png$/g, ''));
+    if (baked) {
+      // un solo piano dipinto per tutta la mappa, ombre ai piedi dei muri già dentro
+      const geo = new THREE.PlaneGeometry(COLS, ROWS); geo.rotateX(-Math.PI / 2); geo.translate(COLS / 2, 0, ROWS / 2);
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: pixelTex(baked), alphaTest: 0.5, roughness: 0.45, metalness: 0.2 }));
+      m.receiveShadow = true; S.add(m);
+    }
+    for (const [name, list] of Object.entries(baked ? {} : floors)) {
       const mat = new THREE.MeshStandardMaterial({ map: tex(name === 'undefined' ? null : name), roughness: 0.45, metalness: 0.2 });
       const im = new THREE.InstancedMesh(plane, mat, list.length);
       list.forEach(([c, r], i) => im.setMatrixAt(i, m4.makeTranslation(c + 0.5, 0, r + 0.5)));
@@ -160,7 +167,11 @@ export class World3D {
         this.solid.add(`${c},${r}`);
         if (!open) continue;
         const z = zoneAt(c, r) || this.nearZone(c, r) || {};
-        (walls[z.wall] ||= []).push([c, r]);
+        let name = z.wall;
+        const kind = name?.replace('muro_', '');
+        const nv = level.art?.wallVariants?.[kind];
+        if (nv) { const v = `${name}_${1 + ((c * 73856093) ^ (r * 19349663)) % nv}`; if (this.img(v)) name = v; }
+        (walls[name] ||= []).push([c, r]);
       }
     }
     const box = new THREE.BoxGeometry(1, WALL_H, 1); box.translate(0, WALL_H / 2, 0);
@@ -203,6 +214,8 @@ export class World3D {
     for (const d of level.walls || []) this.wallDecor(d.sprite, d.at[0], d.at[1]);
     this.lanternsAlongWalls();
     this.cityBelow();
+    this.backdrop(level.art?.backdrop || []);
+    this.foreground(level.art?.foreground || []);
     this.snowfall();
     this.light = { ...level.lights[level.zones[0].light] };
     this.applyLight(this.light, 1);
@@ -398,6 +411,33 @@ export class World3D {
     }
   }
 
+  // strati dipinti dietro la Terrazza (cielo, città, Tre Torri), con parallasse orizzontale
+  backdrop(layers) {
+    this.layers = [];
+    layers.forEach((L, i) => {
+      const img = this.img(L.img.replace(/^.*\/|\.png$/g, '')); if (!img) return;
+      const w = 96, h = w * img.height / img.width;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: pixelTex(img), transparent: i > 0, fog: false, depthWrite: false }));
+      m.position.set(this.cols / 2, -h / 2 + 3 + i * 0.5, -14 + i * 2);
+      m.renderOrder = -10 + i;
+      this.scene.add(m);
+      this.layers.push({ m, p: L.parallax });
+    });
+  }
+
+  // elementi in primo piano (archi, festoni): piani rivolti alla camera, sfocati dal tilt-shift
+  foreground(list) {
+    for (const f of list) {
+      const img = this.img(f.img.replace(/^.*\/|\.png$/g, '')); if (!img) continue;
+      const w = f.width || img.width / 25, h = w * img.height / img.width;
+      const map = pixelTex(img);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, alphaTest: 0.5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.3 }));
+      m.rotation.x = -TILT;
+      m.position.set(f.at[0] + 0.5, f.y + h / 2, f.at[1] + 0.5);
+      this.scene.add(m);
+    }
+  }
+
   snowfall() {
     const n = 600, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { pos[i * 3] = Math.random() * 30 - 15; pos[i * 3 + 1] = Math.random() * 12; pos[i * 3 + 2] = Math.random() * 30 - 15; }
@@ -474,6 +514,7 @@ export class World3D {
     const cam = this.camera;
     cam.position.set(this.camLook.x, this.camLook.y + Math.sin(PITCH) * this.camDist, this.camLook.z + Math.cos(PITCH) * this.camDist);
     cam.lookAt(this.camLook);
+    for (const L of this.layers || []) L.m.position.x = this.cols / 2 + (this.camLook.x - this.cols / 2) * (1 - L.p);
     this.moon.position.set(hero.x - 6, 14, hero.z + 4); this.moon.target.position.set(hero.x, 0, hero.z);
     if (st.key && !st.key.at) this.key.position.set(hero.x + 0.3, st.key.y ?? 0.8, hero.z + 0.2);
     // lanterne: le più vicine accendono una luce vera
