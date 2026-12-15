@@ -18,11 +18,9 @@ All'inizio il giocatore sceglie un eroe; gli altri entrano comunque nella Compag
 |---|---|---|---|---|
 | Ser Grazio | Precisione | Glifi lenti, potentissimi, perforanti | "Allinea": i proiettili nemici scattano su una griglia e i varchi diventano visibili | Si muove piano |
 | Solo | Supporto | Note che curvano da sole verso il bersaglio | "Assolo": ondata che pulisce lo schermo, ma blocca per un po' i talenti degli altri | Taglia i nastri rossi (barriere) |
-| Sigma | Rischio | Raffiche sparse con probabilità di critico | "Fidati del campione": mostra in anticipo le traiettorie nemiche | Niente scudo |
-| Maris | Difesa | Lento e debole, con aura che rallenta i proiettili vicini | "Respira": bolla di quiete che ferma il tempo | La più resistente |
 | Minimo *(segreto)* | Eremita | Debole in tutto | "È solo acqua calda": cancella tutti i proiettili | Scudo che si rigenera; si sblocca solo trovandolo |
 
-Combinazioni: Sigma e Maris insieme si potenziano a vicenda; Solo, dopo aver imparato a lasciare spazio, potenzia gli speciali di tutti.
+Sigma e Maris non sono giocabili: si incontrano sulla Vela di Ghiaccio (schede sotto). Solo, dopo aver imparato a lasciare spazio, potenzia gli speciali di tutti.
 
 ---
 
@@ -46,14 +44,14 @@ Combinazioni: Sigma e Maris insieme si potenziano a vicenda; Solo, dopo aver imp
 - **Dono.** Un leggio vuoto. I compagni prendono ciascuno uno dei suoi strumenti e per la prima volta sente la sua canzone suonata da altri. Per una volta dice "Ottima idea" e lascia fare davvero.
 - **Talento nella Compagnia.** Taglia i nastri rossi e apre la strada, ma finché non riceve il dono "suona da solo" e blocca i talenti degli altri.
 
-### Sigma, il Ragazzo d'Oro *(approvato)*
+### Sigma, il Ragazzo d'Oro *(approvato, si incontra sulla Vela di Ghiaccio, non giocabile)*
 - **Chi è.** Un giovane lettore di probabilità. Calcola tutto, poi sceglie sempre la strada più libera: "Dodici per cento di trovare una locanda. Dormiamo sotto le stelle."
 - **Aspetto.** Capelli scuri, camicia grigia, pantaloni neri, orecchino d'oro (l'unica cosa che brilla). Alla cintura un sacchetto con sedici pepite d'oro comprate per cinque monete.
 - **Cosa vuole davvero.** Ogni azzardo è un modo per farsi guardare da Maris.
 - **Duello.** Dadi e pepite su traiettorie che sembrano casuali ma seguono una distribuzione. Battute: "Sedici a cinque. Fatti i conti." · "Statisticamente regge." · "Dormiamo sotto le stelle." · "Fidati del campione."
 - **Talento nella Compagnia.** La traiettoria calcolata.
 
-### Maris, la Quieta *(approvato)*
+### Maris, la Quieta *(approvato, si incontra sulla Vela di Ghiaccio, non giocabile)*
 - **Chi è.** La custode che ha preso in carico il ragazzo più irrequieto del regno. Non alza mai la voce. Porta una lanterna la cui fiamma non trema mai.
 - **Aspetto.** Capelli scuri sotto un cappuccio blu profondo, mantello blu, una calma che si vede da lontano.
 - **Cosa vuole davvero.** In segreto invidia un po' la libertà di Sigma, ed è l'unica che crede davvero in lui.
