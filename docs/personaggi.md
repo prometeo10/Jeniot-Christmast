@@ -79,9 +79,9 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 - **Duello.** Fase 1, la Corsa: gara sul ghiaccio, curve strette, scie di ghiaccio come proiettili. Battute: "Tutto in quarta." · "Se permetti, questa curva..." · "È solo una slitta." Fase 2, lo Specchietto: l'ombra compare, lui si dimentica di te e accelera furioso, colpi rabbiosi e imprecisi: è il momento di colpirlo. Battute: "Non lo nomino." · "Lui? Lascia stare." · "Non ci penso nemmeno."
 - **Dono.** Un panno da pilota, morbido e scuro. Lo stende sullo specchietto e lo copre. "Davanti. Solo davanti."
 
-### Postscriptum, il Cronista Lontano *(bozza, processi industriali)*
+### Postscriptum, il Cronista Lontano *(bozza, Piana della Nebbia: processi industriali)*
 - **Chi è.** Il signore dei processi della Forgia, che vive da solo in cima a una torre altissima e sottile in una città lontana sul fiume, e guida la sua gente solo per lettera. Le lettere sono lunghissime e brillanti, con una battuta in ogni paragrafo: sono il suo modo di esserci.
-- **Come compare.** Non di persona: a Pero si accende una lanterna magica e lui appare proiettato sul muro del capannone, grande e tremolante come un vecchio film.
+- **Come compare.** Non di persona: si accende una lanterna magica e lui appare proiettato sulla nebbia, grande e tremolante come un vecchio film.
 - **Il compagno.** Briciola, un cane minuscolo con una sciarpa più grande di lui, che porta le lettere avanti e indietro.
 - **Aspetto.** Capelli grigi pettinati all'indietro, barba sale e pepe, occhiali rettangolari scuri, mezzo sorriso. Giacca da cancelliere sulla camicia bianca, polsini macchiati d'inchiostro, piuma dietro l'orecchio.
 - **Cosa vuole davvero.** Che qualcuno legga fino in fondo. E, più ancora, essere lì.
@@ -89,14 +89,14 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 - **Dono.** Una risposta lunga quanto le sue, una battuta per paragrafo, con un P.S. per lui. Briciola la porta alla torre. A mezzanotte bussa al portone della festa, in carne e ossa: "Sarò breve: sono venuto."
 - **Con Hickory.** Scrive l'unica lettera breve della sua vita, due righe, per il suo saluto. Briciola la porta ai piedi di Hickory.
 
-### Hickory, il Custode dei Diciassette Rotoli *(approvato, Forgia di Pero, omaggio di saluto)*
+### Hickory, il Custode dei Diciassette Rotoli *(approvato, Piana della Nebbia: processi industriali, omaggio di saluto)*
 - **Chi era.** Un Guardiano delle Braci: sapeva quando la carne era pronta dall'odore del fumo. Regola unica: fuoco basso, tempo lungo.
 - **Cosa gli è successo.** È arrivato il Suggeritore, uno spiritello azzurro che gli ha promesso che non avrebbe più dovuto aspettare. Da allora scrive rotoli per prevedere ogni sventura e non accende un fuoco da mesi.
 - **Aspetto.** Quasi calvo, corona di capelli sale e pepe. Mantello di rotoli di pergamena con nastri e sigilli; sotto, grembiule annerito e pinza alla cintura. Lo spiritello azzurrino sulla spalla.
 - **Cosa vuole davvero.** Il silenzio del fuoco, quando non c'è niente da calcolare e devi solo aspettare.
 - **Duello.** Fase 1, i Rotoli: coperture a strati, colpi che si moltiplicano fino a diciassette. Battute: "Chiediamo allo spirito." · "Aggiungo un rotolo." · "E se nevicasse?" · "Ho un modello per questo." Fase 2, la Brace: lo spiritello sfarfalla, i rotoli bruciano; lento, pesante, precisissimo, fumo sullo schermo, la testa che riflette le braci. Battute: "Ancora dodici ore." · "Non aprire il coperchio." · "Senti l'odore?"
 - **Dono.** Una pergamena con una riga sola: *Fuoco basso. Tempo lungo.* Si toglie il mantello di rotoli e accende un fuoco per tutti.
-- **Saluto.** È lui ad accendere l'ultimo fuoco della Forgia prima di partire. Nei titoli di coda lo si vede andare via salutando con la pinza.
+- **Saluto.** Accende il fuoco che dirada la nebbia e lo consegna alla Compagnia prima di partire. Nei titoli di coda lo si vede andare via salutando con la pinza.
 
 ### Il Doge delle Mille Righe *(approvato salvo la fase 3, boss finale, Forgia di Pero)*
 - **Chi è.** Un Doge d'altri tempi che regna su un capannone di lamiera: il contrasto è metà della battuta. Re degli statistici: ha previsto tutto il destino del regno nel Registro delle Mille Righe, compreso lo spegnimento della Stella, e l'ha lasciato accadere per vedere chi sarebbe arrivato. Severo quando serve, guida saggia sempre. Accanto al trono un leone alato con il libro aperto, pieno di numeri. Di notte legge fumetti.
