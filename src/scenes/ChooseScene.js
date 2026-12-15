@@ -38,6 +38,6 @@ export default class ChooseScene extends Phaser.Scene {
     unlockAudio();
     sfx.pickup();
     Run.newGame(this.slot, look);
-    fadeTo(this, 'story', { chapter: 1, part: 'intro', score: 0 });
+    fadeTo(this, 'canto1', { score: 0 }); // apertura a freddo: si gioca subito, la leggenda la racconta il Lanternaio
   }
 }

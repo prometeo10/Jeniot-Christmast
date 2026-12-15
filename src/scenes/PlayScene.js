@@ -44,6 +44,8 @@ export default class PlayScene extends Phaser.Scene {
     this.heroId = Run.party.includes(Run.active) ? Run.active : Run.party[0];
     this.lives += HEROES[this.heroId].duel.luce || 0;
     this.baseLives = this.lives;
+    // la luce di Minimo, se l'hai incontrato in questo Canto: il primo colpo non toglie luce
+    this.minimoGuard = Run.s.minimoLight === data.chapter;
     this.switchCd = 0;
     // speciali: si caricano colpendo, si usano con il bottone o con E/Spazio
     this.sp = 0;
@@ -639,6 +641,13 @@ export default class PlayScene extends Phaser.Scene {
       this.shield = 0;
       this.invuln = 0.8;
       this.pop(this.player.x, this.player.y - 60, 'Lo scudo regge', '#7cd1f9');
+      sfx.hit();
+      return;
+    }
+    if (this.minimoGuard) {
+      this.minimoGuard = false;
+      this.invuln = 1.2;
+      this.pop(this.player.x, this.player.y - 60, 'Una piccola luce', '#e8c872');
       sfx.hit();
       return;
     }

@@ -249,5 +249,26 @@ export function makeArt(scene) {
   px.getContext().fillStyle = '#fff'; px.getContext().fillRect(0, 0, 4, 4); px.refresh();
 }
 
+// personaggi con uno sprite PNG del progetto grafico: id -> file in assets/canto1/sprites
+export const PNG_PEOPLE = {
+  tu: 'apprendista_lui', tu_f: 'apprendista_lei',
+  grazio: 'ser_grazio', solo: 'solo', minimo: 'minimo', toppa: 'mastro_toppa',
+  signora: 'signora_dei_prodigi', banditore_magenta: 'banditore_magenta', banditore_rosso: 'banditore_rosso',
+  lanternaio: 'lanternaio', sibilla: 'sibilla_voce_della_piazza', quadra: 'quadra_bonus',
+};
+
+// copia un'immagine caricata in una texture ingrandita, pixel per pixel
+export function fromPng(scene, src, key, scale) {
+  if (scene.textures.exists(key)) return;
+  const img = scene.textures.get(src).getSourceImage();
+  // i personaggi ridisegnati a 24x32 hanno il doppio dei pixel: stessa altezza a schermo
+  if (img.height >= 31 && img.height <= 32) scale = Math.max(1, Math.round(scale / 2));
+  const tex = scene.textures.createCanvas(key, img.width * scale, img.height * scale);
+  const c = tex.getContext();
+  c.imageSmoothingEnabled = false;
+  c.drawImage(img, 0, 0, img.width * scale, img.height * scale);
+  tex.refresh();
+}
+
 // usati anche dalla prova HD-2D (hd2d/)
 export { ITEMS, BASE, paint };

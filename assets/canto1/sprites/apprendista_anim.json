@@ -1,0 +1,30 @@
+{
+ "frame": [
+  24,
+  32
+ ],
+ "rows": {
+  "giu": 0,
+  "su": 1,
+  "lato": 2
+ },
+ "mirrorForLeft": true,
+ "anims": {
+  "idle": {
+   "cols": [
+    0,
+    1
+   ],
+   "fps": 2
+  },
+  "walk": {
+   "cols": [
+    2,
+    3,
+    4,
+    5
+   ],
+   "fps": 8
+  }
+ }
+}

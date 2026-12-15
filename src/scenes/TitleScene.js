@@ -60,7 +60,8 @@ export default class TitleScene extends Phaser.Scene {
       sfx.pickup();
       const s = Run.s;
       // si riprende dentro la tappa se c'era un punto salvato, altrimenti dal suo inizio
-      if (s.here && MAPS[s.chapter]) fadeTo(this, 'explore', { chapter: s.chapter, score: s.score });
+      if (s.chapter === 1) fadeTo(this, 'canto1', { score: s.score });
+      else if (s.here && MAPS[s.chapter]) fadeTo(this, 'explore', { chapter: s.chapter, score: s.score });
       else fadeTo(this, 'story', { chapter: s.chapter, part: 'intro', score: s.score });
     };
     const resume = slot => { if (Run.load(slot)) go(slot); };

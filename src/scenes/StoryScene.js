@@ -102,7 +102,8 @@ export default class StoryScene extends Phaser.Scene {
     if (this.done) return;
     this.done = true;
     const d = this.data_;
-    if (d.part === 'intro') fadeTo(this, MAPS[d.chapter] ? 'explore' : 'play', { chapter: d.chapter, score: d.score });
+    if (d.part === 'intro' && d.chapter === 1) fadeTo(this, 'canto1', { score: d.score });
+    else if (d.part === 'intro') fadeTo(this, MAPS[d.chapter] ? 'explore' : 'play', { chapter: d.chapter, score: d.score });
     else if (d.chapter >= CHAPTERS.length) fadeTo(this, 'ending', { score: d.score });
     else fadeTo(this, 'story', { chapter: d.chapter + 1, part: 'intro', score: d.score });
   }

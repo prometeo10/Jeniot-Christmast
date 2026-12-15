@@ -9,8 +9,11 @@
   <style>
     html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #1d3557 0%, #0b1a2e 70%); overflow: hidden; }
     body { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    #game { width: 100vw; height: 100vh; height: 100dvh; }
+    #game { position: relative; z-index: 1; width: 100vw; height: 100vh; height: 100dvh; }
     canvas { display: block; }
+    #game canvas { background: #05080f; }
+    #game canvas.see-through { background: transparent; }
+    #world { position: fixed; inset: 0; z-index: 0; display: none; }
     @font-face { font-family: 'Cinzel'; font-weight: 600; src: url(fonts/cinzel-latin-600-normal.woff2) format('woff2'); }
     @font-face { font-family: 'Cinzel'; font-weight: 700; src: url(fonts/cinzel-latin-700-normal.woff2) format('woff2'); }
     @font-face { font-family: 'Inter'; font-weight: 400; src: url(fonts/inter-latin-400-normal.woff2) format('woff2'); }
@@ -19,7 +22,9 @@
   </style>
 </head>
 <body>
+  <canvas id="world"></canvas>
   <div id="game"></div>
+  <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
   <script src="vendor/phaser.min.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>

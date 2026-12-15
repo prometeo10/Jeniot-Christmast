@@ -12,6 +12,11 @@ export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#7a1f2b', l
 
 // look: 'hood' | 'lens' | 'feather' | 'lantern' | 'staff' | 'crown' | 'glasses' | 'headset' | 'mug' | 'cap'
 export const COLLEAGUES = {
+  lanternaio: { name: 'Il Lanternaio', hair: '#3b2414', shirt: '#2a2a3a', look: 'hood', lines: ['Il primo giorno. Bel tempismo.'] },
+  signora: { name: 'La Signora dei Prodigi', hair: '#0b0b10', shirt: '#16161d', look: 'crown', lines: ['Per domani, si può?'] },
+  sibilla: { name: 'Sibilla, la Voce della Piazza', hair: '#e8c872', shirt: '#c99a12', look: 'crown', lines: ['Inaugurata con grande successo.'] },
+  banditore_magenta: { name: 'Banditore', hair: '#2b2118', shirt: '#c2185b', look: 'cap', lines: ['Solo per stanotte!'] },
+  banditore_rosso: { name: 'Banditore', hair: '#2b2118', shirt: '#c62828', look: 'cap', lines: ['Ultimi posti!'] },
   toppa: {
     name: 'Mastro Toppa',
     hair: '#6b4a2b', shirt: '#2f4f9a', detail: '#f4f4f4', look: 'glasses',
