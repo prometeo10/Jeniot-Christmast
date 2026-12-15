@@ -84,7 +84,7 @@ export default class PlayScene extends Phaser.Scene {
     this.glow = this.add.image(W / 2, PLAYER_Y, 'glow').setDepth(4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
     this.tweens.add({ targets: this.glow, scale: 1.12, alpha: 0.42, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     vignette(this, STAGE_VIG[cfg.floor], 0.8, 19);
-    this.player = this.add.image(W / 2, PLAYER_Y, heroKey(this.heroId)).setDepth(7);
+    this.player = this.add.image(W / 2, PLAYER_Y, heroKey('tu')).setDepth(7);
     this.target = { x: W / 2, y: PLAYER_Y };
     this.shieldRing = this.add.circle(0, 0, 44).setStrokeStyle(4, 0x7cd1f9).setDepth(8).setVisible(false);
 
@@ -169,7 +169,6 @@ export default class PlayScene extends Phaser.Scene {
     this.heroId = p[(p.indexOf(this.heroId) + 1) % p.length];
     Run.setActive(this.heroId);
     this.switchCd = 1;
-    this.player.setTexture(heroKey(this.heroId));
     this.sparks.explode(14, this.player.x, this.player.y);
     sfx.blip();
     this.pop(this.player.x, this.player.y - 70, HEROES[this.heroId].duel.name, '#e8c872', 16);
@@ -204,6 +203,7 @@ export default class PlayScene extends Phaser.Scene {
         this.pop(x, y - 90, 'Gli altri aspettano', '#9aa8b8', 14);
         break;
       case 'campione': this.foresee = 6; break;
+      case 'topo': this.marked = 8; this.pop(x, y - 90, 'Punto debole', '#ffd23f', 14); break;
       case 'respira': this.freeze = 3.5; this.bubble.setPosition(x, y).setVisible(true).setScale(0.2); this.tweens.add({ targets: this.bubble, scale: 4, duration: 500 }); break;
       default: clear();
     }
@@ -214,6 +214,8 @@ export default class PlayScene extends Phaser.Scene {
     this.align = Math.max(0, this.align - dt);
     this.foresee = Math.max(0, this.foresee - dt);
     this.freeze = Math.max(0, this.freeze - dt);
+    this.marked = Math.max(0, (this.marked || 0) - dt);
+    if (this.boss?.s) this.boss.s.setTint(this.marked > 0 && !this.ended ? 0xffe9a8 : 0xffffff);
     if (this.freeze <= 0) this.bubble.setVisible(false);
     const hd = HEROES[this.heroId].duel;
     if (hd.regen) { this.regenT += dt; if (this.regenT >= hd.regen && this.shield <= 0) { this.regenT = 0; this.shield = 4; } }
@@ -744,7 +746,7 @@ export default class PlayScene extends Phaser.Scene {
       const g = this.add.image(x, y - 34, hd.shot).setDepth(6);
       const crit = Math.random() < critP;
       if (crit) g.setScale(1.6);
-      this.gifts.push({ s: g, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, dmg: hd.dmg * this.st.power * (crit ? 3 : 1), crit, pierce: !!hd.pierce, homing: !!hd.homing, spin: hd.shot === 'spark' });
+      this.gifts.push({ s: g, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, dmg: hd.dmg * this.st.power * (crit ? 3 : 1), crit, pierce: !!hd.pierce, homing: !!hd.homing, mark: !!hd.mark, spin: hd.shot === 'spark' });
     }
     sfx.throw();
   }
@@ -849,7 +851,8 @@ export default class PlayScene extends Phaser.Scene {
       const b = this.boss;
       if (!g.dead && b && b.alive && !b.entering && Math.abs(b.s.x - g.s.x) < 44 && Math.abs(b.s.y - g.s.y) < 58) {
         g.dead = true;
-        b.hp -= g.dmg || 1;
+        if (g.mark) this.marked = Math.max(this.marked || 0, 1.5);
+        b.hp -= (g.dmg || 1) * (this.marked > 0 ? (this.heroId === 'felis' ? 2 : 1.5) : 1);
         this.chargeSpecial(0.03);
         if (g.crit) this.pop(g.s.x, g.s.y - 20, 'Critico', '#ffd23f', 14);
         this.addScore(10);

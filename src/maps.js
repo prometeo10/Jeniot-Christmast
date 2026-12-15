@@ -102,8 +102,8 @@ export const MAPS = {
     // testi dei nastri rossi di questa tappa
     tape: {
       locked: [{ who: 'narratore', text: 'Un nastro rosso sbarra il passaggio. Timbri, firme, un modulo in triplice copia. Serve qualcuno che non abbia pazienza per queste cose.' }],
-      needSwitch: [{ who: 'narratore', text: 'Un nastro rosso sbarra il passaggio. Solo lo guarda e sbuffa.' }, { who: 'narratore', text: 'Lascia guidare a lui: tocca il suo ritratto in basso, oppure premi Q.' }],
-      cut: 'Solo taglia il nastro senza leggere il modulo.',
+      needSwitch: [{ who: 'narratore', text: 'Un nastro rosso sbarra il passaggio. Solo lo guarda e sbuffa: «Te l\'ho insegnato. Taglialo.»' }, { who: 'narratore', text: 'Usa l\'Accordo che ti ha insegnato: tocca il suo ritratto in basso, oppure premi Q.' }],
+      cut: 'Tagli il nastro senza leggere il modulo. Solo approva.',
     },
     // SEGNAPOSTO finché il thread della storia non riscrive il Mondo 1:
     // i tre pezzi del dono di Mastro Toppa (scheda approvata: il carrello da meccanico)

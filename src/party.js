@@ -42,6 +42,14 @@ export const HEROES = {
     special: { id: 'respira', name: 'Respira', text: 'Una bolla di quiete: il tempo si ferma per un respiro.' },
     limit: 'La più resistente della Compagnia.',
   },
+  felis: {
+    name: 'Felis, la Cacciatrice', short: 'Felis', role: 'Esploratrice',
+    hair: '#241a16', shirt: '#4a5a3a', detail: '#e8c872', look: 'bun',
+    field: { id: 'fiuto', name: 'Ho trovato il topo', text: 'Scova quello che gli altri non vedono: oggetti nascosti, varchi segreti.' },
+    duel: { name: 'Frecce', text: 'Frecce che marcano i punti deboli: lì tutti colpiscono più forte.', shot: 'freccia', cd: 0.3, dmg: 0.8, spread: [0], mark: true },
+    special: { id: 'topo', name: 'Ho trovato il topo', text: 'Scopre il punto debole del nemico: per un po\' ogni colpo vale il doppio.' },
+    limit: 'Colpi leggeri, da sola fa poco.',
+  },
   minimo: {
     name: 'Minimo, l\'Eremita della Mezza Luna', short: 'Minimo', role: 'Eremita', secret: true,
     hair: '#d8d8d8', shirt: '#6b5a44', look: 'lantern',
@@ -50,19 +58,19 @@ export const HEROES = {
     special: { id: 'acqua', name: 'È solo acqua calda', text: 'Calma tutto: cancella ogni proiettile.' },
     limit: 'Si sblocca solo trovandolo durante il viaggio.',
   },
-  // il vecchio protagonista anonimo: resta solo per i salvataggi di prima della line-up
+  // il protagonista: l'Apprendista (lui o lei, scelto all'inizio). Gli eroi del team
+  // si uniscono lungo il viaggio e gli insegnano la loro tecnica: si sceglie quale usare.
   tu: {
-    name: 'Il Viandante', short: 'Viandante', role: 'Viandante', hidden: true,
+    name: 'L\'Apprendista', short: 'Apprendista', role: 'Apprendista',
     hair: '#3b2414', shirt: '#7a1f2b', look: 'hero',
-    field: { id: 'lanterna', name: 'Lanterna', text: 'Porta la luce.' },
+    field: { id: 'lanterna', name: 'Lanterna', text: 'Porta l\'ultima scintilla della Stella.' },
     duel: { name: 'Scintilla', text: 'Un colpo dritto e rapido.', shot: 'spark', cd: 0.24, dmg: 1, spread: [0] },
-    special: { id: 'acqua', name: 'Lanterna', text: 'Cancella i proiettili vicini.' },
-    limit: '',
+    special: { id: 'acqua', name: 'Fiamma alta', text: 'La lanterna divampa e spegne i colpi nemici.' },
+    limit: 'Impara da chi incontra.',
   },
 };
 
-// selezionabili all'inizio (Sigma e Maris si incontrano sulla Vela di Ghiaccio)
-export const PLAYABLE = ['grazio', 'solo', 'minimo'];
+export const PLAYABLE = ['grazio', 'solo', 'minimo']; // non più usato: si sceglie solo l'Apprendista
 
 // Livelli della Compagnia (condivisi): soglie di esperienza
 export const LEVELS = [0, 40, 100, 180, 280, 400, 550];

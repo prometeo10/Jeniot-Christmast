@@ -6,6 +6,7 @@ import PlayScene from './scenes/PlayScene.js';
 import ResultScene from './scenes/ResultScene.js';
 import EndingScene from './scenes/EndingScene.js';
 import ExploreScene from './scenes/ExploreScene.js';
+import ChooseScene from './scenes/ChooseScene.js';
 
 // Aspetta i font prima di creare il gioco, così i testi nascono con il carattere giusto.
 await Promise.race([
@@ -22,7 +23,7 @@ const game = new Phaser.Game({
   pixelArt: true,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { activePointers: 2 },
-  scene: [BootScene, TitleScene, StoryScene, ExploreScene, PlayScene, ResultScene, EndingScene],
+  scene: [BootScene, TitleScene, ChooseScene, StoryScene, ExploreScene, PlayScene, ResultScene, EndingScene],
 });
 
 // Hook per i test automatici (?test nell'URL).

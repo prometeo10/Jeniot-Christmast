@@ -66,6 +66,7 @@ const LOOKS = {
   crown: [[0, 3, 'Y.YY.Y'], [1, 3, 'YYYYYY']],
   hood: [[0, 2, 'CCCCCCCC'], [1, 1, 'CCCCCCCCCC'], [2, 1, 'C'], [2, 10, 'C'], [3, 1, 'C'], [3, 10, 'C'], [4, 1, 'C'], [4, 10, 'C']],
   earring: [[6, 2, 'Y']],
+  heroF: [[3, 2, 'H'], [4, 2, 'H'], [5, 2, 'H'], [6, 2, 'H'], [7, 2, 'H'], [8, 2, 'H'], [3, 9, 'H'], [4, 9, 'H'], [5, 9, 'H'], [6, 9, 'H'], [7, 9, 'H'], [8, 9, 'H']],
   hero: [],
 };
 
@@ -93,7 +94,7 @@ function shade(hex, f = 0.7) {
 
 export function person(scene, key, { hair, shirt, look, detail }, scale) {
   if (scene.textures.exists(key)) return;
-  const base = (look === 'hero' ? PERSON.hero : PERSON.colleague).map(r => r.split(''));
+  const base = (look === 'hero' || look === 'heroF' ? PERSON.hero : PERSON.colleague).map(r => r.split(''));
   for (const [y, x, pat] of LOOKS[look] || []) {
     [...pat].forEach((ch, i) => { if (base[y] && x + i < 12) base[y][x + i] = ch; });
   }
@@ -130,6 +131,7 @@ const ITEMS = {
   ruote: ['.KK...KK.', 'KaaK.KaaK', 'KaaK.KaaK', '.KK...KK.'],
   tavola: ['OOOOOOOOOO', 'OoOOOOOoOO', 'OOOOOOOOOO', 'oooooooooo'],
   carrello: ['..........', 'OOOOOOOOOO', 'OYYYOOOOoO', 'oooooooooo', '.K......K.', 'KaK....KaK', '.K......K.'],
+  freccia: ['..Y..', '.YTY.', '..O..', '..O..', '..O..', '.T.T.'],
   pepita: ['.YY.', 'YTYY', 'YYYy', '.yy.'],
   nota: ['...YY', '...YT', '...Y.', '...Y.', '.YYY.', 'YTYY.', '.YY..'],
   nastro: ['R.....R', 'rR...Rr', '.rR.Rr.', '..rRr..', '.rR.Rr.', 'rR...Rr', 'R.....R'],
@@ -200,6 +202,9 @@ function floorTex(scene, i) {
 export function makeArt(scene) {
   person(scene, 'hero', HERO, 4);
   person(scene, 'heroBig', HERO, 12);
+  // l'Apprendista, versione lei: capelli lunghi che escono dal cappuccio
+  person(scene, 'hero_f', { ...HERO, hair: '#5a2e1a', look: 'heroF' }, 4);
+  person(scene, 'heroBig_f', { ...HERO, hair: '#5a2e1a', look: 'heroF' }, 12);
   // gli eroi della Compagnia (chi non è già tra i guardiani)
   for (const [id, h] of Object.entries(HEROES)) {
     if (id === 'tu' || COLLEAGUES[id]) continue;

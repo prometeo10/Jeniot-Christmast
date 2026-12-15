@@ -61,7 +61,7 @@ export class DialogueBox {
     if (this.names[id]) return this.names[id];
     const s = speaker(id);
     if (!s) return null;
-    if (id === 'tu') { const a = Run.active; return { name: a === 'tu' ? 'Tu' : speaker(a).short || speaker(a).name, key: a === 'tu' ? 'heroBig' : `big_${a}` }; }
+    if (id === 'tu') return { name: 'Tu', key: Run.s.look === 'f' ? 'heroBig_f' : 'heroBig' };
     return { name: s.name, key: `big_${id}` };
   }
 

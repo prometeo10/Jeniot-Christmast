@@ -5,9 +5,9 @@ import { Run } from './state.js';
 import { HEROES } from './party.js';
 import { sfx } from './audio.js';
 
-export function heroKey(id) { return id === 'tu' ? 'hero' : `col_${id}`; }
-// ritratto grande di chi parla come "tu": l'eroe che guida
-export function bigKey(id) { return id === 'tu' ? 'heroBig' : `big_${id}`; }
+const fem = () => Run.s.look === 'f';
+export function heroKey(id) { return id === 'tu' ? (fem() ? 'hero_f' : 'hero') : `col_${id}`; }
+export function bigKey(id) { return id === 'tu' ? (fem() ? 'heroBig_f' : 'heroBig') : `big_${id}`; }
 
 export class Diary {
   constructor(scene, { onClose, onQuit } = {}) {
@@ -62,9 +62,9 @@ export class Diary {
       const row = add(s.add.rectangle(W / 2, y + 26, W - 60, 104, lead ? 0x1d3557 : 0x0b1a2e, lead ? 0.7 : 0.45).setStrokeStyle(1, 0xe8c872, lead ? 0.8 : 0.2));
       add(s.add.image(74, y + 26, heroKey(id)).setScale(1));
       add(txt(s, 118, y - 8, h.name, 16, '#e8edf4').setOrigin(0, 0.5));
-      if (lead) add(txt(s, W - 46, y - 8, 'GUIDA', 11, GOLD).setOrigin(1, 0.5).setLetterSpacing(2));
+      if (lead) add(txt(s, W - 46, y - 8, 'IN USO', 11, GOLD).setOrigin(1, 0.5).setLetterSpacing(2));
       add(txt(s, 118, y + 20, `${h.field.name}: ${h.field.text}`, 12, '#b9c4d4', { align: 'left', wordWrap: { width: W - 170 }, fontStyle: '400' }).setOrigin(0, 0.5));
-      add(txt(s, 118, y + 56, `In duello · ${h.duel.name}: ${h.duel.text}`, 12, '#8d9bb0', { align: 'left', wordWrap: { width: W - 170 }, fontStyle: 'italic 400' }).setOrigin(0, 0.5));
+      add(txt(s, 118, y + 56, `${id === 'tu' ? 'Tecnica' : 'Insegna'} · ${h.duel.name}: ${h.duel.text}`, 12, '#8d9bb0', { align: 'left', wordWrap: { width: W - 170 }, fontStyle: 'italic 400' }).setOrigin(0, 0.5));
       row.setInteractive({ useHandCursor: true }).on('pointerup', () => { Run.setActive(id); sfx.blip(); this.rebuild(); });
       y += 116;
     }

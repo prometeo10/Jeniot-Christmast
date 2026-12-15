@@ -64,7 +64,7 @@ export default class TitleScene extends Phaser.Scene {
       else fadeTo(this, 'story', { chapter: s.chapter, part: 'intro', score: s.score });
     };
     const resume = slot => { if (Run.load(slot)) go(slot); };
-    const fresh = slot => { Run.newGame(slot); go(slot); };
+    const fresh = slot => { if (this.leaving) return; this.leaving = true; unlockAudio(); sfx.pickup(); fadeTo(this, 'choose', { slot }); };
 
     const buttons = [];
     if (last >= 0) {

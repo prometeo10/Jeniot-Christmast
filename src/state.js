@@ -3,13 +3,13 @@
 import { Save } from './save.js';
 import { HEROES, stats } from './party.js';
 
-const fresh = (slot, hero = 'tu') => ({
+const fresh = (slot, look = 'm') => ({
   slot,
+  look, // l'Apprendista: 'm' lui, 'f' lei
   chapter: 1,
   score: 0,
-  party: [hero],
-  active: hero,
-  chosen: hero,
+  party: ['tu'],
+  active: 'tu', // la tecnica in uso: 'tu' o il maestro che l'ha insegnata
   xp: 0,
   journal: [],
   here: null, // stato della tappa in corso: { chapter, pos, talked, inv, cut, hasGift }
@@ -18,7 +18,7 @@ const fresh = (slot, hero = 'tu') => ({
 export const Run = {
   s: fresh(0),
 
-  newGame(slot, hero) { this.s = fresh(slot, hero); this.save(); },
+  newGame(slot, look) { this.s = fresh(slot, look); this.save(); },
   load(slot) {
     const d = Save.slot(slot);
     if (!d) return false;

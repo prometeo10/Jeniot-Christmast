@@ -91,7 +91,7 @@ export default class ExploreScene extends Phaser.Scene {
     this.heroGlow = this.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     this.tweens.add({ targets: this.heroGlow, scale: 1.1, alpha: 0.4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     const start = this.resume?.pos || this.px(m.start);
-    this.hero = this.add.image(start[0], start[1], heroKey(Run.active));
+    this.hero = this.add.image(start[0], start[1], heroKey('tu'));
     // il resto della Compagnia segue il passo di chi guida
     this.followers = [];
     this.syncFollowers();
@@ -143,7 +143,7 @@ export default class ExploreScene extends Phaser.Scene {
 
   syncFollowers() {
     this.followers.forEach(f => f.destroy());
-    this.followers = Run.party.filter(id => id !== Run.active).map(id => this.add.image(this.hero.x, this.hero.y, heroKey(id)));
+    this.followers = Run.party.filter(id => id !== 'tu').map(id => this.add.image(this.hero.x, this.hero.y, heroKey(id)));
   }
 
   // ---------------------------------------------------------------- mappa
@@ -236,10 +236,6 @@ export default class ExploreScene extends Phaser.Scene {
   refreshParty() {
     const bar = this.partyBar;
     bar.removeAll(true);
-    if (this.hero && this.hero.texture.key !== heroKey(Run.active)) {
-      this.hero.setTexture(heroKey(Run.active));
-      this.syncFollowers();
-    }
     if (Run.party.length < 2) return;
     Run.party.forEach((id, i) => {
       const x = 52 + i * 74, y = H - 64;
@@ -249,7 +245,7 @@ export default class ExploreScene extends Phaser.Scene {
       bar.add([ring, img]);
       ring.setInteractive({ useHandCursor: true }).on('pointerdown', (p, px, py, e) => { e.stopPropagation(); this.lead(id); });
     });
-    const hint = txt(this, 20, H - 112, `GUIDA: ${HEROES[Run.active].short.toUpperCase()} · ${HEROES[Run.active].field.name.toUpperCase()}`, 11, '#9aa8b8').setOrigin(0, 0.5);
+    const hint = txt(this, 20, H - 112, Run.active === 'tu' ? `TECNICA: ${HEROES.tu.duel.name.toUpperCase()}` : `TECNICA DI ${HEROES[Run.active].short.toUpperCase()} · ${HEROES[Run.active].field.name.toUpperCase()}`, 11, '#9aa8b8').setOrigin(0, 0.5);
     hint.setLetterSpacing(1);
     bar.add(hint);
     bar.list.forEach(o => o.setScrollFactor(0));
@@ -462,7 +458,7 @@ export default class ExploreScene extends Phaser.Scene {
     this.gainXp(XP.recruit);
     // raggiunge il gruppo e diventa uno di quelli che seguono
     this.tweens.add({ targets: n.s, x: this.hero.x, y: this.hero.y, alpha: 0, duration: 500, onComplete: () => { n.s.destroy(); this.syncFollowers(); } });
-    this.toast(`${HEROES[n.hero].short} si unisce`, `Nuovo dono: ${HEROES[n.hero].field.name}. Tocca i ritratti in basso o premi Q per cambiare guida.`);
+    this.toast(`${HEROES[n.hero].short} si unisce`, `Ti insegna ${HEROES[n.hero].field.name} e ${HEROES[n.hero].duel.name}. Scegli la tecnica dai ritratti in basso o con Q.`);
     this.time.delayedCall(520, () => this.refreshParty());
     this.snapshot();
     Run.save();
