@@ -425,6 +425,7 @@ func busy() -> bool: return leaving or dlg.is_open or diary.is_open or puzzle_op
 
 func gain_xp(amount: int, why: String) -> void:
 	var lv := Run.add_xp(amount)
+	Audio.sfx("sfx_raccolta", true)
 	var p := world.to_ui(hero.position + Vector3(0, 1.6, 0))
 	var l := Game.label("+%d%s" % [amount, (" · " + why) if why != "" else ""], 13, Game.GOLD); l.position = p - Vector2(80, 0); l.size.x = 160
 	hud.add_child(l)
@@ -612,7 +613,10 @@ func update_zone() -> void:
 		area_lbl.modulate.a = 0; create_tween().tween_property(area_lbl, "modulate:a", 1.0, 0.6)
 	var light: String = z.get("light", "")
 	if z.get("id", "") == "sala" and "grazio" in Run.party: light = "silenzio"
-	if light != "": world.set_light(light); Audio.music("stato_" + light)
+	if light != "": world.set_light(light)
+	# musica: lo stato della zona; nel Dritto, durante l'inseguimento, il suo brano a tempo con i varchi
+	if chasing and z.get("id", "") == "dritto": Audio.music("momento_inseguimento", false, fmod(t, 16.0))   # in fase con i varchi (4 cicli da 4 s)
+	elif light != "": Audio.music("stato_" + light)
 	if z.get("id", "") == "piazza" and p.z > 16.5 and not flags.has("piazza") and talked.has("intro") and not busy(): enter_piazza()
 
 func update_chase(dt: float, b: bool) -> void:
@@ -653,6 +657,7 @@ func update_chase(dt: float, b: bool) -> void:
 
 func caught() -> void:
 	frozen = L.chase.penalty
+	Audio.sfx("momento_inseguimento_proclama")
 	toast("Un proclama intero", "Devi ascoltare un proclama intero. «%s»" % ["Solo per stanotte! E per le prossime tre settimane!", "Ultimi posti! Ce ne sono ancora quarantadue!", "Edizione Buio! Ora anche in formato tascabile!"].pick_random())
 	for i in banditori.size():
 		var idx: int = min(trail.size() - 1, 70 + i * 14)

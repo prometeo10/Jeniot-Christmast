@@ -1,7 +1,9 @@
 extends Node
 # Suono: tre bus (Music passa per MusicDuck, che si abbassa sotto i dialoghi; SFX a parte).
-# I brani stanno in res://audio/<nome>.ogg. Se un file manca, si tace senza errori:
-# così il motore funziona anche prima che i brani siano approvati e copiati nel progetto.
+# I brani stanno in res://audio/<nome>.ogg. Sul web non sono nel pacchetto d'avvio (per partire
+# in meno di 10 s): stanno in audio.pck, che si scarica dopo l'avvio e si aggiunge al volo.
+# Finché non è arrivato, o se un file manca, si tace senza errori; poi riparte lo stato in corso.
+# Per sostituire un brano basta rimpiazzare il file in godot/audio/ e riesportare.
 
 const DUCK_DB := -9.0
 const FADE := 2.0
@@ -22,9 +24,29 @@ func _ready() -> void:
 	for i in 6:
 		var s := AudioStreamPlayer.new(); s.bus = "SFX"; add_child(s); sfx_pool.append(s)
 	apply_settings()
+	if OS.has_feature("web"): _fetch_pack()
 	# iPhone con l'interruttore del silenzioso: Safari 17+ suona lo stesso se la sessione è "playback"
 	if OS.has_feature("web"):
 		JavaScriptBridge.eval("try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}")
+
+var pack_ready := not OS.has_feature("web")
+# prima i suoni della caduta (1 MB), poi tutto il resto (13 MB)
+var packs := ["audio_caduta.pck", "audio.pck"]
+func _fetch_pack() -> void:
+	if packs.is_empty(): pack_ready = true; print("Audio pronto"); return
+	var name: String = packs.pop_front()
+	var req := HTTPRequest.new(); add_child(req)
+	req.download_file = "user://" + name
+	req.accept_gzip = false   # il browser decomprime già da solo
+	req.request_completed.connect(func(result: int, code: int, _h, _b):
+		req.queue_free()
+		if result == HTTPRequest.RESULT_SUCCESS and code == 200 and ProjectSettings.load_resource_pack("user://" + name):
+			cache.clear()
+			var st := state; state = ""
+			if st != "" and not st.begins_with("momento_"): music(st)
+			_fetch_pack()
+		else: push_warning("Audio non caricato: %s (%d, %d)" % [name, result, code]))
+	req.request(str(JavaScriptBridge.eval("new URL('%s', location.href).href" % name)))
 
 func _make_bus(name: String, send: String) -> void:
 	if AudioServer.get_bus_index(name) != -1: return
@@ -51,11 +73,11 @@ func stream(name: String, loop := false) -> AudioStream:
 	return s
 
 # stato musicale: incrocio di due secondi; keep_pos tiene la posizione (le tre altezze della scala)
-func music(name: String, keep_pos := false) -> void:
+func music(name: String, keep_pos := false, start_at := 0.0) -> void:
 	if name == state: return
 	var s := stream(name, true)
 	var old := players[cur]
-	var pos := old.get_playback_position() if keep_pos and old.playing else 0.0
+	var pos := old.get_playback_position() if keep_pos and old.playing else start_at
 	state = name
 	cur = 1 - cur
 	var nw := players[cur]

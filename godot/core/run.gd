@@ -68,4 +68,5 @@ func note(text: String) -> bool:
 	for j in s.journal:
 		if j.text == text: return false
 	s.journal.append({"chapter": s.chapter, "text": text})
+	Audio.sfx("sfx_pagina")
 	return true
