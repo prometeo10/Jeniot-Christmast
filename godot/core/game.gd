@@ -1,0 +1,138 @@
+extends Node
+# Regia del gioco: cambio di schermo con dissolvenza, caratteri, stili e piccoli aiuti per l'interfaccia.
+# L'interfaccia è disegnata su una base 540x960 (si allarga sugli schermi larghi); il mondo dei Canti
+# ha una tela sua, a pixel interi (vedi PixelView).
+
+const GOLD := Color("e8c872")
+const INK := Color("05080f")
+const TEXT := Color("e8edf4")
+const MUTED := Color("9aa8b8")
+
+var cinzel: FontFile
+var cinzel6: FontFile
+var inter: FontFile
+var inter_i: FontFile
+var inter6: FontFile
+var settings := {"muted": false, "last_slot": -1, "minimo": false}
+var current: Node
+var fader: ColorRect
+var layer: CanvasLayer
+var busy := false
+
+func _ready() -> void:
+	cinzel = load("res://fonts/cinzel-latin-700-normal.woff2")
+	cinzel6 = load("res://fonts/cinzel-latin-600-normal.woff2")
+	inter = load("res://fonts/inter-latin-400-normal.woff2")
+	inter_i = load("res://fonts/inter-latin-400-italic.woff2")
+	inter6 = load("res://fonts/inter-latin-600-normal.woff2")
+	if FileAccess.file_exists("user://settings.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
+		if d is Dictionary: settings.merge(d, true)
+	layer = CanvasLayer.new(); layer.layer = 100; add_child(layer)
+	fader = ColorRect.new(); fader.color = INK; fader.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fader.mouse_filter = Control.MOUSE_FILTER_IGNORE; layer.add_child(fader)
+
+func save_settings() -> void:
+	var f := FileAccess.open("user://settings.json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(settings)); f.close()
+
+func start() -> void:
+	var q := ""
+	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search"))
+	var args := OS.get_cmdline_user_args()
+	if "selftest" in args:
+		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/choose.gd", "res://screens/canto1.gd"]:
+			print("carico ", f, " -> ", load(f) != null)
+		get_tree().quit(); return
+	if q.contains("prova"): go("res://screens/prova_cittadella.gd")
+	elif q.contains("canto1") or "canto1" in args:
+		Run.new_game(0, "m"); go("res://screens/canto1.gd")
+	else: go("res://screens/title.gd")
+
+# cambio di schermo: dissolvenza al nero, nuovo schermo, dissolvenza in apertura
+func go(path: String, data := {}) -> void:
+	if busy: return
+	busy = true
+	var tw := create_tween()
+	tw.tween_property(fader, "modulate:a", 1.0, 0.35 if current else 0.0)
+	await tw.finished
+	if current: current.queue_free()
+	var scr = load(path).new()
+	if scr.has_method("setup"): scr.setup(data)
+	current = scr
+	get_tree().root.add_child(scr)
+	var tw2 := create_tween()
+	tw2.tween_property(fader, "modulate:a", 0.0, 0.5)
+	busy = false
+
+# ------------------------------------------------------------------ aiuti per l'interfaccia
+func label(text: String, size: int, color := TEXT, font: Font = null, align := HORIZONTAL_ALIGNMENT_CENTER) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", font if font else inter)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.horizontal_alignment = align
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func title(text: String, size: int, color := GOLD) -> Label:
+	var l := label(text, size, color, cinzel)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	return l
+
+func panel_style(alpha := 0.88, border := 0.7, radius := 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(INK, alpha)
+	sb.border_color = Color(GOLD, border)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(radius)
+	return sb
+
+func button(text: String, cb: Callable, w := 300.0, h := 62.0, size := 22, muted := false) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(w, h)
+	b.add_theme_font_override("font", cinzel)
+	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_color_override("font_color", MUTED if muted else GOLD)
+	b.add_theme_color_override("font_hover_color", TEXT)
+	b.add_theme_color_override("font_pressed_color", TEXT)
+	var n := panel_style(0.6, 0.35 if muted else 0.8)
+	var hv := panel_style(0.8, 1.0)
+	b.add_theme_stylebox_override("normal", n)
+	b.add_theme_stylebox_override("hover", hv)
+	b.add_theme_stylebox_override("pressed", hv)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	b.pressed.connect(cb)
+	return b
+
+func tex(name: String) -> Texture2D:
+	var p := "res://assets/%s.png" % name
+	return load(p) if ResourceLoader.exists(p) else null
+
+# ritratto grande di chi parla: lo sprite ingrandito a pixel interi
+func portrait(id: String) -> Texture2D:
+	var name := ""
+	match id:
+		"tu": name = "apprendista_lei" if Run.s.get("look", "m") == "f" else "apprendista_lui"
+		_: name = SPEAKERS.get(id, ["", ""])[1]
+	return tex(name) if name != "" else null
+
+const SPEAKERS := {
+	"tu": ["Tu", "apprendista_lui"],
+	"lanternaio": ["Il Lanternaio", "lanternaio"],
+	"grazio": ["Ser Grazio", "ser_grazio"],
+	"solo": ["Solo", "solo"],
+	"minimo": ["Minimo", "minimo"],
+	"toppa": ["Mastro Toppa", "mastro_toppa"],
+	"signora": ["La Signora dei Prodigi", "signora_dei_prodigi"],
+	"sibilla": ["Sibilla, la Voce della Piazza", "sibilla_voce_della_piazza"],
+	"banditore_magenta": ["Banditore", "banditore_magenta"],
+	"banditore_rosso": ["Banditore", "banditore_rosso"],
+	"quadra": ["Quadra", "quadra_bonus"],
+}
+
+func speaker_name(id: String) -> String:
+	return SPEAKERS.get(id, ["", ""])[0]

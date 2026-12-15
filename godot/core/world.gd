@@ -1,0 +1,368 @@
+class_name World
+extends SubViewportContainer
+# Il diorama HD-2D di un Canto, pixel perfect.
+# - La tela 3D ha una risoluzione bassa e si ingrandisce di un numero intero di volte sui pixel fisici.
+# - Tutto sta a 32 pixel per casella; le figure guardano la camera, così i pixel restano quadrati.
+# - La camera si sposta a passi di un pixel della grafica: camminando non tremola niente.
+# Costruisce la mappa dai dati di livello (core/levels/*.gd).
+
+const PX := 32.0
+const WALL_H := 1.5
+const PITCH := deg_to_rad(50.0)
+const FOV := 24.0
+const TARGET_SHORT := 300.0
+
+const GHOST_SHADER := """
+shader_type spatial;
+render_mode unshaded, depth_test_inverted, depth_draw_never, cull_disabled, fog_disabled;
+uniform sampler2D texture_albedo : filter_nearest;
+void fragment() {
+	vec4 c = texture(texture_albedo, UV);
+	if (c.a < 0.5) discard;
+	ALBEDO = vec3(0.91, 0.78, 0.45);
+	ALPHA = 0.6;
+}
+"""
+
+var L: Dictionary
+var view: SubViewport
+var root3d: Node3D
+var cam: Camera3D
+var env: Environment
+var moon: DirectionalLight3D
+var key_light: OmniLight3D
+var lamp_pool: Array = []
+var lanterns: Array = []
+var breathing: Array = []
+var ghosts: Array = []
+var blinkers: Array = []
+var layers: Array = []
+var snow: GPUParticles3D
+var cam_look := Vector3.ZERO
+var cam_dist := 20.0
+var light_cur := {}
+var light_target := {}
+var light_name := ""
+var k := 1
+var t := 0.0
+var rows := 0
+var cols := 0
+var solids := {}
+
+func _init(level: Dictionary) -> void:
+	L = level
+	stretch = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view = SubViewport.new()
+	view.msaa_3d = Viewport.MSAA_DISABLED
+	view.positional_shadow_atlas_size = 0
+	add_child(view)
+	root3d = Node3D.new()
+	view.add_child(root3d)
+	rows = L.layout.size(); cols = L.layout[0].length()
+
+func _ready() -> void:
+	build_environment()
+	build_map()
+	get_viewport().size_changed.connect(fit)
+	fit()
+	var z: Dictionary = zone_at(int(L.start[0]), int(L.start[1]))
+	set_light(z.get("light", "terrazza"), true)
+	cam_look = Vector3(L.start[0] + 0.5, 0.5, L.start[1] + 0.5)
+
+# la tela copre lo schermo in pixel fisici, ingrandita di k volte (intero)
+func fit() -> void:
+	var vp := get_viewport()
+	var ft := vp.get_final_transform()
+	var sc: float = ft.get_scale().x
+	var phys := Vector2(vp.get_visible_rect().size) * sc
+	k = max(1, int(round(min(phys.x, phys.y) / TARGET_SHORT)))
+	scale = Vector2.ONE / sc
+	position = Vector2.ZERO
+	stretch_shrink = k
+	size = phys
+	var vh: float = phys.y / k
+	cam_dist = (vh / PX) / (2.0 * tan(deg_to_rad(FOV) / 2.0))
+
+# da un punto del mondo alle coordinate dell'interfaccia
+func to_ui(p: Vector3) -> Vector2:
+	return cam.unproject_position(p) * k * scale.x
+
+# ------------------------------------------------------------------ ambiente
+func build_environment() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("05080f")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("5b78b0")
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.glow_enabled = true
+	env.glow_bloom = 0.1
+	env.glow_hdr_threshold = 0.9
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var we := WorldEnvironment.new(); we.environment = env; root3d.add_child(we)
+	moon = DirectionalLight3D.new()
+	moon.light_color = Color("9fb8ff"); moon.shadow_enabled = true
+	moon.rotation = Vector3(deg_to_rad(-55), deg_to_rad(-35), 0)
+	moon.directional_shadow_max_distance = 30.0
+	root3d.add_child(moon)
+	key_light = OmniLight3D.new(); key_light.omni_range = 5.0; key_light.light_energy = 0.0; root3d.add_child(key_light)
+	for i in 5:
+		var l := OmniLight3D.new(); l.light_color = Color("ffb45a"); l.omni_range = 4.0; l.light_energy = 0.0; l.omni_attenuation = 1.6
+		root3d.add_child(l); lamp_pool.append(l)
+	cam = Camera3D.new(); cam.fov = FOV; root3d.add_child(cam)
+	snow = GPUParticles3D.new()
+	snow.amount = 400; snow.lifetime = 8.0; snow.preprocess = 8.0
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX; pm.emission_box_extents = Vector3(12, 0.1, 12)
+	pm.direction = Vector3(0, -1, 0); pm.spread = 10; pm.initial_velocity_min = 0.6; pm.initial_velocity_max = 0.9; pm.gravity = Vector3(0.1, -0.05, 0)
+	snow.process_material = pm
+	var q := QuadMesh.new(); q.size = Vector2(1.0 / PX, 1.0 / PX)
+	var qm := StandardMaterial3D.new(); qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.albedo_color = Color(1, 1, 1, 0.85)
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material = qm; snow.draw_pass_1 = q
+	root3d.add_child(snow)
+
+func set_light(name: String, instant := false) -> void:
+	if not L.lights.has(name) or name == light_name: return
+	light_name = name
+	light_target = L.lights[name]
+	if instant: light_cur = light_target.duplicate()
+
+func apply_light(dt: float, hero: Vector3) -> void:
+	var a: float = min(1.0, dt * 1.8)
+	for key in ["dens", "amb", "moon", "glow"]:
+		light_cur[key] = lerp(float(light_cur.get(key, light_target[key])), float(light_target[key]), a)
+	var fc: Color = light_cur.get("fog", light_target.fog)
+	fc = fc.lerp(light_target.fog, a); light_cur["fog"] = fc
+	env.fog_light_color = fc; env.background_color = fc * 0.5; env.fog_density = light_cur.dens
+	env.ambient_light_energy = light_cur.amb; moon.light_energy = light_cur.moon; env.glow_intensity = light_cur.glow
+	if light_target.has("key"):
+		key_light.light_color = light_target.key
+		key_light.light_energy = lerp(key_light.light_energy, 2.5, a)
+		var at = light_target.get("key_at")
+		key_light.position = Vector3(at[0] + 0.5, 1.4, at[1] + 0.5) if at != null else hero + Vector3(0.3, 0.8, 0.2)
+	else:
+		key_light.light_energy = lerp(key_light.light_energy, 0.0, a)
+
+# ------------------------------------------------------------------ mappa
+func cell(c: int, r: int) -> String:
+	if r < 0 or r >= rows or c < 0 or c >= cols: return "~"
+	return L.layout[r][c]
+
+func zone_at(c: int, r: int) -> Dictionary:
+	for z in L.zones:
+		if r >= z.rows[0] and r <= z.rows[1] and c >= z.cols[0] and c <= z.cols[1]: return z
+	return {}
+
+func near_zone(c: int, r: int) -> Dictionary:
+	for d in range(1, 3):
+		for o in [Vector2i(d, 0), Vector2i(-d, 0), Vector2i(0, d), Vector2i(0, -d)]:
+			var z := zone_at(c + o.x, r + o.y)
+			if not z.is_empty(): return z
+	return {"wall": "dritto"}
+
+func is_solid(c: int, r: int) -> bool:
+	return "#~SABTCD".contains(cell(c, r)) or solids.has(Vector2i(c, r))
+
+func pixel_mat(t2: Texture2D) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = t2
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.8
+	return m
+
+func build_map() -> void:
+	var art: Dictionary = L.art
+	var fl := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(cols, rows); fl.mesh = pm
+	fl.material_override = pixel_mat(Game.tex(art.floor)); fl.position = Vector3(cols / 2.0, 0, rows / 2.0)
+	root3d.add_child(fl)
+	# muri: facce solo dove si vedono, varianti per torre, cime scure
+	var tools := {}
+	var cap := SurfaceTool.new(); cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dirs := [[Vector2i(0, 1), Vector3(0, 0, 1)], [Vector2i(0, -1), Vector3(0, 0, -1)], [Vector2i(1, 0), Vector3(1, 0, 0)], [Vector2i(-1, 0), Vector3(-1, 0, 0)]]
+	for r in rows:
+		for c in cols:
+			if cell(c, r) != "#": continue
+			var open := false
+			for d in dirs:
+				if cell(c + d[0].x, r + d[0].y) != "#": open = true
+			if not open: continue
+			var z := zone_at(c, r)
+			if z.is_empty(): z = near_zone(c, r)
+			var v: int = 1 + absi((c * 73856093) ^ (r * 19349663)) % 3
+			var key := "muro_%s_%d" % [z.wall, v]
+			if not tools.has(key):
+				var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); tools[key] = st
+			for d in dirs:
+				if cell(c + d[0].x, r + d[0].y) == "#": continue
+				quad_face(tools[key], Vector3(c + 0.5, 0, r + 0.5), d[1])
+			quad_top(cap, c, r)
+	for key in tools:
+		var mi := MeshInstance3D.new(); var st: SurfaceTool = tools[key]; st.generate_normals(); mi.mesh = st.commit()
+		mi.material_override = pixel_mat(Game.tex(key)); root3d.add_child(mi)
+	var capm := MeshInstance3D.new(); cap.generate_normals(); capm.mesh = cap.commit()
+	var cm := StandardMaterial3D.new(); cm.albedo_color = Color("141d33"); cm.roughness = 0.9; capm.material_override = cm; root3d.add_child(capm)
+	# il Congegno, sopra le celle C
+	var cc: Array = []
+	for r in rows:
+		for c in cols:
+			if cell(c, r) == "C": cc.append(Vector2i(c, r))
+	if not cc.is_empty():
+		var mn: Vector2i = cc[0]; var mx: Vector2i = cc[0]
+		for p in cc: mn = Vector2i(min(mn.x, p.x), min(mn.y, p.y)); mx = Vector2i(max(mx.x, p.x), max(mx.y, p.y))
+		var w := mx.x - mn.x + 1; var d := mx.y - mn.y + 1
+		var cg := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(w, 3.0, d); cg.mesh = bm
+		var cmat := pixel_mat(Game.tex("congegno_modulo")); cmat.uv1_triplanar = true; cmat.uv1_world_triplanar = true
+		cmat.emission_enabled = true; cmat.emission = Color("3a2a08"); cg.material_override = cmat
+		cg.position = Vector3(mn.x + w / 2.0, 1.5, mn.y + d / 2.0); root3d.add_child(cg)
+		for i in 9:
+			var g := glow(Vector3(mn.x + 0.5 + randf() * (w - 1), 0.4 + randf() * 2.4, mx.y + 1.02), [Color("ff4a5a"), Color("ffd23f"), Color("5ae0ff")][i % 3], 0.45)
+			blinkers.append([g, randf() * 6.0])
+	# il portone
+	for r in rows:
+		for c in cols:
+			if cell(c, r) == "D":
+				var door := MeshInstance3D.new(); var db := BoxMesh.new(); db.size = Vector3(1.6, 1.5, 0.2); door.mesh = db
+				var dm := StandardMaterial3D.new(); dm.albedo_color = Color("0b0b10"); door.material_override = dm
+				door.position = Vector3(c + 0.5, 0.75, r + 0.1); root3d.add_child(door)
+	# stendardi sui muri
+	for d in L.walls:
+		var sp := Sprite3D.new(); sp.texture = Game.tex(d.sprite); sp.pixel_size = d.get("scale", 2.0) / PX
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.position = Vector3(d.at[0] + 0.5, WALL_H * 0.55, d.at[1] + 1.02); root3d.add_child(sp)
+	# arredi e lanterne
+	for r in rows:
+		for c in cols:
+			var ch := cell(c, r)
+			if ch == "B": figure(L.furniture.get(zone_at(c, r).get("id", ""), "banco_da_lavoro"), Vector3(c + 0.5, 0, r + 0.5), 2.0)
+			if ch == "T": figure("tavolo_compagnia", Vector3(c + 0.5, 0, r + 0.5), 2.0)
+			if ch == "." and cell(c, r - 1) == "#" and randf() < zone_at(c, r).get("lanterns", 0.2): lantern(Vector3(c + 0.5, 1.0, r + 0.08))
+	# sfondo a strati dietro la prima zona, con parallasse
+	var i := 0
+	for b in art.backdrop:
+		var bg := Sprite3D.new(); bg.texture = Game.tex(b.img); bg.pixel_size = 3.0 / PX; bg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		bg.shaded = false; bg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if i > 0 else SpriteBase3D.ALPHA_CUT_DISABLED
+		bg.position = Vector3(cols / 2.0, -9 + i * 0.5, -16 + i * 2); bg.rotation.x = -PITCH * 0.3; bg.render_priority = -10 + i
+		root3d.add_child(bg); layers.append([bg, b.parallax]); i += 1
+	for f in art.foreground:
+		var fg := Sprite3D.new(); fg.texture = Game.tex(f.img); fg.pixel_size = f.get("scale", 1.0) / PX
+		fg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; fg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		fg.position = Vector3(f.at[0] + 0.5, f.y, f.at[1] + 0.5); fg.rotation.x = -PITCH; root3d.add_child(fg)
+
+func quad_face(st: SurfaceTool, c: Vector3, n: Vector3) -> void:
+	var right := Vector3(-n.z, 0, n.x)
+	var o := c + n * 0.5
+	var a := o - right * 0.5; var b := o + right * 0.5
+	var verts := [a, b, b + Vector3(0, WALL_H, 0), a + Vector3(0, WALL_H, 0)]
+	var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+	for idx in [0, 2, 1, 0, 3, 2]:
+		st.set_uv(uvs[idx]); st.add_vertex(verts[idx])
+
+func quad_top(st: SurfaceTool, c: int, r: int) -> void:
+	var y := WALL_H
+	var v := [Vector3(c, y, r), Vector3(c + 1, y, r), Vector3(c + 1, y, r + 1), Vector3(c, y, r + 1)]
+	for idx in [0, 1, 2, 0, 2, 3]:
+		st.add_vertex(v[idx])
+
+func glow(p: Vector3, col: Color, s: float, alpha := 0.6) -> Sprite3D:
+	var g := Sprite3D.new()
+	var gt := GradientTexture2D.new(); gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5)
+	var gr := Gradient.new(); gr.set_color(0, Color(col, 0.9)); gr.set_color(1, Color(col, 0)); gt.gradient = gr; gt.width = 64; gt.height = 64
+	g.texture = gt; g.pixel_size = s / 64.0
+	var m := StandardMaterial3D.new(); m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_texture = gt; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color(1, 1, 1, alpha); m.disable_fog = true
+	g.material_override = m; g.position = p; g.render_priority = 5
+	root3d.add_child(g)
+	return g
+
+func lantern(p: Vector3) -> void:
+	var img := Image.create(5, 7, false, Image.FORMAT_RGBA8)
+	var rr := ["..K..", ".KKK.", "KYYYK", "KYTYK", "KYYYK", ".KKK.", "..K.."]
+	var col := {"K": Color("1b1b24"), "Y": Color("ffd23f"), "T": Color.WHITE}
+	for y in 7:
+		for x in 5:
+			if col.has(rr[y][x]): img.set_pixel(x, y, col[rr[y][x]])
+	var s := Sprite3D.new(); s.texture = ImageTexture.create_from_image(img); s.pixel_size = 2.0 / PX
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; s.shaded = false; s.position = p; s.rotation.x = -PITCH
+	root3d.add_child(s)
+	lanterns.append({"p": p, "h": glow(p, Color("ffb45a"), 1.2), "ph": randf() * 6.0})
+
+# ------------------------------------------------------------------ figure
+# figura in pixel art rivolta alla camera, base a terra. scale = ingrandimento intero
+# per gli sprite ancora disegnati alla scala vecchia (12x16).
+func figure(name: String, p: Vector3, scale := 1.0, frames := Vector2i(1, 1)) -> Sprite3D:
+	var s := Sprite3D.new()
+	s.texture = Game.tex(name); s.hframes = frames.x; s.vframes = frames.y
+	s.pixel_size = scale / PX
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.shaded = true; s.double_sided = true; s.centered = true
+	if s.texture: s.offset = Vector2(0, s.texture.get_height() / frames.y / 2.0)
+	s.rotation.x = -PITCH
+	s.position = p
+	root3d.add_child(s)
+	return s
+
+# un personaggio: se c'è il foglio di respiro (<nome>_idle, 2 fotogrammi) lo anima a 2 fps
+func person(name: String, p: Vector3, ghost := true) -> Sprite3D:
+	var s: Sprite3D
+	if ResourceLoader.exists("res://assets/%s_idle.png" % name):
+		s = figure(name + "_idle", p, 1.0, Vector2i(2, 1)); breathing.append(s)
+	else:
+		var tx := Game.tex(name)
+		s = figure(name, p, 2.0 if tx and tx.get_height() <= 16 else 1.0)
+	if ghost: add_ghost(s)
+	return s
+
+func swap(s: Sprite3D, name: String) -> void:
+	var idle := "res://assets/%s_idle.png" % name
+	s.texture = load(idle) if ResourceLoader.exists(idle) else Game.tex(name)
+	for g in ghosts:
+		if g[0] == s: g[1].texture = s.texture; g[1].material_override.set_shader_parameter("texture_albedo", s.texture)
+
+# sagoma dorata, visibile solo dove un muro copre la figura
+func add_ghost(s: Sprite3D) -> void:
+	var g := Sprite3D.new()
+	g.texture = s.texture; g.hframes = s.hframes; g.vframes = s.vframes; g.pixel_size = s.pixel_size
+	g.centered = true; g.offset = s.offset; g.double_sided = true
+	var sh := Shader.new(); sh.code = GHOST_SHADER
+	var m := ShaderMaterial.new(); m.shader = sh; m.render_priority = 10
+	m.set_shader_parameter("texture_albedo", s.texture)
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	s.add_child(g)
+	ghosts.append([s, g])
+
+func remove(s: Node3D) -> void:
+	if s == null: return
+	breathing.erase(s)
+	for g in ghosts.duplicate():
+		if g[0] == s: ghosts.erase(g)
+	s.queue_free()
+
+# ------------------------------------------------------------------ ciclo
+func tick(dt: float, hero: Vector3) -> void:
+	t += dt
+	for s in breathing: s.frame = (int(t * 2) + s.get_instance_id() % 2) % 2
+	for g in ghosts: g[1].frame = g[0].frame; g[1].flip_h = g[0].flip_h
+	for b in blinkers: b[0].material_override.albedo_color.a = 0.35 + max(0.0, sin(t * 3 + b[1])) * 0.6
+	apply_light(dt, hero)
+	# lanterne: le più vicine accendono una luce vera (sul web 8 luci per oggetto)
+	lanterns.sort_custom(func(a, b): return a.p.distance_squared_to(hero) < b.p.distance_squared_to(hero))
+	for i in lamp_pool.size():
+		if i < lanterns.size():
+			lamp_pool[i].position = lanterns[i].p + Vector3(0, 0, 0.3)
+			lamp_pool[i].light_energy = 1.6 + sin(t * 2.3 + lanterns[i].ph) * 0.3
+	snow.position = Vector3(hero.x, 8, hero.z)
+	moon.position = hero
+	cam_look = cam_look.lerp(Vector3(hero.x, 0.5, hero.z - 0.3), 1.0 - pow(0.002, dt))
+	var snap := Vector3(round(cam_look.x * PX) / PX, cam_look.y, round(cam_look.z * PX / sin(PITCH)) * sin(PITCH) / PX)
+	cam.position = snap + Vector3(0, sin(PITCH) * cam_dist, cos(PITCH) * cam_dist)
+	cam.look_at(snap)
+	for l in layers: l[0].position.x = cols / 2.0 + (snap.x - cols / 2.0) * (1.0 - l[1])
