@@ -17,7 +17,7 @@ export default class TitleScene extends Phaser.Scene {
     const title = txt(this, W / 2, 110, 'MISSIONE\nVIGILIA', 64, '#ffd23f', { lineSpacing: -8 }).setDepth(3);
     this.tweens.add({ targets: title, y: 118, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     txt(this, W / 2, 390, 'Jeniot Christmas Edition', 24, '#ffffff').setDepth(3);
-    txt(this, W / 2, 430, 'Arriva alla cena di Natale alle 20:00.\nI colleghi faranno di tutto per fermarti.', 18, '#cfd8e3').setDepth(3);
+    txt(this, W / 2, 430, 'La Stella delle Tre Torri si è spenta.\nRiaccendila alla Forgia di Pero prima di mezzanotte.', 18, '#cfd8e3').setDepth(3);
 
     const start = () => {
       unlockAudio();
@@ -25,12 +25,12 @@ export default class TitleScene extends Phaser.Scene {
       const first = save.unlocked > 1 ? save.unlocked : 1;
       fadeTo(this, 'story', { chapter: first, part: 'intro', score: 0 });
     };
-    const label = save.unlocked > 1 ? `CONTINUA · CAP. ${save.unlocked}` : 'INIZIA';
+    const label = save.unlocked > 1 ? `CONTINUA · TAPPA ${save.unlocked}` : 'INIZIA';
     button(this, W / 2, 540, label, start).setDepth(3);
 
     // Selezione capitoli sbloccati
     if (save.unlocked > 1) {
-      txt(this, W / 2, 620, 'Rigioca un capitolo', 18, '#cfd8e3').setDepth(3);
+      txt(this, W / 2, 620, 'Rigioca una tappa', 18, '#cfd8e3').setDepth(3);
       CHAPTERS.forEach((c, i) => {
         const x = W / 2 + (i - 2) * 92;
         const open = c.id <= save.unlocked;
@@ -48,7 +48,7 @@ export default class TitleScene extends Phaser.Scene {
     const mute = txt(this, W - 40, 40, isMuted() ? '🔇' : '🔊', 30).setDepth(4).setInteractive();
     mute.on('pointerup', () => { unlockAudio(); mute.setText(toggleMute() ? '🔇' : '🔊'); });
 
-    txt(this, W / 2, H - 40, 'Trascina il dito per muoverti · Con la tastiera: frecce', 15, '#9aa8b8').setDepth(3);
+    txt(this, W / 2, H - 40, 'Touch: trascina il dito · PC e Mac: frecce o WASD, P per pausa', 15, '#9aa8b8').setDepth(3);
     this.input.keyboard?.once('keydown-ENTER', start);
     this.input.keyboard?.once('keydown-SPACE', start);
   }

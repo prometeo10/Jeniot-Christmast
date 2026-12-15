@@ -56,7 +56,14 @@ const LOOKS = {
   phone: [[9, 0, 'K'], [10, 0, 'V'], [11, 0, 'K']],
   cap: [[0, 2, 'BBBBBBBB'], [1, 2, 'BBBBBBBBBB']],
   bun: [[0, 4, 'HHHH']],
-  hero: [],
+  // accessori fantasy
+  lens: [[4, 7, 'YYY'], [5, 7, 'Y'], [5, 9, 'Y'], [6, 7, 'YYY'], [5, 8, 'V']],
+  feather: [[0, 9, 'T'], [1, 9, 'TP'], [2, 10, 'P'], [3, 10, 'P']],
+  lantern: [[8, 0, 'K'], [9, 0, 'Y'], [10, 0, 'Y'], [11, 0, 'K']],
+  staff: [[0, 11, 'V'], [1, 11, 'V'], [2, 11, 'O'], [3, 11, 'O'], [4, 11, 'O'], [5, 11, 'O'], [6, 11, 'O'], [7, 11, 'O'], [8, 11, 'O'], [9, 11, 'O'], [10, 11, 'O'], [11, 11, 'O'], [12, 11, 'O'], [13, 11, 'O']],
+  crown: [[0, 3, 'Y.YY.Y'], [1, 3, 'YYYYYY']],
+  hood: [[0, 2, 'CCCCCCCC'], [1, 1, 'CCCCCCCCCC'], [2, 1, 'C'], [2, 10, 'C'], [3, 1, 'C'], [3, 10, 'C'], [4, 1, 'C'], [4, 10, 'C']],
+  hero: [[8, 2, 'RRRRRRRR'], [9, 1, 'R'], [10, 1, 'R']],
 };
 
 function paint(scene, key, rows, palette, scale) {
@@ -85,13 +92,15 @@ function person(scene, key, { hair, shirt, look }, scale) {
 }
 
 const ITEMS = {
-  gift: ['..Y..Y..', '...YY...', 'RRRYYRRR', 'RRRYYRRR', 'YYYYYYYY', 'RRRYYRRR', 'RRRYYRRR', 'RRRYYRRR'],
-  paper: ['WWWWWW.', 'WLLLLWW', 'WWWWWWW', 'WLLLLLW', 'WWWWWWW', 'WLLLLLW', 'WWWWWWW', 'WLLLWWW', 'WWWWWWW'],
-  email: ['WWWWWWWWWW', 'WlWWWWWWlW', 'WWlWWWWlWW', 'WWWlWWlWWW', 'WWWWllWWWW', 'WWWWWWWWWW', 'WWWWWWWWWW'],
-  phone: ['.KKKKKK.', 'KaaaaaaK', 'KVVVVVVK', 'KVVVVVVK', 'KVVVVVVK', 'KVVVVVVK', 'KaaaaaaK', 'KaaKKaaK', '.KKKKKK.'],
-  coffee: ['.l..l...', '..l..l..', 'WWWWWW..', 'WMMMMWWW', 'WMMMMW.W', 'WMMMMWWW', 'WWWWWW..', '.WWWW...'],
-  chair: ['..KKKKKK..', '.KCCCCCCK.', '.KCCCCCCK.', '.KCCCCCCK.', '..KKKKKK..', '....KK....', 'KKKKKKKKKK', 'K...KK...K', 'K...KK...K'],
-  puddle: ['...MMMMM....', '.MMMMMMMMMM.', 'MMMmMMMMMMMM', '.MMMMMMmMMM.', '...MMMMMM...'],
+  spark: ['...Y...', '..YTY..', 'YYTTTYY', '.YTTTY.', '..YTY..', '.Y...Y.'],
+  shard: ['...V..', '..VT..', '..VV..', '.VTV..', '.VVVV.', 'VVTVV.', '.VVVVV', '..VVV.'],
+  wisp: ['...P...', '..PTP..', '.PPTPP.', '.PTTTP.', 'PPTTTPP', '.PPPPP.', '..PPP..', '...P...'],
+  icicle: ['BBBBBB', 'BVTVVB', '.BVVB.', '.BVB..', '..BB..', '..B...', '..B...'],
+  ice: ['...VVVVV....', '.VVTVVVVVTV.', 'VVVVVTVVVVVV', '.VTVVVVVTVV.', '...VVVVVV...'],
+  crow: ['K.......K', 'KK.....KK', '.KKK.KKK.', '..KKKKK..', '...KYK...', '....K....'],
+  ember: ['..Y..', '.YRY.', 'YRRRY', '.RRR.', '..R..'],
+  gear: ['...aa...', '.aaAAaa.', '.aAAAAa.', 'aAAKKAAa', 'aAAKKAAa', '.aAAAAa.', '.aaAAaa.', '...aa...'],
+  car: ['..aaaaaa..', '.aVVVVVVa.', 'aaaaaaaaaa', 'aYaaaaaaYa', 'aYaaaaaaYa', 'aaaaaaaaaa', 'K.K....K.K'],
   cuffie: ['..KKKKKK..', '.K......K.', 'K........K', 'K........K', 'RR......RR', 'RRR....RRR', 'RRR....RRR', '.R......R.'],
   panettone: ['...yyyy...', '..yYYYYy..', '.yYYYYYYy.', 'OOOOOOOOOO', 'OoOOOoOOoO', 'OOOOOOOOOO', 'OOoOOOOoOO', 'OOOOOOOOOO'],
   tazza: ['.l..l.', 'RRRRRR..', 'RTTTTRRR', 'RRRRRR.R', 'RTTTTRRR', 'RRRRRR..', '.RRRR...'],
@@ -102,36 +111,40 @@ const ITEMS = {
 };
 
 const DECOR = {
-  desk: [
-    '..KKKKKKKKKK..',
-    '..KVVVVVVVVK..',
-    '..KVVVVVVVVK..',
-    '..KVVVVVVVVK..',
-    '..KKKKKKKKKK..',
-    '......KK......',
-    'OOOOOOOOOOOOOO',
-    'OooooooooooooO',
-    'OOOOOOOOOOOOOO',
-    'O............O',
-    'O............O',
-  ],
-  plant: ['..g.G.g.', '.GgGGgG.', 'GgGGgGgG', '.gGgGGg.', '..GgGG..', '..OOOO..', '..OooO..', '...OO...'],
+  towerA: ['..VV..', '.VLLV.', '.VLLV.', '.VLLV.', '.VLLV.', '.VLLV.', '.VLLV.', '.VLLV.', 'VVLLVV', 'VVVVVV'],
+  towerB: ['....VV', '...VLV', '..VLLV', '..VLV.', '.VLLV.', '.VLV..', 'VLLV..', 'VLLV..', 'VVVV..'],
+  crystal: ['..V..', '.VTV.', '.VVV.', 'VVTVV', 'VVVVV', '.VVV.'],
+  pillar: ['PPPPPP', '.PPPP.', '.PPPP.', '.PTPP.', '.PPPP.', '.PPPP.', '.PPPP.', 'PPPPPP'],
+  lantern: ['..K..', '.KKK.', 'KYYYK', 'KYTYK', 'KYYYK', '.KKK.', '..K..', '..K..', '..K..'],
+  iceberg: ['....T....', '...TVT...', '..TVVVT..', '.TVVTVVT.', 'TVVVVVVVT'],
+  pine: ['....T....', '...TGT...', '..GTGGT..', '...GGG...', '.GTGGGTG.', 'GGGGTGGGG', '....O....'],
+  lamp: ['YYYY.', '.aaK.', '...K.', '...K.', '...K.', '...K.', '...K.', '...K.', '..KKK'],
+  field: ['g.g.g.g.', '.g.g.g.g', 'g.g.g.g.', '.g.g.g.g'],
+  anvil: ['KKKKKKKK.', '.KKKKKKKK', '...KKK...', '..KKKKK..', '.KKKKKKK.'],
+  neon: ['PPPPPPPP', 'P......P', 'P.PPPP.P', 'P......P', 'PPPPPPPP'],
+  barrel: ['.OOOO.', 'oOOOOo', 'aaaaaa', 'OOOOOO', 'aaaaaa', 'oOOOOo', '.OOOO.'],
   tree: [
     '.....Y.....', '....GGG....', '...GRGGG...', '..GGGGYGG..', '...GGGGG...', '..GGBGGGG..',
     '.GGGGGGRGG.', '..GGGGGGG..', '.GYGGGGGBG.', 'GGGGGGRGGGG', '....OOO....', '...RRRRR...',
   ],
-  printer: ['.WWWWWWWW.', 'LLLLLLLLLL', 'LaaaaaaaaL', 'LLLLLLLLLL', 'LLLLLLGLLL', 'LLLLLLLLLL', 'llllllllll'],
-  server: ['aaaaaaaa', 'aKKKKKKa', 'aKGKKKBa', 'aKKKKKKa', 'aKGKKGKa', 'aKKKKKKa', 'aKBKKKGa', 'aKKKKKKa', 'aaaaaaaa'],
-  table: ['OOOOOOOOOOOOOOOO', 'OWWOOOOOOOOOWWOO', 'OOOOOOOOOOOOOOOO', 'o..............o', 'o..............o'],
 };
 
-// Pavimenti per capitolo: [colore base, colore motivo]
+// Decorazioni ai lati per ogni tappa
+export const DECOR_POOLS = [
+  ['towerA', 'towerB', 'crystal', 'lantern'],
+  ['pillar', 'lantern', 'pillar', 'crystal'],
+  ['iceberg', 'pine', 'iceberg', 'crystal'],
+  ['lamp', 'field', 'lamp', 'pine'],
+  ['anvil', 'neon', 'barrel', 'lantern'],
+];
+
+// Pavimenti per tappa: [colore base, colore motivo]
 export const FLOORS = [
-  ['#3a4a63', '#34435a'], // open space: moquette blu
-  ['#6b5a4a', '#5f4f41'], // area caffè: parquet
-  ['#4a3a52', '#42334a'], // sala riunioni: moquette viola
-  ['#2b3440', '#4a5a6a'], // sala server: griglia tecnica
-  ['#5a2a2f', '#4d2429'], // corridoio: tappeto rosso
+  ['#24365a', '#3f5f8f'], // Cittadella di vetro
+  ['#3a2452', '#4f3270'], // Tunnel lilla
+  ['#8fc1da', '#a9d4e8'], // Vela di ghiaccio
+  ['#5a615c', '#6e7570'], // Piana della nebbia
+  ['#3a2418', '#5a3420'], // Forgia di Pero
 ];
 
 function floorTex(scene, i) {
@@ -140,10 +153,21 @@ function floorTex(scene, i) {
   const c = tex.getContext();
   c.fillStyle = a; c.fillRect(0, 0, 64, 64);
   c.fillStyle = b;
-  if (i === 1) { for (let y = 0; y < 64; y += 16) c.fillRect(0, y, 64, 2); c.fillRect(31, 0, 2, 16); c.fillRect(8, 16, 2, 16); c.fillRect(48, 32, 2, 16); c.fillRect(20, 48, 2, 16); }
-  else if (i === 3) { c.fillRect(0, 0, 64, 2); c.fillRect(0, 0, 2, 64); c.fillRect(32, 0, 1, 64); c.fillRect(0, 32, 64, 1); }
-  else if (i === 4) { c.fillStyle = '#c9a227'; c.fillRect(4, 0, 3, 64); c.fillRect(57, 0, 3, 64); c.fillStyle = b; c.fillRect(20, 20, 24, 24); }
-  else { for (let y = 0; y < 64; y += 8) for (let x = (y / 8) % 2 * 8; x < 64; x += 16) c.fillRect(x, y, 8, 8); }
+  if (i === 0) { // lastre di vetro con riflessi
+    c.fillRect(0, 0, 64, 2); c.fillRect(0, 0, 2, 64);
+    c.globalAlpha = 0.5; c.fillRect(8, 8, 2, 20); c.fillRect(12, 8, 2, 10); c.globalAlpha = 1;
+  } else if (i === 1) { // piastrelle viola del tunnel
+    c.fillRect(0, 30, 64, 4); c.fillRect(30, 0, 4, 64);
+    c.fillStyle = '#b48cff'; c.fillRect(0, 62, 64, 2);
+  } else if (i === 2) { // ghiaccio con crepe
+    c.fillRect(10, 10, 20, 2); c.fillRect(28, 12, 2, 14); c.fillRect(40, 40, 16, 2); c.fillRect(20, 50, 2, 10);
+  } else if (i === 3) { // asfalto con striscia
+    c.fillStyle = '#e8e8d8'; c.fillRect(30, 4, 4, 22);
+    c.fillStyle = b; c.fillRect(6, 40, 3, 3); c.fillRect(50, 20, 3, 3); c.fillRect(44, 54, 2, 2);
+  } else { // lamiera arrugginita
+    c.fillRect(0, 0, 64, 3); c.fillRect(0, 32, 64, 3);
+    c.fillStyle = '#c9762b'; c.fillRect(6, 8, 3, 3); c.fillRect(40, 44, 4, 3); c.fillRect(52, 14, 2, 2);
+  }
   tex.refresh();
 }
 

@@ -1,10 +1,23 @@
 import { W, H, txt, FONT, fadeTo } from '../ui.js';
 import { CHAPTERS, COLLEAGUES } from '../story.js';
+import { DECOR_POOLS } from '../art.js';
 import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../audio.js';
 
 const SCROLL = 170;          // velocità del pavimento (px/s)
 const PLAYER_Y = 800;
 const MAX_LIVES = 5;
+
+// Ostacoli: movimento, velocità extra, raggio di collisione, scritta quando ti colpiscono
+const HAZARDS = {
+  shard: { move: 'sway', vy: 70, r: 15, cause: 'Scheggia di vetro!' },
+  gear: { move: 'bounce', vy: 30, r: 17, cause: 'Ingranaggio!' },
+  icicle: { move: 'straight', vy: 250, r: 13, cause: 'Ghiacciolo!' },
+  wisp: { move: 'zig', vy: 60, r: 15, cause: 'Fuoco fatuo!' },
+  crow: { move: 'zig', vy: 90, r: 16, cause: 'Cra cra!' },
+  ember: { move: 'straight', vy: 230, r: 11, cause: 'Scotta!' },
+  car: { move: 'straight', vy: 40, r: 20, cause: 'Fari abbaglianti!' },
+  ice: { move: 'slip', vy: 0, r: 26, cause: 'Ghiaccio!' },
+};
 
 const rand = Phaser.Math.FloatBetween;
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
@@ -68,6 +81,19 @@ export default class PlayScene extends Phaser.Scene {
       c.fillRect(0, 0, 1300, 2100);
       tex.refresh();
     }
+    if (!this.textures.exists('fog')) {
+      const tex = this.textures.createCanvas('fog', 1300, 2100);
+      const c = tex.getContext();
+      c.fillStyle = 'rgba(200,205,210,0.93)';
+      c.fillRect(0, 0, 1300, 2100);
+      c.globalCompositeOperation = 'destination-out';
+      const g = c.createRadialGradient(650, 1050, 50, 650, 1050, 230);
+      g.addColorStop(0, 'rgba(0,0,0,1)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 1300, 2100);
+      tex.refresh();
+    }
     this.dark = this.add.image(0, 0, 'dark').setDepth(20).setAlpha(0);
 
     this.makeHud();
@@ -75,7 +101,7 @@ export default class PlayScene extends Phaser.Scene {
 
     this.sparks = this.add.particles(0, 0, 'px', {
       speed: { min: 80, max: 260 }, lifespan: 500, scale: { start: 1.6, end: 0 },
-      tint: [0xffd23f, 0xd62839, 0xffffff, 0x2e8b3e], emitting: false,
+      tint: [0xffd23f, 0xffe58a, 0xffffff, 0xff9f1c], emitting: false,
     }).setDepth(9);
     this.hearts = this.add.particles(0, 0, 'heart', {
       speedY: { min: -160, max: -80 }, speedX: { min: -60, max: 60 }, lifespan: 800,
@@ -83,7 +109,7 @@ export default class PlayScene extends Phaser.Scene {
     }).setDepth(9);
 
     playMusic(1 + (cfg.id - 1) * 0.04);
-    this.banner(`${cfg.place}`, `🕘 ${cfg.clockFrom} · Arriva alle ${cfg.clockTo}!`, '#ffd23f');
+    this.banner(`${cfg.place}`, `🕘 ${cfg.clockFrom} · Mezzanotte si avvicina`, '#ffd23f');
     this.events.once('shutdown', () => stopMusic());
   }
 
@@ -181,12 +207,11 @@ export default class PlayScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- spawn
   spawnDecor(y) {
-    const pool = [['desk', 'plant', 'desk', 'tree'], ['desk', 'printer', 'plant', 'tree'], ['table', 'plant', 'tree'], ['server', 'server', 'printer'], ['tree', 'plant', 'tree']][this.cfg.floor];
+    const pool = DECOR_POOLS[this.cfg.floor];
     for (const side of [0, 1]) {
       if (Math.random() < 0.25) continue;
       const key = pick(pool);
       const img = this.add.image(side ? W - 34 : 34, y + rand(-30, 30), key).setDepth(1).setAlpha(0.9);
-      if (key === 'table') img.x = side ? W - 10 : 10;
       if (side) img.setFlipX(true);
       this.decor.push(img);
     }
@@ -205,66 +230,62 @@ export default class PlayScene extends Phaser.Scene {
       kind: 'walker', id, hp: 2 + Math.floor(this.cfg.id / 2), vy: SCROLL * 0.55 + this.cfg.id * 6, r: 22,
       home: 35 + this.cfg.id * 5, talkIn: rand(0.3, 1.5), line: pick(c.lines),
     });
+    e.s.setTint(0x8890a8); // "spento": la scintilla lo riaccende
     return e;
   }
 
   spawnHazard(type, x, y = -30) {
     x = x ?? rand(50, W - 50);
-    switch (type) {
-      case 'paper': return this.ent('paper', x, y, { vy: SCROLL + 70, sway: rand(1.5, 3), r: 15, cause: 'Foglio volante!' });
-      case 'chair': return this.ent('chair', x, y, { vy: SCROLL + 30, vx: pick([-1, 1]) * rand(90, 150), r: 18, spin: rand(2, 5), cause: 'Sedia impazzita!' });
-      case 'email': return this.ent('email', x, y, { vy: SCROLL + 250, r: 15, cause: 'RE: RE: RE: Auguri!' });
-      case 'phone': return this.ent('phone', x, y, { vy: SCROLL + 60, vx: pick([-1, 1]) * 170, zig: 0.6, r: 16, cause: 'Squilla il telefono!' });
-      case 'coffee': return this.ent('puddle', x, y, { vy: SCROLL, r: 26, kind: 'puddle', cause: 'Caffè per terra!' });
-      default: return null;
-    }
+    const H_ = HAZARDS[type];
+    if (!H_) return null;
+    const e = this.ent(type, x, y, { vy: SCROLL + H_.vy, r: H_.r, cause: H_.cause });
+    if (H_.move === 'sway') e.sway = rand(1.5, 3);
+    if (H_.move === 'bounce') { e.vx = pick([-1, 1]) * rand(90, 150); e.spin = rand(2, 5); }
+    if (H_.move === 'zig') { e.vx = pick([-1, 1]) * 170; e.zig = 0.6; }
+    if (H_.move === 'slip') { e.kind = 'puddle'; e.vy = SCROLL; }
+    return e;
   }
 
   spawnPickup() {
-    const type = pick(this.lives < 3 ? ['panettone', 'panettone', 'tazza', 'cuffie'] : ['tazza', 'cuffie', 'panettone', 'tazza', 'cuffie']);
+    const type = pick(this.lives < 3 ? ['panettone', 'panettone', 'tazza', 'star'] : ['tazza', 'star', 'panettone', 'tazza', 'star']);
     const e = this.ent(type, rand(80, W - 80), -30, { kind: 'pickup', type, vy: SCROLL + 20, r: 24 });
     this.tweens.add({ targets: e.s, scale: 1.2, duration: 300, yoyo: true, repeat: -1 });
   }
 
   // ---------------------------------------------------------------- imprevisti
-  startMishap(type) {
+  startMishap(m) {
     sfx.alarm();
     this.cameras.main.flash(150, 255, 210, 63);
+    this.banner('⚠ IMPREVISTO!', m.title);
     const go = (n, every, fn) => this.time.addEvent({ delay: every, repeat: n - 1, callback: fn });
-    switch (type) {
-      case 'stampante': {
-        this.banner('⚠ IMPREVISTO!', 'La stampante è impazzita!');
+    switch (m.type) {
+      case 'burst': { // getto laterale
         const side = pick([0, 1]);
-        const pr = this.ent('printer', side ? W - 40 : 40, -40, { kind: 'decor', vy: SCROLL, r: 0 });
         go(16, 180, () => {
-          if (!pr.s.active) return;
-          const p = this.spawnHazard('paper', pr.s.x, pr.s.y + 20);
-          p.vx = (side ? -1 : 1) * rand(120, 300);
+          const p = this.spawnHazard(m.key, side ? W - 20 : 20, rand(-30, 60));
+          if (p) { p.vx = (side ? -1 : 1) * rand(120, 300); p.sway = 0; }
         });
         break;
       }
-      case 'replyAll':
-        this.banner('⚠ IMPREVISTO!', 'Qualcuno ha risposto a TUTTI');
-        go(22, 170, () => this.spawnHazard('email', rand(40, W - 40)));
+      case 'storm':
+        go(22, 170, () => this.spawnHazard(m.key === 'crow' ? 'crow' : m.key, rand(40, W - 40)));
         break;
-      case 'call':
-        this.banner('⚠ IMPREVISTO!', 'Call improvvisa! Squillano tutti');
-        go(7, 380, () => this.spawnHazard('phone'));
+      case 'swarm':
+        go(7, 380, () => { const e = this.spawnHazard(m.key); if (e) { e.vx = pick([-1, 1]) * 170; e.zig = 0.6; } });
         break;
-      case 'riunione': {
-        this.banner('⚠ IMPREVISTO!', 'Riunione fiume: passa dal varco!');
+      case 'wall': {
         let gap = Phaser.Math.Between(1, 4);
         go(3, 1500, () => {
           for (let i = 0; i < 6; i++) {
             if (i === gap || i === gap + 1) continue;
-            this.ent('chair', 45 + i * 90, -30, { vy: SCROLL + 20, r: 18, cause: 'Sei finito in riunione!' });
+            const e = this.spawnHazard(m.key, 45 + i * 90, -30);
+            if (e) { e.vx = 0; e.spin = 0; e.zig = 0; e.sway = 0; e.vy = SCROLL + 20; }
           }
           gap = Phaser.Math.Clamp(gap + pick([-2, -1, 1, 2]), 0, 4);
         });
         break;
       }
-      case 'macchinetta': {
-        this.banner('⚠ IMPREVISTO!', 'Coda alla macchinetta del caffè!');
+      case 'queue': {
         const ids = this.cfg.walkers;
         go(2, 1700, () => {
           const gap = Phaser.Math.Between(0, 4);
@@ -276,8 +297,8 @@ export default class PlayScene extends Phaser.Scene {
         });
         break;
       }
-      case 'blackout':
-        this.banner('⚠ IMPREVISTO!', 'Blackout! Salta la corrente');
+      case 'dark':
+        this.dark.setTexture(m.color === 'fog' ? 'fog' : 'dark');
         this.blackout = 7;
         break;
       default: break;
@@ -319,19 +340,19 @@ export default class PlayScene extends Phaser.Scene {
         }).setOrigin(0.5).setDepth(8);
         const sp = 190 + this.cfg.id * 12;
         this.ents.push({ s: t, kind: 'shot', vx: Math.cos(aim) * sp, vy: Math.sin(aim) * sp, r: 0, box: true, cause: line, t: 0 });
-        if (b.hp < b.maxHp / 2) [-0.35, 0.35].forEach(o => shot('gift', aim + o, 220, { tint: true }));
+        if (b.hp < b.maxHp / 2) [-0.35, 0.35].forEach(o => shot(this.cfg.shot, aim + o, 220));
         break;
       }
       case 'spread':
-        for (let i = -2; i <= 2; i++) shot('tazza', Math.PI / 2 + i * 0.28, 210);
+        for (let i = -2; i <= 2; i++) shot(this.cfg.shot, Math.PI / 2 + i * 0.28, 210);
         break;
       case 'walls': {
         const gap = Phaser.Math.Between(0, 4);
-        for (let i = 0; i < 6; i++) if (i !== gap && i !== gap + 1) this.ent('phone', 45 + i * 90, 160, { kind: 'shot', vy: 200, r: 16, cause: 'Ti chiamo un attimo!' });
+        for (let i = 0; i < 6; i++) if (i !== gap && i !== gap + 1) this.ent(this.cfg.shot, 45 + i * 90, 160, { kind: 'shot', vy: 200, r: 16, cause: pick(b.lines) });
         break;
       }
       case 'rain':
-        for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => this.ent('email', rand(40, W - 40), 100, { kind: 'shot', vy: 330, r: 15, cause: 'Apri un ticket!' }));
+        for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => this.ent(this.cfg.shot, rand(40, W - 40), 100, { kind: 'shot', vy: 330, r: 15, cause: pick(b.lines) }));
         break;
       default: break;
     }
@@ -374,7 +395,7 @@ export default class PlayScene extends Phaser.Scene {
     // tutto il resto sparisce in festa
     this.ents.forEach(e => { if (e.kind !== 'decor') { this.sparks.explode(4, e.s.x, e.s.y); e.dead = true; } });
     this.tweens.add({ targets: b.s, angle: 360, scale: 1.2, duration: 900 });
-    this.time.delayedCall(700, () => this.pop(b.s.x, b.s.y - 120, 'Buon Natale!', '#ffd23f', 34));
+    this.time.delayedCall(700, () => this.pop(b.s.x, b.s.y - 120, 'Riacceso!', '#ffd23f', 34));
     this.clockText.setText(this.cfg.clockTo);
     this.time.delayedCall(2600, () => fadeTo(this, 'result', {
       chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: true, gifted: this.gifted, hits: this.hits,
@@ -387,7 +408,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.shield > 0) {
       this.shield = 0;
       this.invuln = 0.8;
-      this.pop(this.player.x, this.player.y - 60, 'Cuffie salvavita!', '#7cd1f9');
+      this.pop(this.player.x, this.player.y - 60, 'Protetto dalla cometa!', '#7cd1f9');
       sfx.hit();
       return;
     }
@@ -410,7 +431,7 @@ export default class PlayScene extends Phaser.Scene {
     stopMusic();
     sfx.lose();
     this.tweens.add({ targets: this.player, angle: 90, alpha: 0.4, duration: 600 });
-    this.banner('HAI PERSO LA PAZIENZA!', 'Ma il capitolo riparte da qui', '#ff5a5a');
+    this.banner('HAI PERSO LA PAZIENZA!', 'Ma la tappa riparte da qui', '#ff5a5a');
     this.time.delayedCall(2200, () => fadeTo(this, 'result', {
       chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: false, gifted: this.gifted, hits: this.hits,
     }));
@@ -472,9 +493,9 @@ export default class PlayScene extends Phaser.Scene {
       this.dark.alpha = Math.min(1, this.dark.alpha + dt * 3);
     } else if (this.dark.alpha > 0) this.dark.alpha = Math.max(0, this.dark.alpha - dt * 2);
     const parts = [];
-    if (this.rapid > 0) parts.push(`☕ Turbo caffè ${Math.ceil(this.rapid)}`);
-    if (this.shield > 0) parts.push(`🎧 Cuffie ${Math.ceil(this.shield)}`);
-    if (this.slow > 0) parts.push('Scivoli sul caffè!');
+    if (this.rapid > 0) parts.push(`☕ Cioccolata turbo ${Math.ceil(this.rapid)}`);
+    if (this.shield > 0) parts.push(`☄ Scudo cometa ${Math.ceil(this.shield)}`);
+    if (this.slow > 0) parts.push('Scivoli sul ghiaccio!');
     this.powerText.setText(parts.join('   '));
   }
 
@@ -485,7 +506,7 @@ export default class PlayScene extends Phaser.Scene {
     const { x, y } = this.player;
     const angles = this.rapid > 0 ? [-0.18, 0, 0.18] : [0];
     for (const a of angles) {
-      const g = this.add.image(x, y - 34, 'gift').setDepth(6).setScale(0.8);
+      const g = this.add.image(x, y - 34, 'spark').setDepth(6);
       this.gifts.push({ s: g, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640 });
     }
     sfx.throw();
@@ -502,7 +523,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.hazardAcc >= cfg.hazardRate) { this.hazardAcc = rand(-0.3, 0.2); this.spawnHazard(pick(cfg.hazards)); }
     if (this.pickupAcc <= 0) { this.pickupAcc = rand(8, 12); this.spawnPickup(); }
     const m = cfg.mishaps[this.mishapIdx];
-    if (m && this.t >= m.at) { this.mishapIdx++; this.startMishap(m.type); }
+    if (m && this.t >= m.at) { this.mishapIdx++; this.startMishap(m); }
     this.progress.width = 220 * Math.min(1, this.t / cfg.length);
     if (this.t >= cfg.length) this.startBoss();
   }
@@ -592,8 +613,9 @@ export default class PlayScene extends Phaser.Scene {
     sfx.hit();
     this.sparks.explode(5, e.s.x, e.s.y);
     e.s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
-    this.time.delayedCall(50, () => e.s.active && e.s.clearTint());
+    this.time.delayedCall(50, () => e.s.active && !e.happy && e.s.setTint(0x8890a8).setTintMode(Phaser.TintModes.MULTIPLY));
     if (e.hp > 0) return;
+    e.s.clearTint();
     e.happy = true;
     e.kind = 'happy';
     this.combo++;
@@ -603,7 +625,7 @@ export default class PlayScene extends Phaser.Scene {
     this.addScore(150, e.s.x, e.s.y - 30);
     e.bubble?.destroy();
     e.bubble = null;
-    e.line = pick(['Grazie!', 'Che carino!', 'Buon Natale!', 'Ok, a gennaio!', 'Per me?!']);
+    e.line = pick(['Che luce!', 'Grazie!', 'Buon Natale!', 'Passa pure!', 'Che calore!']);
     this.say(e);
     e.vx = (e.s.x < W / 2 ? -1 : 1) * 260;
     e.vy = SCROLL * 0.6;
@@ -624,7 +646,7 @@ export default class PlayScene extends Phaser.Scene {
       }
       if (!hit) continue;
       if (e.kind === 'pickup') { e.dead = true; this.collect(e.type); continue; }
-      if (e.kind === 'puddle') { if (this.slow <= 0) { this.slow = 1.2; this.pop(px, py - 60, 'Sciiivolo!', '#c99a12'); } continue; }
+      if (e.kind === 'puddle') { if (this.slow <= 0) { this.slow = 1.2; this.pop(px, py - 60, 'Sciiivolo!', '#7cd1f9'); } continue; }
       if (this.invuln > 0) continue;
       if (e.kind === 'walker') {
         e.dead = true;
@@ -640,8 +662,8 @@ export default class PlayScene extends Phaser.Scene {
   collect(type) {
     sfx.pickup();
     const { x, y } = this.player;
-    if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'TURBO CAFFÈ!', '#ffd23f', 26); }
-    if (type === 'cuffie') { this.shield = 8; this.pop(x, y - 60, 'CUFFIE ANTIRUMORE!', '#7cd1f9', 24); }
+    if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'CIOCCOLATA CALDA!', '#ffd23f', 26); }
+    if (type === 'star') { this.shield = 8; this.pop(x, y - 60, 'SCUDO COMETA!', '#7cd1f9', 24); }
     if (type === 'panettone') {
       if (this.lives < MAX_LIVES) this.lives++;
       this.pop(x, y - 60, '+1 PAZIENZA', '#ff7eb6', 26);

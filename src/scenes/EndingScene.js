@@ -27,7 +27,7 @@ export default class EndingScene extends Phaser.Scene {
     let y = 0;
     const add = (o, gap) => { o.y = y; roll.add(o); y += gap; };
     add(txt(this, W / 2, 0, 'BUON NATALE!', 54, '#ffd23f'), 90);
-    add(txt(this, W / 2, 0, 'Sei arrivato alla cena.\nMissione Vigilia completata.', 24), 110);
+    add(txt(this, W / 2, 0, 'La Stella brilla di nuovo.\nA Pero si fa festa.', 24), 110);
     add(txt(this, W / 2, 0, `Punteggio finale: ${d.score.toLocaleString('it-IT')}`, 26, '#7cd1f9'), 120);
     add(txt(this, W / 2, 0, '— con la partecipazione di —', 20, '#cfd8e3'), 70);
     for (const [id, c] of Object.entries(COLLEAGUES)) {
