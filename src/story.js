@@ -10,6 +10,11 @@ export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#7a1f2b', l
 
 // look: 'hood' | 'lens' | 'feather' | 'lantern' | 'staff' | 'crown' | 'glasses' | 'headset' | 'mug' | 'cap'
 export const COLLEAGUES = {
+  grazio: {
+    name: 'Ser Grazio',
+    hair: '#f0f0f0', shirt: '#16161d', detail: '#c0392b', look: 'lens',
+    lines: ['Un pixel.', 'Allinea.', 'Guarda meglio.', 'Di nuovo.'],
+  },
   vetro: {
     name: 'Il Guardiano del Vetro',
     hair: '#cfe8ff', shirt: '#4a90e2', look: 'staff',
@@ -44,29 +49,35 @@ export const COLLEAGUES = {
 //   queue  = fila di guardiani con un varco dark  = buio/nebbia (color)
 export const CHAPTERS = [
   {
-    id: 1, title: 'Tappa 1', place: 'La Cittadella delle Tre Torri', clockFrom: '18:00', clockTo: '19:15',
+    id: 1, title: 'Tappa 1', place: 'La Cittadella delle Tre Torri', clockFrom: '18:00', clockTo: '19:00',
     floor: 0, length: 40, walkerRate: 2.4, hazardRate: 1.1,
     hazards: ['shard', 'gear'], walkers: ['vetro'], shot: 'shard',
     mishaps: [
       { at: 12, type: 'burst', key: 'shard', title: 'Il Curvo si incrina!' },
       { at: 26, type: 'queue', title: 'Le guardie del Dritto!' },
     ],
-    boss: { id: 'vetro', hp: 30, pattern: 'aimed' },
+    boss: { id: 'grazio', hp: 50, pattern: 'aimed' },
     intro: [
-      { who: 'narratore', text: 'È la Vigilia. Sopra Milano brillano le Tre Torri: il Dritto, lo Storto e il Curvo.' },
-      { who: 'narratore', text: 'Poi, all\'improvviso, la Stella in cima alla Cittadella di Vetro si spegne.' },
-      { who: 'tu', text: 'Proprio stanotte.' },
-      { who: 'narratore', text: 'Si può riaccendere in un solo luogo: la Forgia di Pero. Il posto più temuto di tutti. E va fatto prima di mezzanotte.' },
-      { who: 'vetro', text: 'Nessuno scende dalle Torri durante la Vigilia!' },
-      { who: 'narratore', text: 'Muoviti trascinando il dito, o con le frecce. Le scintille della Stella partono da sole e riaccendono ciò che toccano.' },
+      { who: 'narratore', text: 'La Stella della Vigilia non si accende da sola. Vive della luce che le persone si scambiano quando si guardano davvero.' },
+      { who: 'narratore', text: 'Quest\'anno, nella Cittadella delle Tre Torri, tutti corrono. Nessuno guarda nessuno.' },
+      { who: 'narratore', text: 'Alle sei di sera, mentre le torri si svuotano, la Stella si spegne senza rumore.' },
+      { who: 'narratore', text: 'Una sola leggenda dice come riaccenderla: portarla alla Forgia di Pero, prima di mezzanotte.' },
+      { who: 'narratore', text: 'Sei l\'ultimo arrivato. Hai una lanterna, e dentro l\'ultima scintilla.' },
     ],
     outro: [
-      { who: 'vetro', text: 'Questa luce... me l\'ero dimenticata. Vai. Scendi pure.' },
-      { who: 'tu', text: 'Allora giù. Sotto la città.' },
+      { who: 'narratore', text: 'Gli porgi una lettera disegnata a mano. Non è perfetta, ma ha una tacca esattamente dove serve.' },
+      { who: 'narratore', text: 'Lui la guarda a lungo attraverso la lente. Poi la toglie.' },
+      { who: 'grazio', text: 'Hai guardato.' },
+      { who: 'narratore', text: 'Prende il bulino e ripassa a mano, una per una, le lettere sulla Stella. Non si accende ancora, ma adesso si leggono.' },
+      { who: 'grazio', text: 'Va\' a ovest. Sotto la terra.' },
+    ],
+    outroShort: [
+      { who: 'narratore', text: 'Ser Grazio abbassa il bulino. Ti guarda, ma non dice niente.' },
+      { who: 'narratore', text: 'Ripassa in fretta le lettere della Stella e ti fa cenno di andare. Ovest. Sotto la terra.' },
     ],
   },
   {
-    id: 2, title: 'Tappa 2', place: 'I Tunnel Lilla', clockFrom: '19:15', clockTo: '20:30',
+    id: 2, title: 'Tappa 2', place: 'I Tunnel Lilla', clockFrom: '19:00', clockTo: '20:00',
     floor: 1, length: 45, walkerRate: 2.0, hazardRate: 1.0,
     hazards: ['wisp', 'shard', 'gear'], walkers: ['vetro', 'lilla'], shot: 'wisp',
     mishaps: [
@@ -87,7 +98,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 3, title: 'Tappa 3', place: 'La Vela di Ghiaccio', clockFrom: '20:30', clockTo: '21:45',
+    id: 3, title: 'Tappa 3', place: 'La Vela di Ghiaccio', clockFrom: '20:00', clockTo: '21:00',
     floor: 2, length: 50, walkerRate: 1.8, hazardRate: 0.9,
     hazards: ['icicle', 'ice', 'shard'], walkers: ['lilla', 'ghiaccio'], shot: 'icicle',
     mishaps: [
@@ -107,7 +118,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 4, title: 'Tappa 4', place: 'La Piana della Nebbia', clockFrom: '21:45', clockTo: '23:00',
+    id: 4, title: 'Tappa 4', place: 'La Piana della Nebbia', clockFrom: '21:00', clockTo: '22:00',
     floor: 3, length: 55, walkerRate: 1.6, hazardRate: 0.8,
     hazards: ['crow', 'car', 'ice'], walkers: ['ghiaccio', 'nebbia', 'lilla'], shot: 'crow',
     mishaps: [
@@ -127,7 +138,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 5, title: 'Tappa 5', place: 'La Forgia di Pero', clockFrom: '23:00', clockTo: '24:00',
+    id: 5, title: 'Tappa 5', place: 'La Forgia di Pero', clockFrom: '22:00', clockTo: '24:00',
     floor: 4, length: 60, walkerRate: 1.3, hazardRate: 0.75,
     hazards: ['ember', 'gear', 'shard', 'crow', 'icicle'], walkers: ['vetro', 'lilla', 'ghiaccio', 'nebbia'], shot: 'ember',
     mishaps: [

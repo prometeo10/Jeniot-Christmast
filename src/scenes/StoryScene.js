@@ -1,5 +1,6 @@
 import { W, H, txt, title, snowfall, vignette, fadeTo, FONT, SERIF, GOLD } from '../ui.js';
 import { CHAPTERS, speaker } from '../story.js';
+import { MAPS } from '../maps.js';
 import { sfx, unlockAudio, stopMusic } from '../audio.js';
 
 // Scenette a fumetti tra un capitolo e l'altro. Tocca per andare avanti.
@@ -9,7 +10,8 @@ export default class StoryScene extends Phaser.Scene {
   init(data) {
     this.data_ = data;
     this.chapter = CHAPTERS[data.chapter - 1];
-    this.lines = this.chapter[data.part];
+    const short = data.part === 'outro' && data.giftComplete === false && this.chapter.outroShort;
+    this.lines = short ? this.chapter.outroShort : this.chapter[data.part];
     this.index = -1;
   }
 
@@ -99,7 +101,7 @@ export default class StoryScene extends Phaser.Scene {
     if (this.done) return;
     this.done = true;
     const d = this.data_;
-    if (d.part === 'intro') fadeTo(this, 'play', { chapter: d.chapter, score: d.score });
+    if (d.part === 'intro') fadeTo(this, MAPS[d.chapter] ? 'explore' : 'play', { chapter: d.chapter, score: d.score });
     else if (d.chapter >= CHAPTERS.length) fadeTo(this, 'ending', { score: d.score });
     else fadeTo(this, 'story', { chapter: d.chapter + 1, part: 'intro', score: d.score });
   }

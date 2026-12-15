@@ -1,6 +1,7 @@
 import { W, H, txt, title, vignette, FONT, SERIF, GOLD, fadeTo } from '../ui.js';
 import { CHAPTERS, COLLEAGUES } from '../story.js';
 import { DECOR_POOLS } from '../art.js';
+import { MAPS } from '../maps.js';
 import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../audio.js';
 
 const SCROLL = 170;          // velocità del pavimento (px/s)
@@ -31,11 +32,13 @@ export default class PlayScene extends Phaser.Scene {
 
   init(data) {
     this.cfg = CHAPTERS[data.chapter - 1];
+    this.duel = data.duel ? MAPS[data.chapter].guardian.duel : null;
+    this.giftComplete = data.giftComplete !== false;
     this.startScore = data.score || 0;
     this.score = this.startScore;
     this.lives = 3;
     this.t = 0;
-    this.phase = 'run';
+    this.phase = this.duel ? 'intro' : 'run';
     this.combo = 0;
     this.gifted = 0;
     this.hits = 0;
@@ -115,7 +118,12 @@ export default class PlayScene extends Phaser.Scene {
     }).setDepth(9);
 
     playMusic(1 + (cfg.id - 1) * 0.04);
-    this.banner(cfg.place, `${cfg.clockFrom} · mezzanotte si avvicina`);
+    if (this.duel) {
+      this.progress.width = 160;
+      this.time.delayedCall(500, () => this.startBoss());
+    } else {
+      this.banner(cfg.place, `${cfg.clockFrom} · mezzanotte si avvicina`);
+    }
     this.events.once('shutdown', () => stopMusic());
   }
 
@@ -322,10 +330,12 @@ export default class PlayScene extends Phaser.Scene {
   // ---------------------------------------------------------------- boss
   startBoss() {
     this.phase = 'boss';
-    const b = this.cfg.boss;
+    const b = this.duel
+      ? { id: this.cfg.boss.id, hp: this.duel.hp, pattern: this.duel.phases[0].pattern, minions: this.duel.minions, phases: this.duel.phases }
+      : this.cfg.boss;
     const c = COLLEAGUES[b.id];
     this.boss = {
-      ...b, name: c.name, lines: c.lines, maxHp: b.hp, t: 0, cd: 2.2, cd2: 4, step: 0,
+      ...b, name: c.name, lines: b.phases ? b.phases[0].lines : c.lines, phaseIdx: 0, maxHp: b.hp, t: 0, cd: 2.2, cd2: 4, step: 0,
       s: this.add.image(W / 2, -120, `boss_${b.id}`).setDepth(6), alive: true, entering: true,
     };
     this.tweens.add({ targets: this.boss.s, y: 210, duration: 1400, ease: 'Back.out', onComplete: () => { this.boss.entering = false; } });
@@ -365,11 +375,70 @@ export default class PlayScene extends Phaser.Scene {
         for (let i = 0; i < 6; i++) if (i !== gap && i !== gap + 1) this.ent(this.cfg.shot, 45 + i * 90, 160, { kind: 'shot', vy: 200, r: 16, cause: pick(b.lines) });
         break;
       }
+      case 'glyphs': { // lettere che ruotano, a ventaglio verso di te
+        b.step++;
+        if (b.step % 3 === 0) { this.bossShoot('aimed'); break; }
+        for (const o of [-0.28, 0, 0.28]) this.glyph(x, y + 40, aim + o, 210 + this.cfg.id * 10);
+        break;
+      }
+      case 'grid': { // la griglia: righe di lettere con un varco, e trappole d'inchiostro
+        b.step++;
+        const g = this.add.graphics().setDepth(3);
+        g.lineStyle(1, 0xe8c872, 0.35);
+        for (let gx = 45; gx < W; gx += 90) g.lineBetween(gx, 150, gx, H);
+        for (let gy = 150; gy < H; gy += 90) g.lineBetween(0, gy, W, gy);
+        this.tweens.add({ targets: g, alpha: 0, duration: 700, onComplete: () => g.destroy() });
+        const gap = Phaser.Math.Between(0, 4);
+        this.time.delayedCall(350, () => {
+          for (let i = 0; i < 6; i++) if (i !== gap && i !== gap + 1) this.glyph(45 + i * 90, 170, Math.PI / 2, 230, true);
+        });
+        if (b.step % 2 === 0) this.ent('ink', rand(80, W - 80), 200, { kind: 'puddle', vy: SCROLL * 0.9, r: 30 });
+        if (b.step % 3 === 0) this.bossShoot('aimed');
+        break;
+      }
+      case 'ink': { // l'inchiostro cola e macchia lo schermo; le tacche lo raccolgono
+        b.step++;
+        for (let i = 0; i < 3; i++) {
+          const dx = rand(40, W - 40);
+          this.ent('drop', dx, 150, { kind: 'shot', vy: 260 + rand(0, 80), r: 12, cause: pick(b.lines) });
+        }
+        if (b.step % 2 === 0) this.blot();
+        if (b.step % 4 === 0) this.cleanBlots();
+        if (b.step % 3 === 0) this.glyph(x, y + 40, aim, 240);
+        break;
+      }
       case 'rain':
         for (let i = 0; i < 6; i++) this.time.delayedCall(i * 120, () => this.ent(this.cfg.shot, rand(40, W - 40), 100, { kind: 'shot', vy: 330, r: 15, cause: pick(b.lines) }));
         break;
       default: break;
     }
+  }
+
+  // macchia d'inchiostro sullo schermo (oscura una zona)
+  blot() {
+    this.blots = this.blots || [];
+    const b = this.add.image(rand(60, W - 60), rand(300, H - 140), 'blot').setScale(rand(0.9, 1.5)).setAlpha(0).setDepth(18).setAngle(rand(0, 360));
+    this.tweens.add({ targets: b, alpha: 0.82, duration: 300 });
+    this.blots.push(b);
+  }
+
+  // le tacche raccolgono l'inchiostro: lo schermo torna nitido
+  cleanBlots() {
+    if (!this.blots?.length) return;
+    this.pop(W / 2, 220, '«Per questo esistono le tacche.»', '#cfd8e3', 15);
+    this.tweens.add({ targets: this.blots, alpha: 0, scale: 0.5, duration: 700, onComplete: (t, targets) => targets.forEach(o => o.destroy()) });
+    this.blots = [];
+  }
+
+  glyph(x, y, ang, speed, still = false) {
+    const ch = pick(['g', '&', 'Q', 'R', 'a', 'ß', 'G', 'ﬁ']);
+    const t = this.add.text(x, y, ch, { fontFamily: SERIF, fontSize: '34px', fontStyle: '700', color: '#e8c872' })
+      .setOrigin(0.5).setDepth(8);
+    t.setShadow(0, 0, 'rgba(232,200,114,0.8)', 10, false, true);
+    this.ents.push({
+      s: t, kind: 'shot', vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, r: 14, t: 0,
+      spin: still ? 0 : rand(3, 6), cause: pick(this.boss.lines),
+    });
   }
 
   updateBoss(dt) {
@@ -379,13 +448,30 @@ export default class PlayScene extends Phaser.Scene {
     const rage = 1 + (1 - b.hp / b.maxHp) * 0.6;
     b.s.x = W / 2 + Math.sin(b.t * 0.9 * rage) * 170;
     b.s.y = 210 + Math.sin(b.t * 1.7) * 18;
+    // cambio di fase (duelli)
+    const nextPhase = b.phases?.[b.phaseIdx + 1];
+    if (nextPhase && b.hp / b.maxHp <= nextPhase.at) {
+      b.phaseIdx++;
+      b.pattern = nextPhase.pattern;
+      b.lines = nextPhase.lines;
+      b.cd = 1.6;
+      this.cameras.main.flash(300, 232, 200, 114);
+      this.cameras.main.shake(300, 0.008);
+      this.ents.forEach(e => { if (e.kind === 'shot') { this.sparks.explode(3, e.s.x, e.s.y); e.dead = true; } });
+      this.invuln = Math.max(this.invuln, 1);
+      if (nextPhase.title) this.banner(nextPhase.title, `«${pick(b.lines)}»`);
+      sfx.alarm();
+    }
     b.cd -= dt * rage;
     if (b.cd <= 0) {
-      const p = b.pattern === 'mix' ? ['aimed', 'spread', 'walls', 'rain'][b.step++ % 4] : b.pattern;
+      let p = b.pattern === 'mix' ? ['aimed', 'spread', 'walls', 'rain'][b.step++ % 4] : b.pattern;
+      if (p === 'glyphs' && b.step % 4 === 3) p = 'grid'; // il Rigore: ogni tanto l'arena scatta sulla griglia
       this.bossShoot(p);
-      if (b.pattern !== 'aimed') this.bossShoot('aimed');
-      b.cd = b.pattern === 'mix' ? 1.7 : 2.0;
+      const own = p === 'glyphs' || p === 'grid' || p === 'ink';
+      if (!own && b.pattern !== 'aimed') this.bossShoot('aimed');
+      b.cd = { mix: 1.7, glyphs: 1.25, grid: 1.9, ink: 1.15 }[b.pattern] ?? 2.0;
     }
+    if (b.minions === false) return;
     b.cd2 -= dt;
     if (b.cd2 <= 0) { // chiama rinforzi
       b.cd2 = 5;
@@ -412,7 +498,7 @@ export default class PlayScene extends Phaser.Scene {
     this.time.delayedCall(700, () => this.banner('Riacceso', `${b.name} ti lascia passare`));
     this.clockText.setText(this.cfg.clockTo);
     this.time.delayedCall(2600, () => fadeTo(this, 'result', {
-      chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: true, gifted: this.gifted, hits: this.hits,
+      chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: true, gifted: this.gifted, hits: this.hits, duel: !!this.duel, giftComplete: this.giftComplete,
     }));
   }
 
@@ -447,7 +533,7 @@ export default class PlayScene extends Phaser.Scene {
     this.tweens.add({ targets: this.player, angle: 90, alpha: 0.4, duration: 600 });
     this.banner('La luce si spegne', 'La tappa ricomincia', '#cfd8e3');
     this.time.delayedCall(2200, () => fadeTo(this, 'result', {
-      chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: false, gifted: this.gifted, hits: this.hits,
+      chapter: this.cfg.id, score: this.score, startScore: this.startScore, win: false, gifted: this.gifted, hits: this.hits, duel: !!this.duel, giftComplete: this.giftComplete,
     }));
   }
 

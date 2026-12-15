@@ -16,15 +16,15 @@ export default class ResultScene extends Phaser.Scene {
       Save.unlock(Math.min(CHAPTERS.length, d.chapter + 1));
       const record = Save.best(d.score);
       title(this, W / 2, 200, ch.title, 16, '#9aa8b8').setDepth(2);
-      title(this, W / 2, 248, 'Superata', 46, GOLD).setDepth(2);
+      title(this, W / 2, 248, d.duel ? 'Duello vinto' : 'Superata', d.duel ? 38 : 46, GOLD).setDepth(2);
       txt(this, W / 2, 300, `${ch.place} · ${ch.clockTo}`, 15, '#9aa8b8', { fontStyle: 'italic 400' }).setDepth(2);
       this.stats(d, record);
-      button(this, W / 2, 740, 'Continua', () => fadeTo(this, 'story', { chapter: d.chapter, part: 'outro', score: d.score })).setDepth(2);
+      button(this, W / 2, 740, 'Continua', () => fadeTo(this, 'story', { chapter: d.chapter, part: 'outro', score: d.score, giftComplete: d.giftComplete })).setDepth(2);
     } else {
       title(this, W / 2, 230, 'La luce si è spenta', 32, '#cfd8e3').setDepth(2);
       txt(this, W / 2, 284, 'Respira. Si riparte dall\'inizio della tappa.', 15, '#9aa8b8', { fontStyle: 'italic 400' }).setDepth(2);
       this.stats(d, false);
-      button(this, W / 2, 720, 'Riprova', () => fadeTo(this, 'play', { chapter: d.chapter, score: d.startScore })).setDepth(2);
+      button(this, W / 2, 720, 'Riprova', () => fadeTo(this, 'play', { chapter: d.chapter, score: d.startScore, duel: d.duel, giftComplete: d.giftComplete })).setDepth(2);
       button(this, W / 2, 800, 'Titolo', () => fadeTo(this, 'title'), { muted: true }).setDepth(2);
     }
   }
@@ -32,7 +32,7 @@ export default class ResultScene extends Phaser.Scene {
   stats(d, record) {
     const rows = [
       ['Punteggio', d.score.toLocaleString('it-IT')],
-      ['Guardiani riaccesi', String(d.gifted)],
+      ...(d.duel ? [] : [['Guardiani riaccesi', String(d.gifted)]]),
       ['Colpi subiti', String(d.hits)],
     ];
     this.add.rectangle(W / 2, 360, 80, 1, 0xe8c872, 0.6).setDepth(2);

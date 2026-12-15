@@ -89,13 +89,14 @@ function shade(hex, f = 0.7) {
   return `rgb(${r},${g},${b})`;
 }
 
-function person(scene, key, { hair, shirt, look }, scale) {
+export function person(scene, key, { hair, shirt, look, detail }, scale) {
+  if (scene.textures.exists(key)) return;
   const base = (look === 'hero' ? PERSON.hero : PERSON.colleague).map(r => r.split(''));
   for (const [y, x, pat] of LOOKS[look] || []) {
     [...pat].forEach((ch, i) => { if (base[y] && x + i < 12) base[y][x + i] = ch; });
   }
   const rows = base.map(r => r.join(''));
-  paint(scene, key, rows, { ...BASE, H: hair, C: shirt, c: shade(shirt) }, scale);
+  paint(scene, key, rows, { ...BASE, H: hair, C: shirt, c: shade(shirt), W: detail || BASE.W }, scale);
 }
 
 const ITEMS = {
@@ -114,6 +115,15 @@ const ITEMS = {
   heart: ['.RR.RR.', 'RRRRRRR', 'RRRRRRR', '.RRRRR.', '..RRR..', '...R...'],
   heartEmpty: ['.aa.aa.', 'a..a..a', 'a.....a', '.a...a.', '..a.a..', '...a...'],
   snow: ['.T.', 'TTT', '.T.'],
+  pennino: ['......K', '.....Ka', '....Ka.', '...Ka..', '..OO...', '.OOO...', 'OO.....'],
+  china: ['..KK..', '..aa..', '.KKKK.', 'KKKKKK', 'KKTKKK', 'KKKKKK', '.KKKK.'],
+  cotone: ['WWWWWWW', 'WWWWWWW', 'WLWWWWW', 'WWWWWWW', 'WWWWWLW', 'WWWWWWW'],
+  bulino: ['......V', '.....V.', '....a..', '...a...', '..OO...', '.OOO...', 'OO.....'],
+  inchiostro: ['..KK..', '..aa..', '.KKKK.', 'KBBBBK', 'KBTBBK', 'KBBBBK', '.KKKK.'],
+  foglio: ['VVVVVVV', 'VTTVVVV', 'VVTVVVV', 'VVVVVVV', 'VVVVVTV', 'VVVVVVV'],
+  lettera: ['.YYYYY.', 'YY...YY', 'Y......', 'Y..YYYY', 'Y....YY', 'YY...YY', '.YYYYY.'],
+  drop: ['..K..', '.KKK.', '.KBK.', 'KKKKK', 'KKBKK', '.KKK.'],
+  ink: ['...KKKKK....', '.KKKKKKKKKK.', 'KKKBKKKKKKKK', '.KKKKKKBKKK.', '...KKKKKK...'],
   flame: ['...Y...', '..YY...', '..YTY..', '.YTTY..', '.YTTTY.', 'YYTTTYY', '.YYYYY.'],
   star: ['...Y...', '..YYY..', 'YYYYYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'],
 };
@@ -198,6 +208,15 @@ export function makeArt(scene) {
   grad.addColorStop(0.35, 'rgba(255,180,90,0.18)');
   grad.addColorStop(1, 'rgba(255,160,60,0)');
   gc.fillStyle = grad; gc.fillRect(0, 0, 260, 260); gl.refresh();
+  // macchia d'inchiostro morbida (duello di Ser Grazio)
+  const bl = scene.textures.createCanvas('blot', 200, 200);
+  const bc = bl.getContext();
+  bc.fillStyle = 'rgba(6,6,12,0.92)';
+  bc.shadowColor = 'rgba(6,6,12,0.9)'; bc.shadowBlur = 18;
+  [[100, 100, 52], [70, 86, 30], [132, 116, 34], [96, 140, 24], [122, 70, 20], [60, 128, 14], [150, 82, 10]].forEach(([x, y, r]) => {
+    bc.beginPath(); bc.arc(x, y, r, 0, Math.PI * 2); bc.fill();
+  });
+  bl.refresh();
   // pixel bianco per particelle e flash
   const px = scene.textures.createCanvas('px', 4, 4);
   px.getContext().fillStyle = '#fff'; px.getContext().fillRect(0, 0, 4, 4); px.refresh();
