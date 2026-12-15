@@ -54,7 +54,7 @@ export const MAPS = {
       { row: 21, name: 'Il Curvo · la bottega' },
     ],
     start: [6, 4],
-    objective: 'Scendi le Torri e trova Ser Grazio',
+    objective: 'Scendi le Torri fino al portone',
     // tracce da osservare (nessun personaggio: il Viandante è solo)
     signs: [
       { id: 'stella', at: [6, 3], name: 'La Stella', note: 'La Stella è fredda. Ha lettere incise, quasi cancellate.', talk: [
@@ -86,6 +86,18 @@ export const MAPS = {
         ],
         note: 'Solo, il Bardo Senza Banda, suona tutte le parti da sé. Ha accettato di venire. I nastri rossi li taglia lui.',
       },
+      { id: 'grazio', hero: 'grazio', at: [6, 23], joins: true,
+        talk: [
+          { who: 'narratore', text: 'Nella bottega, un vecchio incisore ripassa una lettera sotto la lampada. Non alza lo sguardo.' },
+          { who: 'grazio', text: 'La Stella si è spenta. Hai visto le sue lettere?' },
+          { who: 'tu', choices: [
+            { text: 'Non ancora.', reply: [{ who: 'grazio', text: 'Allora comincia da lì.' }] },
+            { text: 'Sono lettere, no?', reply: [{ who: 'grazio', text: 'No. Non sono "lettere". Siediti.' }] },
+          ] },
+          { who: 'grazio', text: 'Nessuno guarda più. Vengo con te: qualcuno dovrà pur farlo.' },
+        ],
+        note: 'Ser Grazio, l\'incisore della Stella, è venuto con noi. «Qualcuno dovrà pur guardare.»',
+      },
     ],
     // testi dei nastri rossi di questa tappa
     tape: {
@@ -93,33 +105,36 @@ export const MAPS = {
       needSwitch: [{ who: 'narratore', text: 'Un nastro rosso sbarra il passaggio. Solo lo guarda e sbuffa.' }, { who: 'narratore', text: 'Lascia guidare a lui: tocca il suo ritratto in basso, oppure premi Q.' }],
       cut: 'Solo taglia il nastro senza leggere il modulo.',
     },
+    // SEGNAPOSTO finché il thread della storia non riscrive il Mondo 1:
+    // i tre pezzi del dono di Mastro Toppa (scheda approvata: il carrello da meccanico)
     items: [
-      { id: 'pennino', at: [11, 9], name: 'Il pennino spuntato', text: 'In un cassetto dimenticato del Dritto. La punta è consumata da anni di lettere.' },
-      { id: 'china', at: [1, 15], name: 'L\'inchiostro di china', text: 'Congelato sul davanzale dello Storto. Nero come la notte sopra le Torri.' },
-      { id: 'cotone', at: [1, 23], name: 'Il foglio di carta di cotone', text: 'Sotto la pila degli scarti, nella bottega. L\'unico foglio senza difetti.' },
+      { id: 'ruote', at: [11, 9], name: 'Quattro rotelle', text: 'In un cassetto del Dritto, ancora oliate. Qualcuno le teneva da parte.' },
+      { id: 'tavola', at: [1, 15], name: 'Una tavola di legno', text: 'Sul davanzale dello Storto. Liscia, consumata da chi ci si è sdraiato sopra.' },
+      { id: 'bulino', at: [1, 23], name: 'Un bulino', text: 'Dietro il nastro rosso, nella bottega. Serve per incidere un nome.' },
     ],
-    gift: { id: 'lettera', name: 'Una lettera disegnata a mano', text: 'Non è perfetta. Ma ha una tacca esattamente dove serve.' },
+    gift: { id: 'carrello', name: 'Un carrello da meccanico', text: 'Con il suo nome inciso sul bordo. Per chi resta lì sotto tutta la notte.' },
     guardian: {
-      id: 'grazio', at: [6, 26], joins: true, // dopo il duello entra nella Compagnia
+      id: 'toppa', at: [6, 26],
       meet: [
-        { who: 'grazio', text: 'La Stella si è spenta e tu vorresti portarla via così. Hai visto le sue lettere?' },
+        { who: 'narratore', text: 'Davanti al portone, un congegno alto tre piani. Da sotto spuntano due gambe. Un mazzo di chiavi tintinna.' },
+        { who: 'toppa', text: 'Un attimo. Ci sono.' },
         { who: 'tu', choices: [
-          { text: 'Non ancora.', reply: [{ who: 'grazio', text: 'Allora comincia da lì.' }] },
-          { text: 'Sono lettere, no?', reply: [{ who: 'grazio', text: 'No. Non sono "lettere". Siediti.' }] },
+          { text: 'Ti serve una mano?', reply: [{ who: 'toppa', text: 'Come la vedi?' }, { who: 'narratore', text: 'Non aspetta la risposta. Torna sotto la macchina.' }] },
+          { text: 'Basterebbe aprire il portone.', reply: [{ who: 'toppa', text: 'Aprirlo? Me lo costruisco.' }] },
         ] },
       ],
       ready: [
-        { who: 'grazio', text: 'Vuoi passare? Prima fammi vedere se sai guardare.' },
+        { who: 'toppa', text: 'La serratura del portone l\'ho fatta io. Vediamo se regge.' },
         { who: 'tu', choices: [
-          { text: 'Sono pronto.', action: 'duel', reply: [{ who: 'grazio', text: 'Vedremo.' }] },
-          { text: 'Non ancora.', reply: [{ who: 'grazio', text: 'Guarda meglio, allora.' }] },
+          { text: 'Sono pronto.', action: 'duel', reply: [{ who: 'toppa', text: 'Ci sono.' }] },
+          { text: 'Non ancora.', reply: [{ who: 'toppa', text: 'Un attimo, allora.' }] },
         ] },
       ],
       duel: {
         hp: 50, minions: false,
         phases: [
-          { pattern: 'glyphs', title: 'Il Rigore', lines: ['Un pixel.', 'Allinea.', 'Guarda meglio.', 'Di nuovo.'] },
-          { at: 0.5, pattern: 'ink', title: 'L\'Inchiostro', lines: ['L\'inchiostro cola sempre.', 'Per questo esistono le tacche.'] },
+          { pattern: 'spread', title: 'Le Toppe', lines: ['Come la vedi?', 'Me lo costruisco.'] },
+          { at: 0.5, pattern: 'mix', title: 'Il Congegno', lines: ['Un attimo.', 'Ci sono.'] },
         ],
       },
     },

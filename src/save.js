@@ -15,7 +15,7 @@ function write(data, k = KEY) {
 export const Save = {
   get() {
     const d = read();
-    return { unlocked: d.unlocked || 1, best: d.best || 0, finished: !!d.finished, muted: !!d.muted, lastSlot: d.lastSlot ?? null };
+    return { unlocked: d.unlocked || 1, best: d.best || 0, finished: !!d.finished, muted: !!d.muted, minimo: !!d.minimo, lastSlot: d.lastSlot ?? null };
   },
   unlock(chapter) {
     const d = read();

@@ -3,6 +3,7 @@
 import { W, H, FONT, SERIF, GOLD } from './ui.js';
 import { speaker } from './story.js';
 import { sfx } from './audio.js';
+import { Run } from './state.js';
 
 export class DialogueBox {
   constructor(scene, { names = {} } = {}) {
@@ -60,7 +61,8 @@ export class DialogueBox {
     if (this.names[id]) return this.names[id];
     const s = speaker(id);
     if (!s) return null;
-    return { name: s.name, key: id === 'tu' ? 'heroBig' : `big_${id}` };
+    if (id === 'tu') { const a = Run.active; return { name: a === 'tu' ? 'Tu' : speaker(a).short || speaker(a).name, key: a === 'tu' ? 'heroBig' : `big_${a}` }; }
+    return { name: s.name, key: `big_${id}` };
   }
 
   advance(first = false) {

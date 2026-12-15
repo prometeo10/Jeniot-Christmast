@@ -1,3 +1,4 @@
+import { Run } from '../state.js';
 import { W, H, txt, title, snowfall, vignette, fadeTo, FONT, SERIF, GOLD } from '../ui.js';
 import { CHAPTERS, speaker } from '../story.js';
 import { MAPS } from '../maps.js';
@@ -76,7 +77,7 @@ export default class StoryScene extends Phaser.Scene {
       this.body.setFontStyle('400').setColor('#e8edf4');
     }
     // ritratti: il protagonista a sinistra, il collega a destra
-    if (line.who === 'tu') this.show(this.portraitL, 'heroBig', this.portraitR);
+    if (line.who === 'tu') this.show(this.portraitL, Run.active === 'tu' ? 'heroBig' : `big_${Run.active}`, this.portraitR);
     else if (who) this.show(this.portraitR, `big_${line.who}`, this.portraitL);
     let i = 0;
     this.typing = this.time.addEvent({

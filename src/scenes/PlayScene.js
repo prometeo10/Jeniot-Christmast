@@ -41,9 +41,14 @@ export default class PlayScene extends Phaser.Scene {
     this.score = this.startScore;
     this.st = Run.stats();
     this.lives = this.st.luce;
-    this.baseLives = this.st.luce;
-    this.heroId = Run.party.includes(Run.active) ? Run.active : 'tu';
+    this.heroId = Run.party.includes(Run.active) ? Run.active : Run.party[0];
+    this.lives += HEROES[this.heroId].duel.luce || 0;
+    this.baseLives = this.lives;
     this.switchCd = 0;
+    // speciali: si caricano colpendo, si usano con il bottone o con E/Spazio
+    this.sp = 0;
+    this.lockOthers = 0; // dopo l'Assolo di Solo, gli altri non possono usare lo speciale
+    this.align = 0; this.freeze = 0; this.foresee = 0; this.regenT = 0;
     this.t = 0;
     this.phase = this.duel ? 'intro' : 'run';
     this.combo = 0;
@@ -152,6 +157,8 @@ export default class PlayScene extends Phaser.Scene {
       this.input.keyboard.on('keydown-P', () => this.togglePause());
       this.input.keyboard.on('keydown-ESC', () => this.togglePause());
       this.input.keyboard.on('keydown-Q', () => this.switchHero());
+      this.input.keyboard.on('keydown-E', () => this.useSpecial());
+      this.input.keyboard.on('keydown-SPACE', () => this.useSpecial());
     }
   }
 
@@ -167,6 +174,77 @@ export default class PlayScene extends Phaser.Scene {
     sfx.blip();
     this.pop(this.player.x, this.player.y - 70, HEROES[this.heroId].duel.name, '#e8c872', 16);
     this.refreshSwitch();
+  }
+
+  // ---------------------------------------------------------------- speciali
+  chargeSpecial(n) { if (!this.ended) this.sp = Math.min(1, this.sp + n); }
+
+  specialBlocked() { return this.lockOthers > 0 && this.heroId !== 'solo'; }
+
+  useSpecial() {
+    if (this.paused || this.ended || this.sp < 1 || this.specialBlocked()) return;
+    this.sp = 0;
+    const h = HEROES[this.heroId];
+    const { x, y } = this.player;
+    this.banner(h.special.name, h.short);
+    this.cameras.main.flash(200, 232, 200, 114);
+    sfx.bossDown();
+    const shots = this.ents.filter(e => e.kind === 'shot' || e.kind === 'puddle');
+    const clear = () => shots.forEach(e => { this.sparks.explode(4, e.s.x, e.s.y); e.dead = true; });
+    switch (h.special.id) {
+      case 'allinea': // i colpi scattano sulla griglia: i varchi si vedono
+        this.align = 5;
+        shots.forEach(e => { e.s.x = Math.round((e.s.x - 45) / 90) * 90 + 45; e.vx = 0; });
+        this.tweens.add({ targets: this.gridGfx, alpha: 1, duration: 200, yoyo: true, hold: 4600 });
+        break;
+      case 'assolo':
+        clear();
+        if (this.boss?.alive && !this.boss.entering) { this.boss.hp -= 5 * this.st.power; this.bossFill.width = (W - 72) * Math.max(0, this.boss.hp / this.boss.maxHp); if (this.boss.hp <= 0) this.defeatBoss(); }
+        this.lockOthers = 8;
+        this.pop(x, y - 90, 'Gli altri aspettano', '#9aa8b8', 14);
+        break;
+      case 'campione': this.foresee = 6; break;
+      case 'respira': this.freeze = 3.5; this.bubble.setPosition(x, y).setVisible(true).setScale(0.2); this.tweens.add({ targets: this.bubble, scale: 4, duration: 500 }); break;
+      default: clear();
+    }
+  }
+
+  updateSpecial(dt) {
+    this.lockOthers = Math.max(0, this.lockOthers - dt);
+    this.align = Math.max(0, this.align - dt);
+    this.foresee = Math.max(0, this.foresee - dt);
+    this.freeze = Math.max(0, this.freeze - dt);
+    if (this.freeze <= 0) this.bubble.setVisible(false);
+    const hd = HEROES[this.heroId].duel;
+    if (hd.regen) { this.regenT += dt; if (this.regenT >= hd.regen && this.shield <= 0) { this.regenT = 0; this.shield = 4; } }
+    this.aura.setVisible(!!hd.aura && !this.ended).setPosition(this.player.x, this.player.y).setRadius(this.auraR());
+    // traiettorie mostrate in anticipo
+    const g = this.foreGfx.clear();
+    if (this.foresee > 0) {
+      g.lineStyle(2, 0xffd23f, 0.35);
+      for (const e of this.ents) if (e.kind === 'shot' && (e.vx || e.vy)) g.lineBetween(e.s.x, e.s.y, e.s.x + e.vx * 1.6, e.s.y + e.vy * 1.6);
+    }
+    // bottone: arco che si riempie
+    const a = this.spArc.clear();
+    const blocked = this.specialBlocked();
+    a.lineStyle(4, blocked ? 0x5a6478 : 0xe8c872, this.sp >= 1 && !blocked ? 1 : 0.6);
+    a.beginPath(); a.arc(W - 60, H - 64, 36, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * this.sp); a.strokePath();
+    this.spLabel.setText(blocked ? 'ASPETTA' : HEROES[this.heroId].special.name.toUpperCase()).setColor(this.sp >= 1 && !blocked ? '#e8c872' : '#7d8aa0');
+  }
+
+  auraR() {
+    const hd = HEROES[this.heroId].duel;
+    return (hd.aura || 0) * (Run.party.includes('sigma') && this.heroId === 'maris' ? 1.3 : 1);
+  }
+
+  // rallentamenti dei colpi nemici: Respira li ferma, Allinea li frena, l'aura di Maris li calma
+  timeFactor(e) {
+    if (e.kind !== 'shot' && e.kind !== 'hazard' && e.kind !== 'puddle') return 1;
+    if (this.freeze > 0) return 0;
+    let f = this.align > 0 ? 0.35 : 1;
+    const R = this.auraR();
+    if (R && Phaser.Math.Distance.Between(e.s.x, e.s.y, this.player.x, this.player.y) < R) f *= 0.45;
+    return f;
   }
 
   refreshSwitch() {
@@ -212,6 +290,17 @@ export default class PlayScene extends Phaser.Scene {
       this.switchBtn.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.switchHero(); });
       this.refreshSwitch();
     }
+
+    this.spBtn = this.add.circle(W - 60, H - 64, 36, 0x05080f, 0.75).setStrokeStyle(1, 0xe8c872, 0.4).setDepth(d + 2).setInteractive({ useHandCursor: true });
+    this.spArc = this.add.graphics().setDepth(d + 3);
+    this.spLabel = txt(this, W - 60, H - 64, '', 9, '#9aa8b8', { wordWrap: { width: 64 } }).setDepth(d + 3).setLetterSpacing(1);
+    txt(this, W - 60, H - 114, 'SPECIALE · E', 10, '#7d8aa0').setDepth(d + 3).setLetterSpacing(1);
+    this.spBtn.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.useSpecial(); });
+    this.foreGfx = this.add.graphics().setDepth(5);
+    this.gridGfx = this.add.graphics().setDepth(5).setAlpha(0);
+    for (let x = 45; x < W; x += 90) this.gridGfx.lineStyle(1, 0xe8c872, 0.35).lineBetween(x, 120, x, H);
+    this.bubble = this.add.circle(0, 0, 140, 0x7cd1f9, 0.08).setStrokeStyle(2, 0x7cd1f9, 0.5).setDepth(6).setVisible(false);
+    this.aura = this.add.circle(0, 0, 120, 0x7cd1f9, 0.04).setStrokeStyle(1, 0x7cd1f9, 0.25).setDepth(5).setVisible(false);
 
     this.pauseLayer = this.add.container(0, 0).setDepth(60).setVisible(false);
     const bg = this.add.rectangle(0, 0, W, H, 0x05080f, 0.88).setOrigin(0);
@@ -589,6 +678,7 @@ export default class PlayScene extends Phaser.Scene {
 
     if (!this.ended) {
       this.updateTimers(dt);
+      this.updateSpecial(dt);
       this.fire(dt);
     }
     if (this.phase === 'run') this.runDirector(dt);
@@ -603,7 +693,7 @@ export default class PlayScene extends Phaser.Scene {
     if (this.ended) return;
     const k = this.keys;
     if (k) {
-      const sp = 480 * dt;
+      const sp = 480 * dt * (HEROES[this.heroId].duel.move || 1);
       if (k.LEFT.isDown || k.A.isDown) this.target.x -= sp;
       if (k.RIGHT.isDown || k.D.isDown) this.target.x += sp;
       if (k.UP.isDown || k.W.isDown) this.target.y -= sp;
@@ -611,7 +701,7 @@ export default class PlayScene extends Phaser.Scene {
     }
     this.target.x = Phaser.Math.Clamp(this.target.x, 30, W - 30);
     this.target.y = Phaser.Math.Clamp(this.target.y, 420, H - 50);
-    const follow = this.slow > 0 ? 6 : 18;
+    const follow = (this.slow > 0 ? 6 : 18) * (HEROES[this.heroId].duel.move || 1);
     const p = this.player;
     const dx = this.target.x - p.x;
     p.x += dx * Math.min(1, follow * dt);
@@ -646,13 +736,15 @@ export default class PlayScene extends Phaser.Scene {
     const hd = HEROES[this.heroId].duel;
     this.fireCd = this.rapid > 0 ? hd.cd * 0.45 : hd.cd;
     const { x, y } = this.player;
-    let angles = hd.spread;
+    let angles = hd.spread === 'random' ? [rand(-0.32, 0.32), rand(-0.32, 0.32), rand(-0.1, 0.1)] : hd.spread;
     if (this.rapid > 0 && angles.length === 1) angles = [-0.18, 0, 0.18];
     const speed = hd.shot === 'glifo' ? 520 : 640;
+    const critP = (hd.crit || 0) + (hd.crit && Run.party.includes('maris') ? 0.1 : 0);
     for (const a of angles) {
       const g = this.add.image(x, y - 34, hd.shot).setDepth(6);
-      
-      this.gifts.push({ s: g, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, dmg: hd.dmg * this.st.power, pierce: hd.shot === 'glifo', spin: hd.shot !== 'nota' && hd.shot !== 'glifo' });
+      const crit = Math.random() < critP;
+      if (crit) g.setScale(1.6);
+      this.gifts.push({ s: g, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, dmg: hd.dmg * this.st.power * (crit ? 3 : 1), crit, pierce: !!hd.pierce, homing: !!hd.homing, spin: hd.shot === 'spark' });
     }
     sfx.throw();
   }
@@ -705,8 +797,9 @@ export default class PlayScene extends Phaser.Scene {
       if (e.spin) e.s.angle += e.spin * 60 * dt;
       if (e.kind === 'hazard' && e.vx && (e.s.x < 30 || e.s.x > W - 30)) { e.vx = -e.vx; e.s.x = Phaser.Math.Clamp(e.s.x, 30, W - 30); }
       if (e.sway && e.kind === 'hazard') e.s.angle = Math.sin(e.t * 3) * 25;
-      e.s.x += e.vx * dt;
-      e.s.y += e.vy * dt;
+      const tf = this.timeFactor(e);
+      e.s.x += e.vx * dt * tf;
+      e.s.y += e.vy * dt * tf;
       if (e.bubble) e.bubble.setPosition(e.s.x, e.s.y - 50);
       if (e.s.y > H + 80 || e.s.y < -200 || e.s.x < -150 || e.s.x > W + 150) e.dead = true;
     }
@@ -728,6 +821,17 @@ export default class PlayScene extends Phaser.Scene {
 
   updateGifts(dt) {
     for (const g of this.gifts) {
+      if (g.homing) {
+        // le note di Solo curvano da sole verso il bersaglio
+        const b = this.boss?.alive ? this.boss.s : this.ents.find(e => e.kind === 'walker' && !e.happy && e.s.y < g.s.y)?.s;
+        if (b) {
+          const want = Math.atan2(b.y - g.s.y, b.x - g.s.x), cur = Math.atan2(g.vy, g.vx);
+          const na = cur + Phaser.Math.Clamp(Phaser.Math.Angle.Wrap(want - cur), -4 * dt, 4 * dt);
+          const sp = Math.hypot(g.vx, g.vy);
+          g.vx = Math.cos(na) * sp; g.vy = Math.sin(na) * sp;
+          g.s.rotation = na + Math.PI / 2;
+        }
+      }
       g.s.x += g.vx * dt;
       g.s.y += g.vy * dt;
       if (g.spin) g.s.angle += 600 * dt;
@@ -746,6 +850,8 @@ export default class PlayScene extends Phaser.Scene {
       if (!g.dead && b && b.alive && !b.entering && Math.abs(b.s.x - g.s.x) < 44 && Math.abs(b.s.y - g.s.y) < 58) {
         g.dead = true;
         b.hp -= g.dmg || 1;
+        this.chargeSpecial(0.03);
+        if (g.crit) this.pop(g.s.x, g.s.y - 20, 'Critico', '#ffd23f', 14);
         this.addScore(10);
         sfx.hit();
         this.sparks.explode(5, g.s.x, g.s.y);
@@ -760,6 +866,7 @@ export default class PlayScene extends Phaser.Scene {
 
   giftWalker(e, dmg = 1) {
     e.hp -= dmg;
+    this.chargeSpecial(0.02);
     sfx.hit();
     this.sparks.explode(5, e.s.x, e.s.y);
     e.s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -813,7 +920,10 @@ export default class PlayScene extends Phaser.Scene {
     sfx.pickup();
     const { x, y } = this.player;
     if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'Cioccolata calda', GOLD); }
-    if (type === 'star') { this.shield = 8; this.pop(x, y - 60, 'Scudo di cometa', '#7cd1f9'); }
+    if (type === 'star') {
+      if (HEROES[this.heroId].duel.noShield) { this.addScore(200); this.pop(x, y - 60, 'Sotto le stelle', GOLD); }
+      else { this.shield = 8; this.pop(x, y - 60, 'Scudo di cometa', '#7cd1f9'); }
+    }
     if (type === 'panettone') {
       if (this.lives < Math.max(this.baseLives, MAX_LIVES)) this.lives++;
       this.pop(x, y - 60, 'Luce +1', GOLD);

@@ -12,6 +12,11 @@ export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#7a1f2b', l
 
 // look: 'hood' | 'lens' | 'feather' | 'lantern' | 'staff' | 'crown' | 'glasses' | 'headset' | 'mug' | 'cap'
 export const COLLEAGUES = {
+  toppa: {
+    name: 'Mastro Toppa',
+    hair: '#6b4a2b', shirt: '#2f4f9a', detail: '#f4f4f4', look: 'glasses',
+    lines: ['Come la vedi?', 'Me lo costruisco.', 'Un attimo.', 'Ci sono.'],
+  },
   grazio: {
     name: 'Ser Grazio',
     hair: '#f0f0f0', shirt: '#16161d', detail: '#c0392b', look: 'lens',
@@ -58,7 +63,7 @@ export const CHAPTERS = [
       { at: 12, type: 'burst', key: 'shard', title: 'Il Curvo si incrina!' },
       { at: 26, type: 'queue', title: 'Le guardie del Dritto!' },
     ],
-    boss: { id: 'grazio', hp: 50, pattern: 'aimed' },
+    boss: { id: 'toppa', hp: 50, pattern: 'aimed' },
     intro: [
       { who: 'narratore', text: 'La Stella della Vigilia non si accende da sola. Vive della luce che le persone si scambiano quando si guardano davvero.' },
       { who: 'narratore', text: 'Quest\'anno, nella Cittadella delle Tre Torri, tutti corrono. Nessuno guarda nessuno.' },
@@ -66,16 +71,18 @@ export const CHAPTERS = [
       { who: 'narratore', text: 'Una sola leggenda dice come riaccenderla: portarla alla Forgia di Pero, prima di mezzanotte.' },
       { who: 'narratore', text: 'Sei l\'ultimo arrivato. Hai una lanterna, e dentro l\'ultima scintilla.' },
     ],
+    // dono dalla scheda approvata di Mastro Toppa (docs/personaggi.md)
     outro: [
-      { who: 'narratore', text: 'Gli porgi una lettera disegnata a mano. Non è perfetta, ma ha una tacca esattamente dove serve.' },
-      { who: 'narratore', text: 'Lui la guarda a lungo attraverso la lente. Poi la toglie.' },
-      { who: 'grazio', text: 'Hai guardato.' },
-      { who: 'narratore', text: 'Prende il bulino e ripassa a mano, una per una, le lettere sulla Stella. Non si accende ancora, ma adesso si leggono.' },
-      { who: 'grazio', text: 'Va\' a ovest. Sotto la terra.' },
+      { who: 'narratore', text: 'Gli porgi un carrello da meccanico. Sul bordo, inciso a mano, c\'è il suo nome.' },
+      { who: 'narratore', text: 'Lui lo gira, lo guarda. Ci si sdraia e scivola sotto il Congegno.' },
+      { who: 'toppa', text: 'Comodo.' },
+      { who: 'narratore', text: 'Da sotto la macchina, dopo un lungo silenzio:' },
+      { who: 'toppa', text: 'Però la mia faceva anche il caffè.' },
+      { who: 'narratore', text: 'La serratura del portone scatta. Ovest. Sotto la terra.' },
     ],
     outroShort: [
-      { who: 'narratore', text: 'Ser Grazio abbassa il bulino. Ti guarda, ma non dice niente.' },
-      { who: 'narratore', text: 'Ripassa in fretta le lettere della Stella e ti fa cenno di andare. Ovest. Sotto la terra.' },
+      { who: 'narratore', text: 'Mastro Toppa si rimette sotto il Congegno senza dire niente.' },
+      { who: 'narratore', text: 'Il portone si apre lo stesso, con un cigolio. Ovest. Sotto la terra.' },
     ],
   },
   {

@@ -6,6 +6,8 @@ import { HEROES } from './party.js';
 import { sfx } from './audio.js';
 
 export function heroKey(id) { return id === 'tu' ? 'hero' : `col_${id}`; }
+// ritratto grande di chi parla come "tu": l'eroe che guida
+export function bigKey(id) { return id === 'tu' ? 'heroBig' : `big_${id}`; }
 
 export class Diary {
   constructor(scene, { onClose, onQuit } = {}) {

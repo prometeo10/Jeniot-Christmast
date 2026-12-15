@@ -65,6 +65,7 @@ const LOOKS = {
   staff: [[0, 11, 'V'], [1, 11, 'V'], [2, 11, 'O'], [3, 11, 'O'], [4, 11, 'O'], [5, 11, 'O'], [6, 11, 'O'], [7, 11, 'O'], [8, 11, 'O'], [9, 11, 'O'], [10, 11, 'O'], [11, 11, 'O'], [12, 11, 'O'], [13, 11, 'O']],
   crown: [[0, 3, 'Y.YY.Y'], [1, 3, 'YYYYYY']],
   hood: [[0, 2, 'CCCCCCCC'], [1, 1, 'CCCCCCCCCC'], [2, 1, 'C'], [2, 10, 'C'], [3, 1, 'C'], [3, 10, 'C'], [4, 1, 'C'], [4, 10, 'C']],
+  earring: [[6, 2, 'Y']],
   hero: [],
 };
 
@@ -126,6 +127,10 @@ const ITEMS = {
   drop: ['..K..', '.KKK.', '.KBK.', 'KKKKK', 'KKBKK', '.KKK.'],
   ink: ['...KKKKK....', '.KKKKKKKKKK.', 'KKKBKKKKKKKK', '.KKKKKKBKKK.', '...KKKKKK...'],
   flame: ['...Y...', '..YY...', '..YTY..', '.YTTY..', '.YTTTY.', 'YYTTTYY', '.YYYYY.'],
+  ruote: ['.KK...KK.', 'KaaK.KaaK', 'KaaK.KaaK', '.KK...KK.'],
+  tavola: ['OOOOOOOOOO', 'OoOOOOOoOO', 'OOOOOOOOOO', 'oooooooooo'],
+  carrello: ['..........', 'OOOOOOOOOO', 'OYYYOOOOoO', 'oooooooooo', '.K......K.', 'KaK....KaK', '.K......K.'],
+  pepita: ['.YY.', 'YTYY', 'YYYy', '.yy.'],
   nota: ['...YY', '...YT', '...Y.', '...Y.', '.YYY.', 'YTYY.', '.YY..'],
   nastro: ['R.....R', 'rR...Rr', '.rR.Rr.', '..rRr..', '.rR.Rr.', 'rR...Rr', 'R.....R'],
   star: ['...Y...', '..YYY..', 'YYYYYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'],
