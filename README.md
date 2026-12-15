@@ -22,3 +22,4 @@ Comandi: trascina (touch) o frecce/WASD per muoverti, E/Spazio per parlare, Q o 
 - `vendor/phaser.min.js`: Phaser 4.3.0 (licenza MIT)
 - `hd2d/`: prova HD-2D della Cittadella (three.js r187 in `vendor/three/`, licenza MIT)
 - `src/scenes/Canto1Scene.js` + `src/world3d.js`: il Canto I in HD-2D dentro il gioco (diorama three.js sotto l'interfaccia Phaser); dati in `src/levels/cittadella.js`, grafica in `assets/canto1/`. Senza WebGL si gioca la versione 2D.
+- `godot/`: prova Godot 4.5 della Cittadella (sorgente); `godot-web/`: la sua esportazione web, aperta da `/godot-web/`.
