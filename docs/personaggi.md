@@ -10,6 +10,22 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 
 ---
 
+## Line-up degli eroi *(approvata)*
+
+All'inizio il giocatore sceglie un eroe; gli altri entrano comunque nella Compagnia lungo il viaggio. Ogni eroe gioca in modo diverso, e il suo difetto diventa una meccanica.
+
+| Eroe | Ruolo | Colpo | Speciale | Limite / pregio |
+|---|---|---|---|---|
+| Ser Grazio | Precisione | Glifi lenti, potentissimi, perforanti | "Allinea": i proiettili nemici scattano su una griglia e i varchi diventano visibili | Si muove piano |
+| Solo | Supporto | Note che curvano da sole verso il bersaglio | "Assolo": ondata che pulisce lo schermo, ma blocca per un po' i talenti degli altri | Taglia i nastri rossi (barriere) |
+| Sigma | Rischio | Raffiche sparse con probabilità di critico | "Fidati del campione": mostra in anticipo le traiettorie nemiche | Niente scudo |
+| Maris | Difesa | Lento e debole, con aura che rallenta i proiettili vicini | "Respira": bolla di quiete che ferma il tempo | La più resistente |
+| Minimo *(segreto)* | Eremita | Debole in tutto | "È solo acqua calda": cancella tutti i proiettili | Scudo che si rigenera; si sblocca solo trovandolo |
+
+Combinazioni: Sigma e Maris insieme si potenziano a vicenda; Solo, dopo aver imparato a lasciare spazio, potenzia gli speciali di tutti.
+
+---
+
 ## La Compagnia della Lanterna
 
 ### Ser Grazio, il Custode delle Grazie *(approvato)*
@@ -29,13 +45,6 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 - **Duello / ostacolo.** Note morbide e lente che sembrano innocue: accolgono i tuoi colpi, li accompagnano e poi li curvano dolcemente dove voleva lui. Più insisti, più l'arena suona la sua melodia. Battute: "Ottima idea." · "Bellissimo spunto, davvero." · "Assolutamente sì." · "Proviamo, poi vediamo."
 - **Dono.** Un leggio vuoto. I compagni prendono ciascuno uno dei suoi strumenti e per la prima volta sente la sua canzone suonata da altri. Per una volta dice "Ottima idea" e lascia fare davvero.
 - **Talento nella Compagnia.** Taglia i nastri rossi e apre la strada, ma finché non riceve il dono "suona da solo" e blocca i talenti degli altri.
-
-### Felis, la Cacciatrice *(approvato)*
-- **Chi è.** Una cercatrice che scova i difetti nascosti nelle mura del regno. Istinto da gatto: cammina in silenzio e poi lascia la preda ai piedi di chi doveva accorgersene. Non lo fa per ferire: non sopporta che le cose restino rotte.
-- **Aspetto.** Capelli scuri raccolti, mantello verde bosco, occhi attentissimi. Al collo un ciondolo con un disegno fatto da mani di bambino.
-- **Battute.** "Ho trovato il topo." · "È ancora lì." · "Guarda qui." · "Chi l'ha lasciato?"
-- **Talento nella Compagnia.** Scova i punti deboli.
-- **Con Martel** forma il duo a specchio del Crocevia di Lotto (vedi i personaggi secondari).
 
 ### Sigma, il Ragazzo d'Oro *(approvato)*
 - **Chi è.** Un giovane lettore di probabilità. Calcola tutto, poi sceglie sempre la strada più libera: "Dodici per cento di trovare una locanda. Dormiamo sotto le stelle."
@@ -110,6 +119,12 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 ---
 
 ## Personaggi secondari
+
+### Felis, la Cacciatrice *(approvato, Tunnel Lilla: personaggio incontrato, non giocabile)*
+- **Chi è.** Una cercatrice che scova i difetti nascosti nelle mura del regno. Istinto da gatto: cammina in silenzio e poi lascia la preda ai piedi di chi doveva accorgersene. Non lo fa per ferire: non sopporta che le cose restino rotte.
+- **Aspetto.** Capelli scuri raccolti, mantello verde bosco, occhi attentissimi. Al collo un ciondolo con un disegno fatto da mani di bambino.
+- **Battute.** "Ho trovato il topo." · "È ancora lì." · "Guarda qui." · "Chi l'ha lasciato?"
+- **Con Martel** forma il duo a specchio del Crocevia di Lotto.
 
 ### Martel, la Fabbra delle Mura *(approvato, Tunnel Lilla)*
 - **Chi è.** L'architetta che costruisce e ripara i meccanismi del regno, ma vuole sapere prima come devono essere fatti. Sta alla leva del Crocevia di Lotto, di fronte a Felis: si somigliano così tanto che litigano tutto il giorno.
