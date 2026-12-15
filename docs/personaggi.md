@@ -6,7 +6,7 @@
 
 Ogni scheda indica: chi è, aspetto (per la pixel art), cosa vuole davvero, come combatte (fasi e battute, che diventano i proiettili) e come lo si accontenta (il dono).
 
-Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
+Stato: cast chiuso il 15/12 (18 personaggi). **approvato** = Marco ha dato l'ok.
 
 ---
 
@@ -102,6 +102,12 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Dono.** Un carrello da meccanico con il suo nome inciso. Ci si sdraia e scivola sotto la macchina: "Comodo." Poi: "Però la mia faceva anche il caffè."
 - **Cameo.** A Pero, quando la Forgia sta per cedere, spunta da sotto l'incudine.
 
+### Giano, il Centurione delle Porte *(approvato, Legione dell'Eco: assistenza clienti)*
+- **Chi è.** Un centurione d'altri tempi: lucida l'elmo ogni mattina, piega il mantello al millimetro, annota tutto su una tavoletta cerata. Sa dove si trova ogni tessera del regno. Giano è il dio dei passaggi, che guarda avanti e indietro insieme.
+- **La storia vera.** Ha voluto lui lo Smistatore, un automa di bronzo che smista le tessere ("Così la Legione respira"). Ora l'automa dà ordini anche a lui. Gli brucia, e obbedisce lo stesso.
+- **Duello.** Fase 1, lo Smistatore: tessere a ondate smistate per colore, alcuni colpi dell'Apprendista "In attesa". Battute dell'automa: "Priorità bassa." · "Attendere." · "Riclassificato." Di Giano, a denti stretti: "Procedura." · "Ricevuto." · "Si smista." Fase 2, il Centurione: Felis colpisce il topo nell'ingranaggio, Giano riprende il comando; tessere a testuggine. Battute: "Qui comando io." · "Una per una." · "La Legione non molla." · "Daje."
+- **Dono.** Una corona d'alloro. "Le corone sono per chi vince." "Appunto." Passa di mano in mano nella Legione e gli torna: la mette sopra l'elmo, storta, e non la raddrizza. "Priorità massima. Firmato: io."
+
 ### Il Barone Pistone, Pilota della Vela *(approvato, Vela di Ghiaccio, protagonista della tappa)*
 - **Chi è.** Il signore degli scambi della Fiera. Sotto la Vela ha un'officina con la sua passione: una slitta da corsa a motore, lucidata ogni giorno. Lui è piccolo, la slitta è enorme. È un uomo umile e gentile, che parla della slitta quasi con pudore, ma al volante diventa un altro.
 - **Aspetto.** Capelli scuri corti, barba brizzolata, sguardo serio e timido, spesso a braccia conserte. Abito grigio scuro, camicia bianca, guanti da pilota in pelle, occhialoni da corsa sulla fronte, orologio importante.
@@ -110,7 +116,7 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Duello.** Fase 1, la Corsa: gara sul ghiaccio, curve strette, scie di ghiaccio come proiettili. Battute: "Tutto in quarta." · "Se permetti, questa curva..." · "È solo una slitta." Fase 2, lo Specchietto: l'ombra compare, lui si dimentica di te e accelera furioso, colpi rabbiosi e imprecisi: è il momento di colpirlo. Battute: "Non lo nomino." · "Lui? Lascia stare." · "Non ci penso nemmeno."
 - **Dono.** Un panno da pilota, morbido e scuro. Lo stende sullo specchietto e lo copre. "Davanti. Solo davanti."
 
-### Postscriptum, il Cronista Lontano *(bozza, Piana della Nebbia: processi industriali)*
+### Postscriptum, il Cronista Lontano *(approvato, Piana della Nebbia: processi industriali)*
 - **Chi è.** Il signore dei processi della Forgia, che vive da solo in cima a una torre altissima e sottile in una città lontana sul fiume, e guida la sua gente solo per lettera. Le lettere sono lunghissime e brillanti, con una battuta in ogni paragrafo: sono il suo modo di esserci.
 - **Come compare.** Non di persona: si accende una lanterna magica e lui appare proiettato sulla nebbia, grande e tremolante come un vecchio film.
 - **Il compagno.** Briciola, un cane minuscolo con una sciarpa più grande di lui, che porta le lettere avanti e indietro.
@@ -129,6 +135,13 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Dono.** Una pergamena con una riga sola: *Fuoco basso. Tempo lungo.* Si toglie il mantello di rotoli e accende un fuoco per tutti.
 - **Saluto.** Accende il fuoco che dirada la nebbia e lo consegna alla Compagnia prima di partire. Nei titoli di coda lo si vede andare via salutando con la pinza.
 
+### Re Mondo, il Collaudatore *(approvato, Viandanti di Pero: sperimentazione)*
+- **Chi è.** Il re di Pero, il più saggio dei Viandanti, ingegnere di scuola antichissima: ripara i carri con le mani, collauda gli Scrigni Neri uno per uno, ascolta un motore come un medico un cuore. Ne ha viste più di tutti.
+- **Aspetto.** Quasi calvo, capelli corti e grigi ai lati, occhi scuri, sorriso largo e caldo. Camicia bianca col colletto aperto e le maniche arrotolate, un calibro nel taschino, mani da officina.
+- **Il suo incubo.** La burocrazia: uno specchietto di carro che aspetta da tre lune (quaranta timbri, tre firme). E i Tornelli che la Cittadella vuole montare al portone, dove si è sempre entrati con una stretta di mano.
+- **Duello.** Fase 1, il Banco di Prova: attacchi che si ripetono con piccole variazioni finché non trovi dove cedono; i Carri d'Oriente attraversano l'arena. Battute: "Ancora una volta." · "Ne ho viste di peggio." · "Da capo." · "Senti come gira?" Fase 2, i Tornelli: tornelli e moduli attaccano tutti, e lui combatte al fianco della Compagnia. Battute: "Quaranta timbri per uno specchietto." · "Qui i tornelli non li mettiamo." · "Chi ha firmato questo?"
+- **Dono.** Lo specchietto che il Barone Pistone ha smontato dalla sua slitta, lucidato e consegnato a mano. "Senza moduli?" "Senza moduli." Apre il portone senza Tornello: "A Pero si entra così."
+
 ### Il Doge delle Mille Righe *(approvato salvo la fase 3, boss finale, Forgia di Pero)*
 - **Chi è.** Un Doge d'altri tempi che regna su un capannone di lamiera: il contrasto è metà della battuta. Re degli statistici: ha previsto tutto il destino del regno nel Registro delle Mille Righe, compreso lo spegnimento della Stella, e l'ha lasciato accadere per vedere chi sarebbe arrivato. Severo quando serve, guida saggia sempre. Accanto al trono un leone alato con il libro aperto, pieno di numeri. Di notte legge fumetti.
 - **Aspetto.** Capelli corti scuri, brizzolati sulle tempie. Occhiali spessi neri e squadrati. Barba di un giorno. Manto blu notte da Doge tagliato come una giacca scura, camicia bianca col colletto aperto, niente cravatta.
@@ -141,6 +154,14 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 ---
 
 ## Personaggi secondari
+
+### Quadra, il Mago dei Crocevia *(approvato, si incontra fra un mondo e l'altro)*
+- **Chi è.** Il tesoriere del regno, mago delle soluzioni e mai dei problemi: "far quadrare". Non sta mai fermo, tanto che sembra uno spettro: le etichette sulla sua valigia cambiano mentre la guardi, e quando appare è un po' trasparente.
+- **Aspetto.** Capelli castani un po' spettinati, barba corta sale e pepe, occhi scuri e attenti, mezzo sorriso. Mantello blu notte tagliato come un abito, camicia bianca, cravatta rossa a piccoli motivi (l'unico colore acceso). Valigia di cuoio, carillon in tasca.
+- **Il mantello dalle cento tasche.** In ognuna una soluzione: una chiave, un ponte ripiegato, una moneta che vale esattamente quanto serve.
+- **Il carillon.** Il figlio gli cambia di nascosto i cilindri; lui fa una smorfia ma non rimette mai i suoi: sono il modo di sentirlo quando è lontano.
+- **Ruolo.** Compare fra un mondo e l'altro, dà un consiglio e, se la lanterna è bassa, una scorciatoia. Poi svanisce lasciando nell'aria la canzone sbagliata.
+- **Battute.** "Vediamo come." · "Una soluzione c'è sempre." · "Sono in partenza, ma dimmi." · "Questa non è mia."
 
 ### Felis, la Cacciatrice *(approvato, si incontra nel Tunnel Lilla)*
 - **Chi è.** Una cercatrice che scova i difetti nascosti nelle mura del regno. Istinto da gatto: cammina in silenzio e poi lascia la preda ai piedi di chi doveva accorgersene. Non lo fa per ferire: non sopporta che le cose restino rotte.
@@ -157,6 +178,5 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 
 ---
 
-## Ancora da creare
-- Guardiani di **assistenza clienti** (Tunnel Lilla) e di **sperimentazione** (Forgia di Pero).
-- Eventuale secondo guardiano del **marketing** (Cittadella).
+## Ancora da decidere
+- Fase 3 del Doge (l'Acqua Alta con Minimo): tenerla o no.
