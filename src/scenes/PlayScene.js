@@ -2,11 +2,14 @@ import { W, H, txt, title, vignette, FONT, SERIF, GOLD, fadeTo } from '../ui.js'
 import { CHAPTERS, COLLEAGUES } from '../story.js';
 import { DECOR_POOLS } from '../art.js';
 import { MAPS } from '../maps.js';
+import { Run } from '../state.js';
+import { HEROES } from '../party.js';
+import { heroKey } from '../diary.js';
 import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../audio.js';
 
 const SCROLL = 170;          // velocità del pavimento (px/s)
 const PLAYER_Y = 800;
-const MAX_LIVES = 5;
+const MAX_LIVES = 6;
 // colore dei bordi (vignetta) per ogni tappa
 const STAGE_VIG = ['8,16,40', '30,10,50', '10,40,70', '40,44,48', '40,14,4'];
 
@@ -36,7 +39,11 @@ export default class PlayScene extends Phaser.Scene {
     this.giftComplete = data.giftComplete !== false;
     this.startScore = data.score || 0;
     this.score = this.startScore;
-    this.lives = 3;
+    this.st = Run.stats();
+    this.lives = this.st.luce;
+    this.baseLives = this.st.luce;
+    this.heroId = Run.party.includes(Run.active) ? Run.active : 'tu';
+    this.switchCd = 0;
     this.t = 0;
     this.phase = this.duel ? 'intro' : 'run';
     this.combo = 0;
@@ -72,7 +79,7 @@ export default class PlayScene extends Phaser.Scene {
     this.glow = this.add.image(W / 2, PLAYER_Y, 'glow').setDepth(4).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.55);
     this.tweens.add({ targets: this.glow, scale: 1.12, alpha: 0.42, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
     vignette(this, STAGE_VIG[cfg.floor], 0.8, 19);
-    this.player = this.add.image(W / 2, PLAYER_Y, 'hero').setDepth(7);
+    this.player = this.add.image(W / 2, PLAYER_Y, heroKey(this.heroId)).setDepth(7);
     this.target = { x: W / 2, y: PLAYER_Y };
     this.shieldRing = this.add.circle(0, 0, 44).setStrokeStyle(4, 0x7cd1f9).setDepth(8).setVisible(false);
 
@@ -144,7 +151,30 @@ export default class PlayScene extends Phaser.Scene {
       this.keys = this.input.keyboard.addKeys('UP,DOWN,LEFT,RIGHT,W,A,S,D,P,ESC');
       this.input.keyboard.on('keydown-P', () => this.togglePause());
       this.input.keyboard.on('keydown-ESC', () => this.togglePause());
+      this.input.keyboard.on('keydown-Q', () => this.switchHero());
     }
+  }
+
+  // cambio di guida durante il duello: ogni eroe combatte a modo suo
+  switchHero() {
+    if (this.paused || this.ended || Run.party.length < 2 || this.switchCd > 0) return;
+    const p = Run.party;
+    this.heroId = p[(p.indexOf(this.heroId) + 1) % p.length];
+    Run.setActive(this.heroId);
+    this.switchCd = 1;
+    this.player.setTexture(heroKey(this.heroId));
+    this.sparks.explode(14, this.player.x, this.player.y);
+    sfx.blip();
+    this.pop(this.player.x, this.player.y - 70, HEROES[this.heroId].duel.name, '#e8c872', 16);
+    this.refreshSwitch();
+  }
+
+  refreshSwitch() {
+    if (!this.switchBtn) return;
+    const p = Run.party;
+    const next = p[(p.indexOf(this.heroId) + 1) % p.length];
+    this.switchImg.setTexture(heroKey(next));
+    this.switchLabel.setText(HEROES[this.heroId].duel.name.toUpperCase());
   }
 
   togglePause() {
@@ -174,6 +204,15 @@ export default class PlayScene extends Phaser.Scene {
     const hit = this.add.rectangle(W - 24, 30, 44, 44, 0x000000, 0.001).setDepth(d + 3).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.togglePause(); });
 
+    if (Run.party.length > 1) {
+      this.switchBtn = this.add.circle(56, H - 64, 34, 0x05080f, 0.75).setStrokeStyle(2, 0xe8c872, 0.8).setDepth(d + 2).setInteractive({ useHandCursor: true });
+      this.switchImg = this.add.image(56, H - 62, 'hero').setScale(0.8).setDepth(d + 3);
+      this.switchLabel = txt(this, 100, H - 64, '', 11, '#9aa8b8').setOrigin(0, 0.5).setDepth(d + 3).setLetterSpacing(1);
+      txt(this, 56, H - 112, 'CAMBIA · Q', 10, '#7d8aa0').setDepth(d + 3).setLetterSpacing(1);
+      this.switchBtn.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.switchHero(); });
+      this.refreshSwitch();
+    }
+
     this.pauseLayer = this.add.container(0, 0).setDepth(60).setVisible(false);
     const bg = this.add.rectangle(0, 0, W, H, 0x05080f, 0.88).setOrigin(0);
     const t = title(this, W / 2, H / 2 - 120, 'Pausa', 44, GOLD);
@@ -188,7 +227,7 @@ export default class PlayScene extends Phaser.Scene {
 
   refreshHud() {
     this.heartIcons.forEach((h, i) => {
-      h.setAlpha(i < this.lives ? 1 : 0.18).setVisible(i < Math.max(3, this.lives));
+      h.setAlpha(i < this.lives ? 1 : 0.18).setVisible(i < Math.max(this.baseLives, this.lives));
     });
     this.scoreText.setText(this.score.toLocaleString('it-IT'));
     this.comboText.setText(this.mult() > 1 ? `×${this.mult()}` : '');
@@ -588,6 +627,7 @@ export default class PlayScene extends Phaser.Scene {
     this.invuln = Math.max(0, this.invuln - dt);
     this.slow = Math.max(0, this.slow - dt);
     this.rapid = Math.max(0, this.rapid - dt);
+    this.switchCd = Math.max(0, this.switchCd - dt);
     this.shield = Math.max(0, this.shield - dt);
     if (this.blackout > 0) {
       this.blackout -= dt;
@@ -603,12 +643,16 @@ export default class PlayScene extends Phaser.Scene {
   fire(dt) {
     this.fireCd -= dt;
     if (this.fireCd > 0) return;
-    this.fireCd = this.rapid > 0 ? 0.11 : 0.24;
+    const hd = HEROES[this.heroId].duel;
+    this.fireCd = this.rapid > 0 ? hd.cd * 0.45 : hd.cd;
     const { x, y } = this.player;
-    const angles = this.rapid > 0 ? [-0.18, 0, 0.18] : [0];
+    let angles = hd.spread;
+    if (this.rapid > 0 && angles.length === 1) angles = [-0.18, 0, 0.18];
+    const speed = hd.shot === 'glifo' ? 520 : 640;
     for (const a of angles) {
-      const g = this.add.image(x, y - 34, 'spark').setDepth(6);
-      this.gifts.push({ s: g, vx: Math.sin(a) * 640, vy: -Math.cos(a) * 640 });
+      const g = this.add.image(x, y - 34, hd.shot).setDepth(6);
+      
+      this.gifts.push({ s: g, vx: Math.sin(a) * speed, vy: -Math.cos(a) * speed, dmg: hd.dmg * this.st.power, pierce: hd.shot === 'glifo', spin: hd.shot !== 'nota' && hd.shot !== 'glifo' });
     }
     sfx.throw();
   }
@@ -686,17 +730,22 @@ export default class PlayScene extends Phaser.Scene {
     for (const g of this.gifts) {
       g.s.x += g.vx * dt;
       g.s.y += g.vy * dt;
-      g.s.angle += 600 * dt;
+      if (g.spin) g.s.angle += 600 * dt;
       if (g.s.y < 90) g.dead = true;
       if (g.dead) continue;
       for (const e of this.ents) {
         if (e.kind !== 'walker' || e.happy || e.dead) continue;
-        if (Math.abs(e.s.x - g.s.x) < 28 && Math.abs(e.s.y - g.s.y) < 36) { g.dead = true; this.giftWalker(e); break; }
+        if (g.hitList?.has(e)) continue;
+        if (Math.abs(e.s.x - g.s.x) < 28 && Math.abs(e.s.y - g.s.y) < 36) {
+          if (g.pierce) (g.hitList ||= new Set()).add(e); else g.dead = true;
+          this.giftWalker(e, g.dmg);
+          if (!g.pierce) break;
+        }
       }
       const b = this.boss;
       if (!g.dead && b && b.alive && !b.entering && Math.abs(b.s.x - g.s.x) < 44 && Math.abs(b.s.y - g.s.y) < 58) {
         g.dead = true;
-        b.hp--;
+        b.hp -= g.dmg || 1;
         this.addScore(10);
         sfx.hit();
         this.sparks.explode(5, g.s.x, g.s.y);
@@ -709,8 +758,8 @@ export default class PlayScene extends Phaser.Scene {
     this.gifts = this.gifts.filter(g => { if (g.dead) { g.s.destroy(); return false; } return true; });
   }
 
-  giftWalker(e) {
-    e.hp--;
+  giftWalker(e, dmg = 1) {
+    e.hp -= dmg;
     sfx.hit();
     this.sparks.explode(5, e.s.x, e.s.y);
     e.s.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
@@ -766,7 +815,7 @@ export default class PlayScene extends Phaser.Scene {
     if (type === 'tazza') { this.rapid = 7; this.pop(x, y - 60, 'Cioccolata calda', GOLD); }
     if (type === 'star') { this.shield = 8; this.pop(x, y - 60, 'Scudo di cometa', '#7cd1f9'); }
     if (type === 'panettone') {
-      if (this.lives < MAX_LIVES) this.lives++;
+      if (this.lives < Math.max(this.baseLives, MAX_LIVES)) this.lives++;
       this.pop(x, y - 60, 'Luce +1', GOLD);
     }
     this.addScore(50);

@@ -6,6 +6,8 @@
 //
 // I GUARDIANI qui sotto sono SEGNAPOSTO: arriveranno i personaggi veri ispirati ai colleghi.
 
+import { HEROES } from './party.js';
+
 export const HERO = { id: 'tu', name: 'Tu', hair: '#3b2414', shirt: '#7a1f2b', look: 'hero' };
 
 // look: 'hood' | 'lens' | 'feather' | 'lantern' | 'staff' | 'crown' | 'glasses' | 'headset' | 'mug' | 'cap'
@@ -166,5 +168,5 @@ export const CHAPTERS = [
 export function speaker(who) {
   if (who === 'tu') return HERO;
   if (who === 'narratore') return null;
-  return COLLEAGUES[who];
+  return COLLEAGUES[who] || HEROES[who];
 }

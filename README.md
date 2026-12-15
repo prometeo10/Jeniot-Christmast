@@ -9,7 +9,13 @@ Le skill di sviluppo giochi in `.claude/skills/` vengono da
 
 Apri `index.html` da un server statico (o la pagina GitHub Pages del repo). Nessuna build necessaria.
 
+Comandi: trascina (touch) o frecce/WASD per muoverti, E/Spazio per parlare, Q o i ritratti in basso per cambiare guida, I/Tab/Esc per il Diario.
+
 - `src/story.js`: storia, capitoli e colleghi (il contenuto si modifica qui)
+- `src/maps.js`: mappe esplorabili, dialoghi, oggetti del dono, duelli a fasi
+- `src/party.js`: la Compagnia (doni in esplorazione e stili di duello), livelli, esperienza
+- `src/state.js`, `src/save.js`: stato del viaggio e tre slot di salvataggio
+- `src/diary.js`, `src/dialogue.js`: Diario e dialoghi a scelta
 - `src/art.js`: pixel art disegnata nel codice
 - `src/audio.js`: musica e suoni sintetizzati
 - `src/scenes/`: titolo, storia a fumetti, gioco, risultati, titoli di coda

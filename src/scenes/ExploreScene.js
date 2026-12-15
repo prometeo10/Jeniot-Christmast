@@ -1,8 +1,11 @@
 import { W, H, txt, title, vignette, fadeTo, GOLD } from '../ui.js';
 import { MAPS, TILE } from '../maps.js';
-import { CHAPTERS } from '../story.js';
+import { CHAPTERS, speaker } from '../story.js';
 import { person } from '../art.js';
 import { DialogueBox } from '../dialogue.js';
+import { Diary, heroKey } from '../diary.js';
+import { Run } from '../state.js';
+import { HEROES, XP } from '../party.js';
 import { sfx, playMusic, stopMusic, unlockAudio, toggleMute, isMuted } from '../audio.js';
 
 const SPEED = 190;
@@ -18,9 +21,16 @@ export default class ExploreScene extends Phaser.Scene {
     this.score = data.score || 0;
     this.map = MAPS[data.chapter];
     this.cfg = CHAPTERS[data.chapter - 1];
-    this.inv = new Set();
-    this.hasGift = false;
-    this.talked = new Set();
+    Run.s.chapter = data.chapter;
+    Run.s.score = this.score;
+    // si riprende da dove si era rimasti, se il salvataggio è di questa tappa
+    const here = Run.s.here?.chapter === data.chapter ? Run.s.here : null;
+    this.resume = here;
+    this.inv = new Set(here?.inv || []);
+    this.hasGift = !!here?.hasGift;
+    this.talked = new Set(here?.talked || []);
+    this.cut = new Set(here?.cut || []);
+    this.trail = [];
     this.move = { x: 0, y: 0 };
     this.joy = null;
     this.areaIdx = -1;
@@ -30,21 +40,35 @@ export default class ExploreScene extends Phaser.Scene {
   create() {
     const m = this.map;
     this.cameras.main.fadeIn(500, 5, 10, 20);
-    this.rows = m.layout;
+    this.rows = [...m.layout];
+    for (const k of this.cut) { const [c, r] = k.split(',').map(Number); this.setTile(c, r, '.'); }
     this.mapW = this.rows[0].length * TILE;
     this.mapH = this.rows.length * TILE;
     this.drawMap();
 
     // personaggi secondari: texture generate al volo dalle loro schede
     const names = {};
-    this.npcs = m.npcs.map(n => {
-      person(this, `npc_${n.id}`, n.look, 4);
-      person(this, `big_npc_${n.id}`, n.look, 12);
-      names[n.id] = { name: n.name, key: `big_npc_${n.id}` };
-      const s = this.add.image(...this.px(n.at), `npc_${n.id}`).setTint(0x8890a8);
+    this.npcs = m.npcs.filter(n => !(n.hero && Run.party.includes(n.hero))).map(n => {
+      let key = `col_${n.hero}`;
+      if (!n.hero) {
+        key = `npc_${n.id}`;
+        person(this, key, n.look, 4);
+        person(this, `big_npc_${n.id}`, n.look, 12);
+        names[n.id] = { name: n.name, key: `big_npc_${n.id}` };
+      }
+      const s = this.add.image(...this.px(n.at), key);
+      if (!this.talked.has(n.id)) s.setTint(0x8890a8);
       return { ...n, s, kind: 'npc' };
     });
-    this.items = m.items.map(it => {
+    // nastri rossi
+    this.tapes = [];
+    this.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch !== 'N') return;
+      const [x, y] = this.px([c, r]);
+      const s = this.add.image(x, y, 'nastro').setScale(1.4).setDepth(y);
+      this.tapes.push({ id: `${c},${r}`, c, r, s, kind: 'tape' });
+    }));
+    this.items = m.items.filter(it => !this.inv.has(it.id)).map(it => {
       const [x, y] = this.px(it.at);
       const glow = this.add.image(x, y, 'glow').setScale(0.35).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.6);
       const s = this.add.image(x, y, it.id);
@@ -56,15 +80,21 @@ export default class ExploreScene extends Phaser.Scene {
       const [x, y] = this.px(sg.at);
       const s = this.add.image(x, y - 10, 'spark').setScale(0.6).setAlpha(0.7).setBlendMode(Phaser.BlendModes.ADD);
       this.tweens.add({ targets: s, alpha: 0.15, duration: 1100, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      if (this.talked.has(sg.id)) s.setVisible(false);
       return { ...sg, s, kind: 'sign' };
     });
     const g = m.guardian;
-    const gs = this.add.image(...this.px(g.at), `col_${g.id}`).setTint(0x8890a8);
+    const gs = this.add.image(...this.px(g.at), `col_${g.id}`);
+    if (!this.talked.has(g.id)) gs.setTint(0x8890a8);
     this.guardian = { ...g, s: gs, kind: 'guardian' };
 
     this.heroGlow = this.add.image(0, 0, 'glow').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.5);
     this.tweens.add({ targets: this.heroGlow, scale: 1.1, alpha: 0.4, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
-    this.hero = this.add.image(...this.px(m.start), 'hero');
+    const start = this.resume?.pos || this.px(m.start);
+    this.hero = this.add.image(start[0], start[1], heroKey(Run.active));
+    // il resto della Compagnia segue il passo di chi guida
+    this.followers = [];
+    this.syncFollowers();
 
     this.cameras.main.setBounds(0, -120, Math.max(W, this.mapW), this.mapH + 240);
     this.cameras.main.startFollow(this.hero, true, 0.12, 0.12);
@@ -74,6 +104,10 @@ export default class ExploreScene extends Phaser.Scene {
     this.makeHud();
     this.makeControls();
     this.dialog = new DialogueBox(this, { names });
+    this.diary = new Diary(this, { onClose: () => this.refreshParty(), onQuit: () => { this.leaving = true; fadeTo(this, 'title'); } });
+    this.snapshot();
+    Run.save();
+    if (this.resume) this.toast('Partita ripresa');
 
     playMusic(0.85);
     this.events.once('shutdown', () => stopMusic());
@@ -82,6 +116,35 @@ export default class ExploreScene extends Phaser.Scene {
   px([c, r]) { return [c * TILE + TILE / 2, r * TILE + TILE / 2]; }
 
   tile(c, r) { return this.rows[r]?.[c] ?? '#'; }
+
+  setTile(c, r, ch) { const row = this.rows[r]; this.rows[r] = row.slice(0, c) + ch + row.slice(c + 1); }
+
+  // fotografia della tappa, per il salvataggio
+  snapshot() {
+    Run.s.here = {
+      chapter: this.chapter, pos: [Math.round(this.hero?.x ?? 0), Math.round(this.hero?.y ?? 0)],
+      inv: [...this.inv], talked: [...this.talked], cut: [...this.cut], hasGift: this.hasGift,
+    };
+    if (!this.hero) Run.s.here.pos = null;
+    Run.s.score = this.score;
+  }
+
+  gainXp(n, why) {
+    const before = Run.stats();
+    const lv = Run.addXp(n);
+    const t = txt(this, this.hero.x, this.hero.y - 60, `+${n}${why ? ' · ' + why : ''}`, 13, GOLD).setDepth(4500);
+    this.tweens.add({ targets: t, y: t.y - 40, alpha: 0, duration: 1400, onComplete: () => t.destroy() });
+    if (lv) this.time.delayedCall(600, () => { sfx.bossDown(); const now = Run.stats();
+      const gains = [`forza ×${now.power.toFixed(2).replace('.', ',')}`];
+      if (now.luce > before.luce) gains.unshift(`${now.luce} fiamme di luce`);
+      this.toast(`Livello ${lv}`, `La Compagnia cresce: ${gains.join(', ')} nei duelli.`);
+    });
+  }
+
+  syncFollowers() {
+    this.followers.forEach(f => f.destroy());
+    this.followers = Run.party.filter(id => id !== Run.active).map(id => this.add.image(this.hero.x, this.hero.y, heroKey(id)));
+  }
 
   // ---------------------------------------------------------------- mappa
   drawMap() {
@@ -125,7 +188,7 @@ export default class ExploreScene extends Phaser.Scene {
   solidAt(x, y) {
     const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
     const t = this.tile(c, r);
-    return t === '#' || t === '~' || t === 'D' || t === 'S';
+    return t === '#' || t === '~' || t === 'D' || t === 'S' || t === 'N';
   }
 
   blocked(x, y) {
@@ -149,13 +212,61 @@ export default class ExploreScene extends Phaser.Scene {
       const x = W / 2 - (this.map.items.length - 1) * 22 + i * 44;
       const frame = this.add.rectangle(x, 98, 34, 34, 0x8aa0c0, 0.18).setStrokeStyle(1, 0xe8c872, 0.4).setDepth(d + 1).setScrollFactor(0);
       const icon = this.add.image(x, 98, it.id).setScale(0.7).setAlpha(0.12).setDepth(d + 2).setScrollFactor(0);
+      if (this.inv.has(it.id)) { icon.setAlpha(1); frame.setStrokeStyle(1, 0xe8c872, 1); }
       return { id: it.id, frame, icon };
     });
+    if (this.hasGift) this.makeGift(true);
     const mute = txt(this, W - 20, 30, isMuted() ? 'AUDIO NO' : 'AUDIO SÌ', 11, '#7d8aa0').setOrigin(1, 0.5).setDepth(d + 1).setScrollFactor(0).setInteractive({ useHandCursor: true });
     mute.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); unlockAudio(); mute.setText(toggleMute() ? 'AUDIO NO' : 'AUDIO SÌ'); });
 
+    const diaryBtn = title(this, W - 20, 62, 'Diario', 12, GOLD).setOrigin(1, 0.5).setDepth(d + 1).setScrollFactor(0).setInteractive({ useHandCursor: true });
+    diaryBtn.on('pointerdown', (p, x, y, e) => { e.stopPropagation(); this.openDiary(); });
+    this.objective.setX(W / 2 - 10);
+    if (this.resume) this.objective.setText(this.hasGift ? `Il dono è pronto. Torna da ${this.guardianName()}` : this.talked.has(this.map.guardian.id) ? `Trova i ${this.map.items.length} oggetti per il dono, poi torna da lui` : this.map.objective);
+    this.partyBar = this.add.container(0, 0).setDepth(5500).setScrollFactor(0);
+    this.refreshParty();
+
     this.prompt = txt(this, 0, 0, '', 13, GOLD).setDepth(4000).setVisible(false);
     this.toastC = null;
+  }
+
+  guardianName() { return speaker(this.map.guardian.id)?.name || ''; }
+
+  // ritratti della Compagnia in basso a sinistra: tocca per passare la guida
+  refreshParty() {
+    const bar = this.partyBar;
+    bar.removeAll(true);
+    if (this.hero && this.hero.texture.key !== heroKey(Run.active)) {
+      this.hero.setTexture(heroKey(Run.active));
+      this.syncFollowers();
+    }
+    if (Run.party.length < 2) return;
+    Run.party.forEach((id, i) => {
+      const x = 52 + i * 74, y = H - 64;
+      const lead = id === Run.active;
+      const ring = this.add.circle(x, y, 30, 0x05080f, 0.8).setStrokeStyle(lead ? 3 : 1, 0xe8c872, lead ? 1 : 0.35);
+      const img = this.add.image(x, y + 2, heroKey(id)).setScale(0.8).setAlpha(lead ? 1 : 0.6);
+      bar.add([ring, img]);
+      ring.setInteractive({ useHandCursor: true }).on('pointerdown', (p, px, py, e) => { e.stopPropagation(); this.lead(id); });
+    });
+    const hint = txt(this, 20, H - 112, `GUIDA: ${HEROES[Run.active].short.toUpperCase()} · ${HEROES[Run.active].field.name.toUpperCase()}`, 11, '#9aa8b8').setOrigin(0, 0.5);
+    hint.setLetterSpacing(1);
+    bar.add(hint);
+    bar.list.forEach(o => o.setScrollFactor(0));
+  }
+
+  lead(id) {
+    if (this.dialog.open || this.diary.open || id === Run.active) return;
+    Run.setActive(id);
+    sfx.blip();
+    this.refreshParty();
+    this.tweens.add({ targets: this.hero, scaleY: 0.8, duration: 80, yoyo: true });
+  }
+
+  openDiary() {
+    if (this.dialog.open || this.leaving) return;
+    this.snapshot();
+    this.diary.show();
   }
 
   toast(head, sub) {
@@ -176,6 +287,11 @@ export default class ExploreScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', () => this.interact());
     this.input.keyboard?.on('keydown-SPACE', () => this.interact());
     this.input.keyboard?.on('keydown-ENTER', () => this.interact());
+    this.input.keyboard?.on('keydown-Q', () => { if (!this.diary.open && Run.party.length > 1) { const p = Run.party; this.lead(p[(p.indexOf(Run.active) + 1) % p.length]); } });
+    ['I', 'TAB', 'ESC'].forEach(k => this.input.keyboard?.on(`keydown-${k}`, ev => {
+      ev.preventDefault?.();
+      if (this.diary.open) this.diary.hide(); else this.openDiary();
+    }));
 
     // bottone "azione" per il touch
     this.actBtn = this.add.container(W - 84, H - 150).setDepth(5500).setScrollFactor(0).setVisible(false);
@@ -191,7 +307,7 @@ export default class ExploreScene extends Phaser.Scene {
     this.joyKnob = this.add.circle(0, 0, 22, 0xe8c872, 0.35).setDepth(5501).setScrollFactor(0).setVisible(false);
     this.input.on('pointerdown', p => {
       unlockAudio();
-      if (this.dialog.open) return;
+      if (this.dialog.open || this.diary.open) return;
       this.joy = { x: p.x, y: p.y, id: p.id };
       this.joyBase.setPosition(p.x, p.y).setVisible(true);
       this.joyKnob.setPosition(p.x, p.y).setVisible(true);
@@ -222,7 +338,7 @@ export default class ExploreScene extends Phaser.Scene {
     const dt = Math.min(delta, 50) / 1000;
     let vx = this.move.x, vy = this.move.y;
     const k = this.keys;
-    if (k && !this.dialog.open) {
+    if (k && !this.dialog.open && !this.diary.open) {
       if (k.LEFT.isDown || k.A.isDown) vx = -1;
       if (k.RIGHT.isDown || k.D.isDown) vx = 1;
       if (k.UP.isDown || k.W.isDown) vy = -1;
@@ -230,7 +346,7 @@ export default class ExploreScene extends Phaser.Scene {
       const l = Math.hypot(vx, vy);
       if (l > 1) { vx /= l; vy /= l; }
     }
-    if (this.dialog.open) vx = vy = 0;
+    if (this.dialog.open || this.diary.open) vx = vy = 0;
     const h = this.hero;
     const nx = h.x + vx * SPEED * dt;
     const ny = h.y + vy * SPEED * dt;
@@ -240,6 +356,19 @@ export default class ExploreScene extends Phaser.Scene {
     h.angle = moving ? Math.sin(time / 70) * 5 : 0;
     if (vx) h.setFlipX(vx < 0);
     this.heroGlow.setPosition(h.x, h.y);
+    // scia per chi segue: un punto ogni pochi pixel percorsi
+    const last = this.trail[0];
+    if (!last || Math.hypot(last[0] - h.x, last[1] - h.y) > 4) {
+      this.trail.unshift([h.x, h.y, h.flipX]);
+      if (this.trail.length > 120) this.trail.pop();
+    }
+    this.followers.forEach((f, i) => {
+      const p = this.trail[Math.min(this.trail.length - 1, (i + 1) * 9)];
+      if (!p) return;
+      const mv = Math.hypot(f.x - p[0], f.y - p[1]) > 0.5;
+      f.setPosition(p[0], p[1]).setFlipX(p[2]).setDepth(p[1] - 0.5);
+      f.angle = mv && moving ? Math.sin(time / 70 + i) * 5 : 0;
+    });
 
     // profondità: chi è più in basso sta davanti
     h.setDepth(h.y);
@@ -266,7 +395,7 @@ export default class ExploreScene extends Phaser.Scene {
 
   nearest() {
     const h = this.hero;
-    const all = [...this.npcs, ...this.signs, ...this.items.filter(i => !i.taken), this.guardian];
+    const all = [...this.npcs.filter(n => !n.gone), ...this.signs, ...this.items.filter(i => !i.taken), ...this.tapes.filter(t => !t.gone), this.guardian];
     let best = null, bd = REACH;
     for (const e of all) {
       const d = Phaser.Math.Distance.Between(h.x, h.y, e.s.x, e.s.y);
@@ -276,10 +405,10 @@ export default class ExploreScene extends Phaser.Scene {
   }
 
   updatePrompt() {
-    const t = this.dialog.open ? null : this.nearest();
+    const t = this.dialog.open || this.diary.open ? null : this.nearest();
     this.target = t;
     if (!t) { this.prompt.setVisible(false); this.actBtn.setVisible(false); return; }
-    const label = { item: 'Raccogli', sign: 'Guarda' }[t.kind] || 'Parla';
+    const label = t.kind === 'tape' ? (Run.active === 'solo' ? 'Taglia' : 'Guarda') : { item: 'Raccogli', sign: 'Guarda' }[t.kind] || 'Parla';
     this.prompt.setVisible(true).setText(label.toUpperCase()).setPosition(t.s.x, t.s.y - 46);
     this.actLabel.setText(label.toUpperCase());
     this.actBtn.setVisible(true);
@@ -287,7 +416,7 @@ export default class ExploreScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- azioni
   interact() {
-    if (this.dialog.open || this.leaving) return;
+    if (this.dialog.open || this.diary.open || this.leaving) return;
     const t = this.nearest();
     if (!t) return;
     unlockAudio();
@@ -295,20 +424,65 @@ export default class ExploreScene extends Phaser.Scene {
       const first = !this.talked.has(t.id);
       this.talked.add(t.id);
       if (first) { t.s.clearTint(); sfx.happy(); }
-      this.dialog.show(first ? t.talk : t.again);
+      this.dialog.show(first ? t.talk : t.again, () => {
+        if (!first) return;
+        this.gainXp(XP.talk, 'ascolto');
+        if (t.note) Run.note(t.note);
+        if (t.joins) this.recruit(t);
+      });
+    } else if (t.kind === 'tape') {
+      this.tape(t);
     } else if (t.kind === 'item') {
       this.take(t);
     } else if (t.kind === 'sign') {
-      if (!this.talked.has(t.id)) { this.talked.add(t.id); t.s.setVisible(false); }
-      this.dialog.show(t.talk);
+      const first = !this.talked.has(t.id);
+      if (first) { this.talked.add(t.id); t.s.setVisible(false); }
+      this.dialog.show(t.talk, () => {
+        if (!first) return;
+        this.gainXp(XP.sign, 'sguardo');
+        Run.note(t.note || t.talk.map(l => l.text).join(' '));
+      });
     } else if (t.kind === 'guardian') {
       const first = !this.talked.has(t.id);
       this.talked.add(t.id);
       if (first) { t.s.clearTint(); sfx.happy(); }
       const lines = first ? [...t.meet, ...t.ready] : t.ready;
-      this.dialog.show(lines, action => { if (action === 'duel') this.startDuel(); });
+      this.dialog.show(lines, action => {
+        if (first) this.gainXp(XP.talk, 'ascolto');
+        if (action === 'duel') this.startDuel();
+      });
       if (first) this.objective.setText(`Trova i ${this.map.items.length} oggetti per il dono, poi torna da lui`);
     }
+  }
+
+  recruit(n) {
+    if (!Run.recruit(n.hero)) return;
+    n.gone = true;
+    sfx.bossDown();
+    this.gainXp(XP.recruit);
+    // raggiunge il gruppo e diventa uno di quelli che seguono
+    this.tweens.add({ targets: n.s, x: this.hero.x, y: this.hero.y, alpha: 0, duration: 500, onComplete: () => { n.s.destroy(); this.syncFollowers(); } });
+    this.toast(`${HEROES[n.hero].short} si unisce`, `Nuovo dono: ${HEROES[n.hero].field.name}. Tocca i ritratti in basso o premi Q per cambiare guida.`);
+    this.time.delayedCall(520, () => this.refreshParty());
+    this.snapshot();
+    Run.save();
+  }
+
+  tape(t) {
+    const txts = this.map.tape;
+    if (Run.active !== 'solo') {
+      this.dialog.show(Run.party.includes('solo') ? txts.needSwitch : txts.locked);
+      return;
+    }
+    t.gone = true;
+    this.cut.add(t.id);
+    this.setTile(t.c, t.r, '.');
+    sfx.throw();
+    this.tweens.add({ targets: t.s, scaleX: 0, angle: 40, alpha: 0, duration: 350, onComplete: () => t.s.destroy() });
+    this.toast('Nastro tagliato', txts.cut);
+    this.gainXp(XP.sign);
+    this.snapshot();
+    Run.save();
   }
 
   take(it) {
@@ -321,27 +495,38 @@ export default class ExploreScene extends Phaser.Scene {
     slot.frame.setStrokeStyle(1, 0xe8c872, 1);
     this.tweens.add({ targets: slot.icon, scale: 1.1, duration: 150, yoyo: true });
     this.toast(it.name, it.text);
+    this.gainXp(XP.item);
+    Run.note(`${it.name}. ${it.text}`);
+    this.snapshot();
+    Run.save();
     if (this.inv.size === this.map.items.length) {
       this.time.delayedCall(2900, () => this.makeGift());
     }
   }
 
-  makeGift() {
+  makeGift(silent = false) {
     const g = this.map.gift;
     this.hasGift = true;
-    sfx.bossDown();
     this.slots.forEach(s => { s.icon.setAlpha(0.25); });
     const last = this.slots[this.slots.length - 1].frame;
     const x = last.x + 64;
     this.add.rectangle(x, 98, 38, 38, 0x000000, 0.35).setStrokeStyle(2, 0xe8c872, 1).setDepth(5052).setScrollFactor(0);
     const icon = this.add.image(x, 98, g.id).setScale(1).setDepth(5053).setScrollFactor(0);
+    if (silent) return;
+    sfx.bossDown();
     this.tweens.add({ targets: icon, scale: 1.3, duration: 400, yoyo: true });
     this.toast(g.name, g.text);
-    this.objective.setText('Il dono è pronto. Torna da Ser Grazio');
+    this.gainXp(XP.gift);
+    Run.note(`${g.name}: ${g.text}`);
+    this.objective.setText(`Il dono è pronto. Torna da ${this.guardianName()}`);
+    this.snapshot();
+    Run.save();
   }
 
   startDuel() {
     this.leaving = true;
+    this.snapshot();
+    Run.save();
     fadeTo(this, 'play', { chapter: this.chapter, score: this.score, duel: true, giftComplete: this.hasGift });
   }
 }

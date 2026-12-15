@@ -1,6 +1,7 @@
 // Pixel art disegnata nel codice: ogni sprite è una griglia di caratteri.
 // Ogni carattere è un colore della palette (o del personaggio). '.' = trasparente.
 import { HERO, COLLEAGUES } from './story.js';
+import { HEROES } from './party.js';
 
 const BASE = {
   K: '#1b1b24', W: '#f4f4f4', S: '#f1c7a0', s: '#d9a67c', R: '#d62839', r: '#9e1a29',
@@ -125,6 +126,8 @@ const ITEMS = {
   drop: ['..K..', '.KKK.', '.KBK.', 'KKKKK', 'KKBKK', '.KKK.'],
   ink: ['...KKKKK....', '.KKKKKKKKKK.', 'KKKBKKKKKKKK', '.KKKKKKBKKK.', '...KKKKKK...'],
   flame: ['...Y...', '..YY...', '..YTY..', '.YTTY..', '.YTTTY.', 'YYTTTYY', '.YYYYY.'],
+  nota: ['...YY', '...YT', '...Y.', '...Y.', '.YYY.', 'YTYY.', '.YY..'],
+  nastro: ['R.....R', 'rR...Rr', '.rR.Rr.', '..rRr..', '.rR.Rr.', 'rR...Rr', 'R.....R'],
   star: ['...Y...', '..YYY..', 'YYYYYYY', '.YYYYY.', '..YYY..', '.YY.YY.', 'Y.....Y'],
 };
 
@@ -192,6 +195,12 @@ function floorTex(scene, i) {
 export function makeArt(scene) {
   person(scene, 'hero', HERO, 4);
   person(scene, 'heroBig', HERO, 12);
+  // gli eroi della Compagnia (chi non è già tra i guardiani)
+  for (const [id, h] of Object.entries(HEROES)) {
+    if (id === 'tu' || COLLEAGUES[id]) continue;
+    person(scene, `col_${id}`, h, 4);
+    person(scene, `big_${id}`, h, 12);
+  }
   for (const [id, c] of Object.entries(COLLEAGUES)) {
     person(scene, `col_${id}`, c, 4);
     person(scene, `boss_${id}`, c, 7);
@@ -217,6 +226,14 @@ export function makeArt(scene) {
     bc.beginPath(); bc.arc(x, y, r, 0, Math.PI * 2); bc.fill();
   });
   bl.refresh();
+  // il colpo di Ser Grazio: una lettera incisa, in Cinzel dorato
+  const gt = scene.textures.createCanvas('glifo', 36, 40);
+  const gx = gt.getContext();
+  gx.font = '700 32px Cinzel, Georgia, serif';
+  gx.textAlign = 'center'; gx.textBaseline = 'middle';
+  gx.shadowColor = 'rgba(255,210,63,0.9)'; gx.shadowBlur = 8;
+  gx.fillStyle = '#ffe9a8'; gx.fillText('A', 18, 22);
+  gt.refresh();
   // pixel bianco per particelle e flash
   const px = scene.textures.createCanvas('px', 4, 4);
   px.getContext().fillStyle = '#fff'; px.getContext().fillRect(0, 0, 4, 4); px.refresh();
