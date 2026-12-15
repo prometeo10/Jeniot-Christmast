@@ -10,17 +10,22 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 
 ---
 
-## Line-up degli eroi *(approvata)*
+## Il protagonista e gli eroi *(approvato)*
 
-All'inizio il giocatore sceglie un eroe; gli altri entrano comunque nella Compagnia lungo il viaggio. Ogni eroe gioca in modo diverso, e il suo difetto diventa una meccanica.
+**L'Apprendista.** Il protagonista è generico: uno stagista o una stagista (si sceglie all'inizio, è l'unica scelta). È la sua prima sera nella Cittadella e non conosce nessuno: quando la Stella si spegne è l'unico rimasto. Lo ha preso a bordo il Lanternaio, la voce narrante. All'inizio è debole e goffo; ogni eroe che incontra gli insegna qualcosa e lo fa crescere, in mosse e in carattere. Nel finale compare solo nell'ultima vignetta dell'albo. Lanternaio: "Primo giorno e già in copertina."
 
-| Eroe | Ruolo | Colpo | Speciale | Limite / pregio |
-|---|---|---|---|---|
-| Ser Grazio | Precisione | Glifi lenti, potentissimi, perforanti | "Allinea": i proiettili nemici scattano su una griglia e i varchi diventano visibili | Si muove piano |
-| Solo | Supporto | Note che curvano da sole verso il bersaglio | "Assolo": ondata che pulisce lo schermo, ma blocca per un po' i talenti degli altri | Taglia i nastri rossi (barriere) |
-| Minimo *(segreto)* | Eremita | Debole in tutto | "È solo acqua calda": cancella tutti i proiettili | Scudo che si rigenera; si sblocca solo trovandolo |
+**Gli eroi** sono il team della Compagnia: si incontrano lungo la strada e aiutano a superare le sfide, ciascuno con un insegnamento.
 
-Sigma e Maris non sono giocabili: si incontrano sulla Vela di Ghiaccio (schede sotto). Solo, dopo aver imparato a lasciare spazio, potenzia gli speciali di tutti.
+| Eroe | Cosa insegna | Effetto in gioco |
+|---|---|---|
+| Ser Grazio | La precisione | "Allinea": i colpi si allineano, i proiettili nemici scattano su una griglia e i varchi diventano visibili |
+| Felis | A scovare | Rivela punti deboli e oggetti nascosti |
+| Sigma | L'azzardo calcolato | Mostra in anticipo le traiettorie nemiche |
+| Maris | La calma | "Respira": bolla di quiete che ferma il tempo |
+| Solo | A suonare insieme | Taglia i nastri rossi; dopo il suo arco potenzia gli speciali di tutti |
+| Minimo *(segreto)* | Che è più semplice di così | "È solo acqua calda": cancella tutti i proiettili |
+
+I **nemici** sono i guardiani delle cinque terre e il Doge.
 
 ---
 
@@ -44,14 +49,14 @@ Sigma e Maris non sono giocabili: si incontrano sulla Vela di Ghiaccio (schede s
 - **Dono.** Un leggio vuoto. I compagni prendono ciascuno uno dei suoi strumenti e per la prima volta sente la sua canzone suonata da altri. Per una volta dice "Ottima idea" e lascia fare davvero.
 - **Talento nella Compagnia.** Taglia i nastri rossi e apre la strada, ma finché non riceve il dono "suona da solo" e blocca i talenti degli altri.
 
-### Sigma, il Ragazzo d'Oro *(approvato, si incontra sulla Vela di Ghiaccio, non giocabile)*
+### Sigma, il Ragazzo d'Oro *(approvato, si incontra sulla Vela di Ghiaccio)*
 - **Chi è.** Un giovane lettore di probabilità. Calcola tutto, poi sceglie sempre la strada più libera: "Dodici per cento di trovare una locanda. Dormiamo sotto le stelle."
 - **Aspetto.** Capelli scuri, camicia grigia, pantaloni neri, orecchino d'oro (l'unica cosa che brilla). Alla cintura un sacchetto con sedici pepite d'oro comprate per cinque monete.
 - **Cosa vuole davvero.** Ogni azzardo è un modo per farsi guardare da Maris.
 - **Duello.** Dadi e pepite su traiettorie che sembrano casuali ma seguono una distribuzione. Battute: "Sedici a cinque. Fatti i conti." · "Statisticamente regge." · "Dormiamo sotto le stelle." · "Fidati del campione."
 - **Talento nella Compagnia.** La traiettoria calcolata.
 
-### Maris, la Quieta *(approvato, si incontra sulla Vela di Ghiaccio, non giocabile)*
+### Maris, la Quieta *(approvato, si incontra sulla Vela di Ghiaccio)*
 - **Chi è.** La custode che ha preso in carico il ragazzo più irrequieto del regno. Non alza mai la voce. Porta una lanterna la cui fiamma non trema mai.
 - **Aspetto.** Capelli scuri sotto un cappuccio blu profondo, mantello blu, una calma che si vede da lontano.
 - **Cosa vuole davvero.** In segreto invidia un po' la libertà di Sigma, ed è l'unica che crede davvero in lui.
@@ -118,7 +123,7 @@ Sigma e Maris non sono giocabili: si incontrano sulla Vela di Ghiaccio (schede s
 
 ## Personaggi secondari
 
-### Felis, la Cacciatrice *(approvato, Tunnel Lilla: personaggio incontrato, non giocabile)*
+### Felis, la Cacciatrice *(approvato, si incontra nel Tunnel Lilla)*
 - **Chi è.** Una cercatrice che scova i difetti nascosti nelle mura del regno. Istinto da gatto: cammina in silenzio e poi lascia la preda ai piedi di chi doveva accorgersene. Non lo fa per ferire: non sopporta che le cose restino rotte.
 - **Aspetto.** Capelli scuri raccolti, mantello verde bosco, occhi attentissimi. Al collo un ciondolo con un disegno fatto da mani di bambino.
 - **Battute.** "Ho trovato il topo." · "È ancora lì." · "Guarda qui." · "Chi l'ha lasciato?"
