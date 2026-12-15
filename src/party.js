@@ -13,7 +13,7 @@ export const HEROES = {
   },
   solo: {
     name: 'Solo, il Bardo Senza Banda', short: 'Solo',
-    hair: '#2b2118', shirt: '#2f4858', detail: '#c0392b', look: 'headset',
+    hair: '#4a403a', shirt: '#e6e8ee', detail: '#c0392b', look: 'glasses',
     field: { id: 'accordo', name: 'Accordo', text: 'Taglia i nastri rossi che sbarrano la strada. Non ha pazienza per i permessi.' },
     duel: { name: 'Tre note', text: 'Un ventaglio di note: meno forza, più spazio coperto.', shot: 'nota', cd: 0.3, dmg: 0.55, spread: [-0.22, 0, 0.22] },
   },
