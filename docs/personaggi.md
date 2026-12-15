@@ -84,6 +84,15 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 
 ## I guardiani delle terre
 
+### La Signora dei Prodigi *(approvata, Regno dei Banditori: marketing)*
+- **Chi è.** La regina dei Banditori, quella che vede le cose prima che esistano. Chiede l'impossibile, con il sorriso: che la torre canti a mezzanotte, che la neve cada in ordine alfabetico, un ponte di luce per domattina. Poi si volta verso Mastro Toppa, e lui si sdraia sotto una macchina.
+- **Aspetto.** Lunghi capelli neri lisci con la riga in mezzo, sorriso grande e luminoso, mantello di velluto nero con stendardi d'oro, una collana sottile.
+- **Il segreto.** Le sue richieste non sono capricci: chiede l'impossibile a Toppa perché è l'unica a sapere che lui può farlo. È lei che dice "facciamolo" prima ancora che lui lo chieda.
+- **Cosa vuole davvero.** Immagina tutto in anticipo, quindi niente la sorprende più. Le manca la meraviglia.
+- **Nella storia.** Quando la Stella cade è lei a chiedere: "Riaccendiamola qui, stasera, e più grande di prima." Toppa, per lei, costruisce il Congegno che sigilla la Cittadella. Il duello resta di Toppa.
+- **Battute.** "Per domani, si può?" · "Immagina se..." · "E se brillasse?" · "Più grande." · "Ancora più grande." · "Perfetto. Ora cambiamolo."
+- **Dono.** Un piccolo carillon costruito da Toppa in segreto per lei, senza che lo chiedesse: il primo prodigio che non ha immaginato lei. "Questo non l'ho chiesto." Toppa, da sotto la macchina: "Appunto."
+
 ### Mastro Toppa, l'Artefice *(approvato, Cittadella delle Tre Torri)*
 - **Chi è.** L'inventore della Cittadella. "Toppa" è la pezza e il buco della serratura: le sue invenzioni sono fatte di pezze, e in ogni serratura c'è una chiave dimenticata. Dove basterebbe chiedere una cosa, si costruisce la fabbrica per farla: per accendere una candela, una centrale.
 - **Chi è davvero.** Una garanzia. Quando alle tre di notte si rompe qualcosa, chiamano lui: si sdraia sotto la macchina e non si rialza finché non è aggiustata. La prima volta che lo vedi, vedi due gambe che spuntano da sotto un congegno.
