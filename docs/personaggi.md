@@ -10,6 +10,16 @@ Stato: **approvato** = Marco ha dato l'ok; **bozza** = in attesa di conferma.
 
 ---
 
+## Il Lanternaio, la guida e la voce narrante *(approvato)*
+- **Chi è.** Il Virgilio del viaggio: accompagna l'Apprendista da un mondo all'altro e racconta la storia. Ha preso a bordo l'Apprendista ("Il primo giorno. Bel tempismo.").
+- **La voce.** Ironica, un po' bulla, permalosa e un po' narcisa. Punzecchia tutti, ma solo quelli che ha guardato davvero: la presa in giro è il suo modo di voler bene. Ogni tanto si concede un complimento ("Il Lanternaio, modestamente, l'aveva detto."). Se il giocatore salta un dialogo si offende: "Va bene. Saltate pure. Non è che ci ho messo una vita."
+- **Esempi.** "Ser Grazio controllò la spaziatura della neve. Due volte." · "Hickory chiese allo spirito se fosse il caso di partire. Lo spirito disse di sì. Ci mise quaranta minuti." · "Mastro Toppa disse che ci voleva un attimo. Nessuno gli credette. Ci volle un attimo." · "Il Barone guardò nello specchietto. Nessuno chiese cosa vedesse."
+- **Aspetto.** Mai in volto: di spalle, mantello da viaggio, una lastra di vetro sottile e luminosa su cui scrive e disegna mentre cammina.
+- **Il conflitto.** Racconta tutti per non essere raccontato. L'ironia è la sua armatura.
+- **Finale.** È lui ad aver disegnato l'albo. Alla festa la Compagnia gli mette davanti una pagina che ritrae lui, di fronte, per la prima volta. Tre secondi di silenzio, poi: "Mi avete fatto il naso storto."
+
+---
+
 ## Il protagonista e gli eroi *(approvato)*
 
 **L'Apprendista.** Il protagonista è generico: uno stagista o una stagista (si sceglie all'inizio, è l'unica scelta). È la sua prima sera nella Cittadella e non conosce nessuno: quando la Stella si spegne è l'unico rimasto. Lo ha preso a bordo il Lanternaio, la voce narrante. All'inizio è debole e goffo; ogni eroe che incontra gli insegna qualcosa e lo fa crescere, in mosse e in carattere. Nel finale compare solo nell'ultima vignetta dell'albo. Lanternaio: "Primo giorno e già in copertina."
