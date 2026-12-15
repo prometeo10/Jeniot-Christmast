@@ -46,7 +46,7 @@ func _fill_slots() -> void:
 func _pick(i: int) -> void:
 	if not Run.slot_data(i).is_empty() and armed != i:
 		armed = i; _fill_slots(); return
-	Game.go("res://screens/choose.gd", {"slot": i})
+	Game.go("res://screens/caduta.gd", {"slot": i})
 
 func _resume(i: int) -> void:
 	if Run.load_slot(i): Game.go("res://screens/canto1.gd")

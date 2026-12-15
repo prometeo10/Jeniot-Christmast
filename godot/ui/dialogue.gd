@@ -2,6 +2,8 @@ class_name DialogueBox
 extends Control
 # Riquadro di dialogo. say(lines, done): ogni riga è {who, text} oppure {choices: [{text, action, reply}]}.
 # who vuoto = voce narrante, in corsivo. Tocca o premi Spazio per andare avanti.
+# Le scelte (fino a tre) compaiono sotto l'ultima battuta, sulla stessa schermata.
+# Una scelta con "silent": true è il «resta in silenzio»: l'Apprendista non dice niente.
 
 signal closed(action: String)
 
@@ -38,8 +40,8 @@ func _init() -> void:
 	body = Game.label("", 21, Game.TEXT, Game.inter, HORIZONTAL_ALIGNMENT_LEFT)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; body.add_theme_constant_override("line_spacing", 6); box.add_child(body)
 	hint = Game.label("▾", 18, Game.GOLD); box.add_child(hint)
-	for k in 2:
-		var b := Game.button("", choose.bind(k), 400, 56, 19)
+	for k in 3:
+		var b := Game.button("", choose.bind(k), 400, 48, 18)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_override("font", Game.inter)
 		b.add_theme_color_override("font_color", Game.TEXT)
@@ -48,18 +50,21 @@ func _init() -> void:
 
 func _layout() -> void:
 	var w: float = min(size.x - 40, 760)
-	box.size = Vector2(w, 230); box.position = Vector2((size.x - w) / 2, size.y - 260)
+	var n := choosing.size()
+	var h := 230.0 if n == 0 else 150.0 + n * 56.0
+	box.size = Vector2(w, h); box.position = Vector2((size.x - w) / 2, size.y - 30 - h)
 	name_lbl.position = Vector2(24, 18); name_lbl.size = Vector2(w - 48, 28)
-	body.position = Vector2(24, 54); body.size = Vector2(w - 48, 160)
-	hint.position = Vector2(w - 40, 196); hint.size = Vector2(20, 20)
-	for k in 2:
-		opts[k].position = Vector2(24, 58 + k * 66); opts[k].size = Vector2(w - 48, 56)
+	body.position = Vector2(24, 54); body.size = Vector2(w - 48, 160 if n == 0 else 80)
+	hint.position = Vector2(w - 40, h - 34); hint.size = Vector2(20, 20)
+	for k in 3:
+		opts[k].position = Vector2(24, 140 + k * 56); opts[k].size = Vector2(w - 48, 48)
 	pic.size = Vector2(192, 256)
-	pic.position = Vector2(box.position.x + 20, box.position.y - 250)
+	pic.position.y = box.position.y - 250
 
 func say(l: Array, cb := Callable()) -> void:
 	lines = l.duplicate(true); i = -1; action = ""; done = cb; is_open = true; visible = true
 	opened_at = Time.get_ticks_msec()
+	Audio.duck(true)
 	pic.modulate.a = 0
 	_layout()
 	advance(true)
@@ -97,9 +102,10 @@ func _process(dt: float) -> void:
 
 func ask(ch: Array) -> void:
 	choosing = ch
-	name_lbl.visible = true; name_lbl.text = "TU"
-	body.text = ""; hint.visible = false; pic.modulate.a = 0
-	for k in 2:
+	if i == 0: name_lbl.visible = true; name_lbl.text = "TU"; body.text = ""; pic.modulate.a = 0
+	typing = false; body.visible_characters = -1; hint.visible = false
+	_layout()
+	for k in 3:
 		opts[k].visible = k < ch.size()
 		if k < ch.size(): opts[k].text = "%d.  %s" % [k + 1, ch[k].text]
 
@@ -109,13 +115,15 @@ func choose(k: int) -> void:
 	choosing = []
 	for o in opts: o.visible = false
 	if c.has("action"): action = c.action
-	var add: Array = [{"who": "tu", "text": c.text}]
+	_layout()
+	var add: Array = [] if c.get("silent", false) else [{"who": "tu", "text": c.text}]
 	add.append_array(c.get("reply", []))
 	for j in add.size(): lines.insert(i + 1 + j, add[j])
 	advance(true)
 
 func close() -> void:
 	is_open = false; visible = false
+	Audio.duck(false)
 	var cb := done; done = Callable()
 	closed.emit(action)
 	if cb.is_valid(): cb.call(action) if cb.get_argument_count() > 0 else cb.call()
@@ -131,3 +139,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		if e.keycode in [KEY_SPACE, KEY_ENTER, KEY_E]: advance(); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_1: choose(0); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_2: choose(1); get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_3: choose(2); get_viewport().set_input_as_handled()

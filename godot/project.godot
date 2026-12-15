@@ -13,6 +13,7 @@ boot_splash/show_image=false
 
 Run="*res://core/run.gd"
 Game="*res://core/game.gd"
+Audio="*res://core/audio.gd"
 
 [display]
 

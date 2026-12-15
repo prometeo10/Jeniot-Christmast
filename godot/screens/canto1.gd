@@ -80,6 +80,7 @@ func _ready() -> void:
 	add_child(world)
 	populate(here)
 	build_hud()
+	bubbles = Bubbles.new(world); add_child(bubbles)
 	dlg = DialogueBox.new(); add_child(dlg)
 	diary = Diary.new(); add_child(diary)
 	diary.closed.connect(refresh_party)
@@ -172,11 +173,8 @@ func where(tg: Dictionary) -> Vector3:
 func intro() -> void:
 	if talked.has("intro"): return
 	var t0 := Time.get_ticks_msec()
-	say([n("18:00. La Stella cade dalla cima della torre e ti finisce fra le mani."),
-		n("Il vetro si incrina. Dentro c'è lo Scrigno, nero e tiepido."),
-		n("Lontano, oltre la pianura, si accende una sola luce. Una voce piccolissima:"),
-		n("«Riga uno.»"),
-		w("lanternaio", "Il primo giorno. Bel tempismo."),
+	# la caduta, la presa e Riga uno li racconta già l'apertura a freddo (screens/caduta.gd)
+	say([w("lanternaio", "Il primo giorno. Bel tempismo."),
 		w("lanternaio", "Quello è lo Scrigno della Vigilia: ricorda ogni viaggio. Stanotte nessuno gliene ha dato uno da ricordare, e la Stella si è spenta."),
 		w("lanternaio", "Va portato alla Forgia di Pero prima di mezzanotte. Cinque Canti, uno per ora. Io racconto, tu cammini."),
 		w("lanternaio", "I tuoi compagni li ritroverai lungo la strada. Uno per Canto, più o meno.")], func():
@@ -594,7 +592,7 @@ func update_zone() -> void:
 		area_lbl.modulate.a = 0; create_tween().tween_property(area_lbl, "modulate:a", 1.0, 0.6)
 	var light: String = z.get("light", "")
 	if z.get("id", "") == "sala" and "grazio" in Run.party: light = "silenzio"
-	if light != "": world.set_light(light)
+	if light != "": world.set_light(light); Audio.music("stato_" + light)
 	if z.get("id", "") == "piazza" and p.z > 16.5 and not flags.has("piazza") and talked.has("intro") and not busy(): enter_piazza()
 
 func update_chase(dt: float, b: bool) -> void:
@@ -732,6 +730,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------------ banco di prova (solo con ?banco)
 var _js_cb
+var bubbles: Bubbles
 var autosave_t := 0.0
 var _banner_ok: Callable
 func _test_api() -> void:
@@ -747,6 +746,12 @@ func _test_cmd(args: Array) -> void:
 		"next": dlg.advance()
 		"banner": if _banner_ok.is_valid(): _banner_ok.call()
 		"clock": clock_t = float(c[1]) * MINUTE
+		"riga": add_child(Riga.new(int(c[1])))
+		"nome": add_child(NameEntry.new("Domanda. Come ti chiami?"))
+		"fumetto":
+			var who := c[1]
+			var spr: Node3D = lanternaio if who == "lanternaio" else (banditori[0].s if who == "magenta" else hero)
+			bubbles.pop(spr, " ".join(c.slice(2)), who)
 	var ts := []
 	for tg in targets:
 		var on = tg.get("on")
