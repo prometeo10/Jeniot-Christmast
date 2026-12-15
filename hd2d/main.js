@@ -149,17 +149,20 @@ const topTex = (() => {
 const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.5, metalness: 0.2 });
 const wallGeo = new THREE.BoxGeometry(1, WALL_H, 1);
 const walls = [];
+const wallMeshes = [];
+const ray = new THREE.Raycaster();
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   const ch = tile(c, r);
   if (ch !== '#' && ch !== 'D') continue;
   const lit = rng() < 0.28;
-  const side = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, metalness: 0.2, transparent: true, emissive: lit ? 0xffffff : 0x000000, emissiveMap: lit ? winTex : null, emissiveIntensity: 1.6 });
-  const top = topMat.clone(); top.transparent = true;
+  const side = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.55, metalness: 0.2, emissive: lit ? 0xffffff : 0x000000, emissiveMap: lit ? winTex : null, emissiveIntensity: 1.6 });
+  const top = topMat;
   const m = new THREE.Mesh(wallGeo, [side, side, top, side, side, side]);
   m.position.set(c + 0.5, WALL_H / 2, r + 0.5);
   m.castShadow = true; m.receiveShadow = true;
   scene.add(m);
   walls.push({ m, c, r, mats: [side, top] });
+  wallMeshes.push(m);
 }
 
 // il portone in fondo: cornice d'oro
@@ -168,7 +171,6 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   const g = new THREE.Group();
   const gold = new THREE.MeshStandardMaterial({ color: 0xe8c872, emissive: 0xe8c872, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.3 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.9 });
-  gold.transparent = dark.transparent = true;
   const door = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 0.2), dark); door.position.y = 0.8; g.add(door);
   [[-1.3, 0.8, 0.06, 1.6], [1.3, 0.8, 0.06, 1.6], [0, 1.6, 2.66, 0.06], [0, 0.8, 0.04, 1.6]].forEach(([x, y, w, h]) => {
     const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.24), gold); b.position.set(x, y, 0); g.add(b);
@@ -208,6 +210,15 @@ const lampPool = Array.from({ length: 6 }, () => { const l = new THREE.PointLigh
 
 // ------------------------------------------------------------------ figure (sprite verticali illuminati)
 const blobTex = glowTexture('rgba(0,0,0,0.7)', 'rgba(0,0,0,0.35)');
+// sagoma piena dorata di uno sprite (per vederlo dietro i muri)
+const silCache = new Map();
+function silhouette(canvas) {
+  if (silCache.has(canvas)) return silCache.get(canvas);
+  const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const x = c.getContext('2d'); x.drawImage(canvas, 0, 0);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = '#e8c872'; x.fillRect(0, 0, c.width, c.height);
+  const t = texOf(c); silCache.set(canvas, t); return t;
+}
 function figure(canvas, h = 1.3, { lit = true } = {}) {
   const w = h * canvas.width / canvas.height;
   const mat = new THREE.MeshStandardMaterial({ map: texOf(canvas), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
@@ -217,10 +228,13 @@ function figure(canvas, h = 1.3, { lit = true } = {}) {
   const m = new THREE.Mesh(geo, mat);
   m.rotation.x = -TILT; // inclinati verso la camera, come le figure di un plastico
   m.castShadow = true;
-  const g = new THREE.Group(); g.add(m);
+  // sagoma dorata visibile solo dove un muro copre la figura: i muri restano sempre interi
+  const ghost = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: silhouette(canvas), alphaTest: 0.5, transparent: true, opacity: 0.55, depthWrite: false, depthFunc: THREE.GreaterDepth }));
+  ghost.rotation.x = -TILT; ghost.renderOrder = 10; ghost.visible = false;
+  const g = new THREE.Group(); g.add(m, ghost);
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.1, w * 0.55), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = 0.01; g.add(blob);
-  g.userData = { body: m, w };
+  g.userData = { body: m, ghost, w };
   scene.add(g);
   return g;
 }
@@ -337,7 +351,8 @@ function lead(id) {
   if (dlg.open || id === active) return;
   active = id; sfx.blip();
   const old = hero.userData.body;
-  old.material.map = texOf(makePerson(id)); old.material.needsUpdate = true;
+  old.material.map = texOf(makePerson(id)); old.material.emissiveMap = old.material.map; old.material.needsUpdate = true;
+  hero.userData.ghost.material.map = silhouette(makePerson(id));
   syncFollowers(); drawParty();
 }
 function syncFollowers() {
@@ -510,12 +525,14 @@ function frame() {
   body.rotation.z = moving ? Math.sin(t * 14) * 0.07 : 0;
   body.position.y = moving ? Math.abs(Math.sin(t * 14)) * 0.05 : 0;
   if (vx) body.scale.x = vx < 0 ? -1 : 1;
+  const gh = hero.userData.ghost; gh.rotation.z = body.rotation.z; gh.position.y = body.position.y; gh.scale.x = body.scale.x;
   const last = trail[0];
   if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 0.08) { trail.unshift({ x: p.x, z: p.z, f: body.scale.x }); if (trail.length > 120) trail.pop(); }
   followers.forEach((f, i) => {
     const q = trail[Math.min(trail.length - 1, (i + 1) * 9)]; if (!q) return;
     f.position.set(q.x, 0, q.z); f.userData.body.scale.x = q.f;
     f.userData.body.rotation.z = moving ? Math.sin(t * 14 + i) * 0.07 : 0;
+    f.userData.ghost.scale.x = q.f; f.userData.ghost.rotation.z = f.userData.body.rotation.z;
   });
   heroLight.position.set(p.x + 0.3 * body.scale.x, 1.7, p.z - 0.25);
   heroHalo.position.set(p.x, 0.02, p.z);
@@ -532,13 +549,16 @@ function frame() {
   const yaw = 0;
   [hero, ...followers, ...npcs.map(n => n.g), guardian.g].forEach(g => (g.rotation.y = yaw));
 
-  // muri davanti al protagonista: diventano trasparenti per non nasconderlo
-  for (const w of walls) {
-    const front = w.r + 0.5 > p.z && w.r + 0.5 < p.z + 3.2 && Math.abs(w.c + 0.5 - p.x) < 2.2;
-    const target = front ? 0.18 : 1;
-    const o = w.mats[0].opacity + (target - w.mats[0].opacity) * Math.min(1, dt * 8);
-    w.mats[0].opacity = w.mats[1].opacity = o;
-    w.mats[0].depthWrite = w.mats[1].depthWrite = o > 0.9;
+  // sagoma dorata solo quando un muro copre davvero qualcuno della Compagnia
+  for (const f of [hero, ...followers]) {
+    let hidden = false;
+    for (const hgt of [0.25, 0.7]) {
+      v.set(f.position.x, hgt, f.position.z);
+      ray.set(camera.position, v.clone().sub(camera.position).normalize());
+      ray.far = camera.position.distanceTo(v) - 0.3;
+      if (ray.intersectObjects(wallMeshes, false).length) { hidden = true; break; }
+    }
+    f.userData.ghost.visible = hidden;
   }
 
   // lanterne: le sei più vicine accendono una luce vera
