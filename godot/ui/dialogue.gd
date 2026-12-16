@@ -3,7 +3,8 @@ extends Control
 # Riquadro di dialogo. say(lines, done): ogni riga è {who, text} oppure {choices: [{text, action, reply}]}.
 # who vuoto = voce narrante, in corsivo e senza ritratto. Tocca ovunque o premi Spazio per andare avanti:
 # il primo tocco completa la riga, il secondo passa alla battuta dopo.
-# Le scelte (fino a tre) sono tasti d'oro dentro il riquadro, uno per riga.
+# Le scelte (fino a cinque) sono tasti d'oro dentro il riquadro, uno per riga; una scelta con "spent": true
+# (domanda già fatta) resta al suo posto, spenta e non si tocca.
 # Una scelta con "silent": true è il «resta in silenzio»: l'Apprendista non dice niente.
 #
 # Disegno (F3, Marco 16/12; La Grafica, stile.json voce dialogo_v2): riquadro grande in basso stile JRPG.
@@ -65,7 +66,7 @@ func _init() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(body)
 	cont = TextureRect.new(); cont_at = AtlasTexture.new(); cont_at.atlas = Game.tex("ui/dialogo/continua"); cont_at.region = Rect2(0, 0, 14, 12)
 	cont.texture = cont_at; cont.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; cont.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(cont)
-	for k in 3:
+	for k in 5:
 		var b := Kit.button("", choose.bind(k), 200, 52, 20)
 		b.visible = false; add_child(b); opts.append(b)
 	resized.connect(_layout)
@@ -233,14 +234,19 @@ func ask(ch: Array) -> void:
 	typing = false; body.visible_characters = -1
 	if i == 0 or full == "":
 		who = "tu"; full = ""; _show_speaker()
-	for k in 3:
+	for k in opts.size():
 		opts[k].visible = k < ch.size()
-		if k < ch.size(): Kit.set_button_text(opts[k], ch[k].text)
+		if k < ch.size():
+			Kit.set_button_text(opts[k], ch[k].text)
+			# una domanda già fatta resta al suo posto, spenta
+			var spent: bool = ch[k].get("spent", false)
+			opts[k].disabled = spent; opts[k].modulate.a = 0.4 if spent else 1.0
 	_layout()
 
 func choose(k: int) -> void:
 	if k >= choosing.size(): return
 	var c: Dictionary = choosing[k]
+	if c.get("spent", false): return
 	choosing = []
 	for o in opts: o.visible = false
 	if c.has("action"): action = c.action
@@ -271,3 +277,5 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_1: choose(0); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_2: choose(1); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_3: choose(2); get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_4: choose(3); get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_5: choose(4); get_viewport().set_input_as_handled()

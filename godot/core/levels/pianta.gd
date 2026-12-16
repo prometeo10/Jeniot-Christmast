@@ -67,6 +67,8 @@ static func data() -> Dictionary:
 			{"sprite": "gonfalone_curvo", "at": [23, 13], "scale": 1.0, "low": 0.35},
 			{"sprite": "gonfalone_dritto", "at": [8, 13], "scale": 1.0, "low": 0.35},
 			{"sprite": "gonfalone_dritto", "at": [16, 13], "scale": 1.0, "low": 0.35},
+			# lo stendardo intero (F5/F8): non in piazza, nel deposito, sul muro nord (riga 25, colonne 20-23)
+			{"sprite": "stendardo_intero_solo_per_stanotte", "at": [21.5, 25], "scale": 1.0, "low": 0.05},
 			{"sprite": "stendardo_edizione_buio", "at": C.edizione_buio, "scale": 2.0},
 		],
 		"chase": {"gates": [], "down": 2.5, "cycle": 4.0, "warn": 0.5, "penalty": 5.0,

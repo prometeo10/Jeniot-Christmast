@@ -197,6 +197,9 @@ func populate(here: Dictionary) -> void:
 		var mk := world.glow(at(gt) + Vector3(0, 0.05, 0.3), Color("ff5ab4"), 0.9, 0.0); gate_marks.append(mk)
 	# l'Edizione Buio sul blocco in mezzo al Dritto, gli stendardi della Terrazza
 	edb = world.figure("stendardo_edizione_buio", Vector3(12.5, 0.35, 10.04), 2.0)
+	# i cartelli (F8, Grafica 16/12): il cartellone dell'Edizione Buio sulle scale, il cartello accanto a Sibilla
+	world.figure("cartellone_edizione_buio", Vector3(11.0, 0, 7.95))
+	world.figure("cartello_sibilla", at([14, 21]) + Vector3(0, 0, 0.1))
 	if not "grazio" in Run.party: grazio = world.person("ser_grazio", at(C.grazio))
 	banditrice = world.person("banditrice_del_curvo", at(C.banditrice))
 	world.figure("stendardo_vigilia", at(C.stendardo_vigilia) + Vector3(0, 0.2, -0.3))
@@ -226,7 +229,7 @@ func populate(here: Dictionary) -> void:
 	# il cestino: se la partita è stata salvata a metà, ricomincia da capo o resta in mano
 	if not flags.has("cestino_preso") and not flags.has("cestino_dato"): flags.erase("cestino_cala"); flags.erase("cestino_giu")
 	if flags.has("cestino_preso"): cestino_mano = world.figure("cestino_in_mano", hero.position if hero else Vector3.ZERO)
-	if int(Run.s.get("minimo_at", 0)) == 1 and not flags.has("minimo"): minimo = world.person("minimo", at(C.minimo))
+	# Minimo non è nel Canto I (Marco 16/12, 8:25): torna più avanti, prima del Doge
 	if not flags.has("timido_fatto"):
 		timido = world.figure("puzzle/folla_2", at(C.timido), 1.0, Vector2i(4, 9))
 	miccia = world.figure("miccia", at(C.miccia))
@@ -256,6 +259,9 @@ func make_targets() -> void:
 	add.call({"id": "banditrice", "fig": banditrice, "label": "Parla", "act": talk_banditrice})
 	add.call({"id": "stella", "pos": at(C.stella) + Vector3(0, 0, 0.6), "label": "Guarda", "act": look_at.bind("stella")})
 	add.call({"id": "targa", "pos": at([12, 17]), "label": "Leggi", "act": look_at.bind("targa")})
+	add.call({"id": "cartellone", "pos": Vector3(11.0, 0, 8.0), "label": "Leggi", "act": look_at.bind("cartellone")})
+	add.call({"id": "cartello_sibilla", "pos": at([14, 21]) + Vector3(0, 0, 0.4), "label": "Leggi", "act": look_at.bind("cartello_sibilla")})
+	add.call({"id": "stendardo_intero", "pos": Vector3(22.0, 0, 26.5), "label": "Leggi", "act": look_at.bind("stendardo_intero")})
 	add.call({"id": "centrale", "pos": at(C.centrale), "label": "Guarda", "act": look_at.bind("centrale")})
 	add.call({"id": "quasi", "pos": at(C.quasi), "label": "Guarda", "act": look_at.bind("quasi")})
 	add.call({"id": "archivio", "pos": at(C.archivio), "label": "Guarda", "act": look_at.bind("archivio")})
@@ -330,9 +336,13 @@ func enter_piazza() -> void:
 						set_objective(objective_text()); save())))))
 
 func objective_text() -> String:
-	if not flags.has("piazza"): return "Scendi in piazza"
-	if not talked.has("congegno"): return "Il portone è chiuso: da chi?"
-	if not "grazio" in Run.party: return "Qualcuno non è sceso dal Curvo"
+	# Marco 16/12, 8:24: dopo l'intro due obiettivi in parallelo, in qualsiasi ordine (pianta.json, «obiettivi»)
+	if flags.has("cestino_preso"): return "Porta il cestino a Mastro Toppa"
+	var toppa_ok := flags.has("cestino_dato") and talked.has("congegno")
+	var aiuto_ok := "grazio" in Run.party
+	if not toppa_ok and not aiuto_ok: return "Trova Mastro Toppa · Trova aiuto"
+	if not toppa_ok: return "Trova Mastro Toppa"
+	if not aiuto_ok: return "Trova aiuto: Ser Grazio, in cima al Curvo"
 	if not flags.has("cuore"): return "Cosa fa Toppa di notte?"
 	if not flags.has("dono"): return "Un dono per chi lavora da sotto · %d/3" % gift_parts()
 	return "Aiuta la folla: torna da Mastro Toppa"
@@ -448,7 +458,8 @@ func talk_banditrice() -> void:
 	if "grazio" in Run.party and not talked.has("banditrice_grazio"):
 		talked["banditrice_grazio"] = true
 		say([w("grazio", "Qui ci arrivano."), w("banditrice", "Lo so.")]); return
-	say([w("banditrice", "Hai letto e hai capito. È tutto quello che chiedo.")])
+	say([w("banditrice", bubbles.next_line("banditrice", ["Hai letto e hai capito. È tutto quello che chiedo.",
+		"Senza di lui gli stendardi non si srotolano. Ma non dirglielo."]))])
 
 # ------------------------------------------------------------------ 10. Sibilla
 func talk_sibilla() -> void:
@@ -465,7 +476,8 @@ func talk_sibilla() -> void:
 	else:
 		lines = [w("sibilla", bubbles.next_line("sibilla", [g("Benvenuto! Il consiglio di Sibilla: non fermatevi davanti a Sibilla.", "Benvenuta! Il consiglio di Sibilla: non fermatevi davanti a Sibilla."),
 			g("Ogni strada ha due direzioni. Quasi nessuno guarda la seconda.", "Chi corre vede le insegne. Chi cammina vede le persone."),
-			"Chiedimi qualsiasi cosa. Risponderò con entusiasmo a una domanda simile."]))]
+			"Chiedimi qualsiasi cosa. Risponderò con entusiasmo a una domanda simile.",
+			"Il proclama delle sei l'ha scritto il Congegno. Io ci ho messo la faccia."]))]
 	say(lines, func():
 		if first:
 			gain_xp(5, "ascolto")
@@ -616,6 +628,9 @@ func take_tavola() -> void:
 
 const LOOKS := {
 	"stella": ["Il guscio di vetro si è incrinato. Dentro non c'è più niente: lo Scrigno ce l'hai tu.", ""],
+	"cartellone": ["Sul cartellone: «EDIZIONE BUIO. La Vigilia come non l'avete mai vista.» La lampadina in cima è spenta.", ""],
+	"cartello_sibilla": ["Un cartello: «Si prega di non sostare davanti a Sibilla.»", ""],
+	"stendardo_intero": ["Uno stendardo avanzato, in magazzino: «SOLO PER STANOTTE». Sotto, in piccolo: «e per le prossime tre settimane».", ""],
 	"targa": ["Sulla targa: «Inaugurata con grande successo.»", "Le virgolette sono dritte. Qualcuno aveva fretta di festeggiare."],
 	"centrale": ["Il progetto di una centrale. A matita: «per la candela del corridoio».", "Mi gira la testa."],
 	"quasi": ["Una dozzina di congegni a metà. Ognuno ha un cartellino: «quasi».", "La calligrafia migliora di cartellino in cartellino. I congegni no."],
@@ -765,7 +780,7 @@ func start_puzzle() -> void:
 	save()
 	set_objective("Aiuta la folla")
 	Audio.sfx("motivo_toppa")
-	var fz := Folla.new({"grazio": "grazio" in Run.party, "cuore": flags.has("cuore"), "aiuto_banditore": flags.has("aiuto_banditore"),
+	var fz := Folla.new({"grazio": "grazio" in Run.party, "cuore": flags.has("cuore"), "aiuto_banditore": true,
 		"aiuto_signora": flags.has("aiuto_signora"), "minimo": int(Run.s.get("minimo_light", 0)) > 0, "look": Run.s.get("look", "m")})
 	overlay(fz)
 	fz.done.connect(func(res):
@@ -1316,7 +1331,7 @@ func update_events(dt: float, b: bool) -> void:
 	# la traccia dell'Edizione Buio: passandoci sotto
 	if not talked.has("edizione_buio") and talked.has("intro") and absf(p.x - 12.5) < 2.6 and p.z > 7.5 and p.z < 11.0: edizione_buio()
 	# il momento di cuore: passando sotto il balcone, la Signora cala il cestino
-	if flags.has("leggenda") and talked.has("congegno") and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
+	if flags.has("marsupio") and not scripted and not dlg.is_open and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
 		cestino_cala()
 	if cestino and flags.has("cestino_giu") and p.distance_to(cestino.position * Vector3(1, 0, 1)) < 0.8: take_cestino()
 	if flags.has("cestino_preso") and p.distance_to(at(L.cestino.porta_a)) < 1.7: give_cestino()
@@ -1390,6 +1405,11 @@ func update_zone() -> void:
 		Audio.music("momento_processione_finestra2s" if flags.has("ruolino") else "momento_processione", false, fmod(t, L.procession.lap))
 	elif mus != "" and not (mus == "stato_piazza" and flags.has("finale")): Audio.music(mus)
 	if z.id == "piazza" and p.z > 14.2 and not flags.has("piazza") and talked.has("intro") and not busy(): enter_piazza()
+	# il primo segnale verso Grazio (copione v14): un portatore, passando, guarda il Curvo
+	if z.id == "piazza" and flags.has("marsupio") and not flags.has("portatore_curvo") and not "grazio" in Run.party and not busy() \
+			and procession.size() > 2 and p.distance_to(procession[2].position) < 2.5:
+		flags["portatore_curvo"] = true
+		bubbles.pop(procession[2], "Lassù c'è uno che non scende mai.", "portatore")
 
 func update_chase(dt: float, b: bool) -> void:
 	var down := gate_down()
@@ -1663,7 +1683,7 @@ func nearest() -> Dictionary:
 
 # un solo invito all'azione: il segno sopra chi ti parla, il tasto con verbo e cosa («Parla con Toppa»)
 const OBJ := {"lanternaio": "con il Lanternaio", "banditore": "con il Banditore", "banditrice": "con la Banditrice", "stella": "la Stella",
-	"targa": "la targa", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
+	"targa": "la targa", "cartellone": "il cartellone", "cartello_sibilla": "il cartello", "stendardo_intero": "lo stendardo", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
 	"toppa": "con Toppa", "grazio": "con Ser Grazio", "finestra": "gli stendardi", "scivolo": "sullo stendardo", "registro": "il registro",
 	"tavola": "la tavola", "carillon": "sotto il telo", "signora": "con la Signora", "carro": "le rotelle", "minimo": "con Minimo",
 	"timido": "con il passante", "miccia": "la miccia", "cestino": "il cestino"}

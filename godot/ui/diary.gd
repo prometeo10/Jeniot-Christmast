@@ -8,7 +8,7 @@ signal closed
 signal quit
 
 const TABS := [["mappa", "Mappa"], ["compagnia", "Compagnia"], ["ritratti", "Ritratti"], ["pagine", "Pagine"]]
-const GRID := ["apprendista", "lanternaio", "mastro_toppa", "signora_dei_prodigi", "ser_grazio", "sibilla", "banditrice_del_curvo", "portatori", "minimo"]
+const GRID := ["apprendista", "lanternaio", "mastro_toppa", "signora_dei_prodigi", "ser_grazio", "sibilla", "banditrice_del_curvo", "portatori"]
 
 var is_open := false
 var tab := "mappa"

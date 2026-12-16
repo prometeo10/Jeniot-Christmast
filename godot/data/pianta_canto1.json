@@ -412,10 +412,6 @@
    22,
    14
   ],
-  "minimo": [
-   2,
-   27
-  ],
   "archivio": [
    4,
    26
@@ -490,7 +486,7 @@
  },
  "note": [
   "Sibilla si parla dalle caselle accanto, dentro l'anello",
-  "Minimo compare solo se estratto per il Canto I; l'archivio ha sempre il ruolino delle Processioni (3,26), che allunga la finestra delle rotelle da 1,5 a 2 s",
+  "l'archivio ha il ruolino delle Processioni (3,26), che allunga la finestra delle rotelle da 1,5 a 2 s. Minimo non e nel Canto I (decisione di Marco del 16/12): si incontra piu avanti, prima del Doge",
   "una sola salita obbligatoria: la scala del Curvo fino alla Sala; la scala dello Storto porta alla Vedetta ed e facoltativa",
   "il deposito del carillon e solo qui, nell'angolo sud-est",
   "dietro il Congegno, riga 28, un passaggio porta al portone dai due corridoi di servizio",
@@ -525,5 +521,43 @@
    "il Dritto": "centro, le scale dalla Terrazza alla piazza",
    "il Curvo": "est, fredda, insegna A incisa (base, scala, Sala della Lanterna)"
   }
- }
+ },
+ "obiettivi": [
+  {
+   "testo": "Trova Mastro Toppa",
+   "tipo": "principale",
+   "da": "fine della scena del Lanternaio, Terrazza [12,4]",
+   "si_completa": "consegnando il cestino della Signora a Toppa, sotto il Congegno [12,23]; Toppa risponde 'Un attimo. Ci sono.' e non apre: senza aiuto non si va avanti"
+  },
+  {
+   "testo": "Trova aiuto",
+   "tipo": "secondario, in parallelo",
+   "da": "fine della scena del Lanternaio",
+   "si_completa": "Ser Grazio si unisce nella Sala della Lanterna [22,2]",
+   "segnali": [
+    "la luce che tremola alla finestra della Sala, visibile dalla piazza",
+    "l'insegna della A sul Curvo",
+    "un portatore: 'Lassu c'e uno che non scende mai.'"
+   ]
+  },
+  {
+   "testo": "Cosa fa Toppa di notte?",
+   "tipo": "principale",
+   "da": "quando i primi due sono completi, in qualsiasi ordine",
+   "si_completa": "registro delle notti letto con Guarda meglio, laboratorio [2,16]"
+  },
+  {
+   "testo": "Un dono per chi lavora da sotto",
+   "tipo": "principale",
+   "da": "laboratorio",
+   "si_completa": "rotelle prese dal carro e nome inciso, anello della Processione"
+  },
+  {
+   "testo": "Aiuta la folla",
+   "tipo": "principale",
+   "da": "il dono pronto, portato a Toppa",
+   "si_completa": "puzzle risolto, Congegno [12,24]"
+  }
+ ],
+ "nota_obiettivi": "decisione di Marco del 16/12 alle 8:24: dopo l'intro ci sono due obiettivi in parallelo, Trova Mastro Toppa (principale) e Trova aiuto (secondario). Toppa si incontra quando si vuole, ma senza aiuto non apre. Vedetta, archivio, deposito e carillon restano facoltativi"
 }

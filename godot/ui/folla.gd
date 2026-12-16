@@ -133,7 +133,7 @@ func _start_level(i: int) -> void:
 	match lid(lv):
 		"1":
 			say("lanternaio", "Prima scegli il compito, poi tocca l'omino. Un compito per ostacolo.")
-			if opts.get("aiuto_banditore", false): later(4.0, func(): say("banditore", "Non passate vicino a Sibilla. Chi la guarda non riparte più."))
+			if opts.get("aiuto_banditore", false): later(4.0, func(): say("portatore", "Non passate vicino a Sibilla. Chi la guarda non riparte più."))
 		"1b": say("grazio", "Questa scala la fai tu. Io guardo la spaziatura.")
 		"2": say("lanternaio", "Due strade. Una la vedono tutti. L'altra, solo chi guarda in alto." if opts.get("grazio", false) else "Il balcone, il piano di mezzo, la piazza. Prima che la Processione li porti da Sibilla.")
 		"3":

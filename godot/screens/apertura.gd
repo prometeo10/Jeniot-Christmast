@@ -2,8 +2,8 @@ extends Control
 # L'apertura del gioco (F1 + F7, Marco 16/12): una scena non giocabile, tutta in primi piani.
 # (a) cartiglio «Vigilia, 17:59»; (b) la Stella brilla, sfarfalla, si spegne e cade, mentre la folla non alza
 # gli occhi; cartiglio «Una sola persona guardava in alto»; (c) «Chi sei, stasera?», lui o lei;
-# (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v3, 9 battute; Marco 8:11: niente
-# lanterna consegnata, lo Scrigno si illumina da dentro con la luce della Stella) in campo e controcampo,
+# (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v15, dialoghi/intro-canto-1-motore.md): lo affida all'Apprendista, poi un menu
+# di domande; la lanterna resta sua, lo Scrigno si illumina da dentro con la luce della Stella in campo e controcampo,
 # con le inquadrature sulle Tre Torri e il loro nome nel cartiglio; Riga uno; (e) il Canto I, sulla Terrazza.
 # Si va avanti con un tocco (o Spazio); «Salta» porta alla scelta e, dopo la scelta, dritto al gioco.
 # I primi piani sono della Grafica (assets/intro/): ogni inquadratura in tre formati, 16:9, telefono in verticale
@@ -222,6 +222,48 @@ func g(m: String, f: String) -> String: return f if look == "f" else m
 func L(text: String, s := "06_lanternaio", extra := {}) -> Dictionary:
 	var d := {"who": "lanternaio", "text": text, "shot": s}; d.merge(extra); return d
 
+# La scena del Lanternaio (copione v14, approvato da Marco alle 8:31): un'apertura fissa in cui il Lanternaio
+# affida lo Scrigno, poi un menu di domande. Quelle già fatte si spengono; quando le tre necessarie sono fatte
+# compare «Vado.» che porta alla chiusa (Riga uno in mezzo). Ogni risposta ha la sua inquadratura.
+const NEEDED := ["guadagno", "dove", "portone"]
+var asked: Array = []
+
+func me() -> String: return "05_apprendista_" + ("lei" if look == "f" else "lui")
+
+func opening() -> Array:
+	return [
+		L("Si è spenta di nuovo la Stella. Ogni Vigilia la stessa storia."),
+		L("Io ho troppo da fare. Ci pensi tu? Grazie, sapevo di poter contare su di te."),
+		# il gesto: lui ti chiude le mani sullo Scrigno, che si illumina da dentro
+		L("Questo è lo Scrigno della Vigilia. La cosa più preziosa che abbiamo.", me(), {"sfx": "sfx_fuoco_oro"}),
+		L("Ricorda ogni viaggio: dove vai, quanto corri, come freni. Ha dentro la luce della Stella.", me()),
+		# la spia pulsa una volta
+		L("Non lo affidiamo a nessuno. Nemmeno ai regnanti. Anzi, a loro soprattutto no.", "04_scrigno_rotola"),
+		L("Stanotte lo affido a te."),
+	]
+
+func questions() -> Array:
+	return [
+		{"id": "guadagno", "text": "E io cosa ci guadagno?", "reply": [
+			L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", "04_scrigno_rotola"),
+			L("I regnanti il premio lo prendono a ogni viaggio. Anche da fermi.")]},
+		{"id": "dove", "text": "Dove devo portarlo?", "reply": [
+			L("Alla Forgia di Pero, entro mezzanotte. Cinque terre. Facile. Io ne avrei messe sei.", "07_torre_dritto", {"tower": ["Il Dritto", "la torre di chi decide"]}),
+			L("La prima è questa, la terra dei Banditori. Vince chi grida più forte: i capi, di solito.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]})]},
+		{"id": "portone", "text": "Chi apre il portone?", "reply": [
+			L("Mastro Toppa, là sotto. Fa prodigi su ordinazione. L'ordine arriva sempre per ieri.", "08_toppa_portone"),
+			L(g("Da solo non lo smuovi. Ci vuole qualcuno che lui stia a sentire.", "Da sola non lo smuovi. Ci vuole qualcuno che lui stia a sentire."), "08_toppa_portone")]},
+		{"id": "perche", "text": "Perché proprio io?", "reply": [
+			L(g("Eri l'unico che guardava in alto. Gli altri guardavano chi gridava.", "Eri l'unica che guardava in alto. Gli altri guardavano chi gridava.")),
+			L("E il primo giorno nessuno ti ha ancora spiegato che è impossibile. Approfittane.")]},
+	]
+
+func closing() -> Array:
+	return [L("In cima al Curvo c'è Ser Grazio. Dice cose interessanti, spesso inutili. Ascoltalo.", "07_torre_curvo", {"tower": ["Il Curvo", "Ser Grazio, in cima"]}),
+		L("Gira, guarda, chiedi. Qui nessuno ascolta: se lo fai tu, sembrerai un genio.", "09_piazza_alto")]
+func closing_2() -> Array:
+	return [L("Io salgo a guardare quella luce. Tu, già che ci sei, prenota la cena.")]
+
 func start_lanternaio() -> void:
 	if phase != "scrigno": return
 	phase = "lanternaio"
@@ -230,28 +272,30 @@ func start_lanternaio() -> void:
 	Audio.music_once("momento_lanternaio")
 	Audio.sfx("motivo_lanternaio")
 	set_shot("06_lanternaio")
-	var me := "05_apprendista_" + ("lei" if look == "f" else "lui")
-	dlg.say([
-		{"who": "", "text": "Arriva di corsa, il mantello storto.", "shot": "06_lanternaio"},
-		L("Cos'ho perso? Ah. Il primo giorno. Bel tempismo."),
-		{"choices": [
-			{"text": "Chi sei, tu?", "reply": [L("Quello che racconta. Di solito dopo. Adesso guarda giù.")]},
-			{"text": "Hai perso la Stella.", "reply": [L("L'ho vista cadere. Da lontano. Ottima visuale. Guarda giù.")]},
-			{"text": "(Stringi lo Scrigno)", "silent": true, "reply": [L(g("Bravo. Tienilo stretto. E guarda giù.", "Brava. Tienilo stretto. E guarda giù."))]}]},
-		L("Il Dritto. Qui si decide. Ogni sera un prodigio più grande, chiesto per ieri.", "07_torre_dritto", {"tower": ["Il Dritto", "la torre di chi decide"]}),
-		L("Lo Storto. Qui si fa. Di notte, da soli. Il giorno dopo era tutto previsto.", "07_torre_storto", {"tower": ["Lo Storto", "la torre di chi fa"]}),
-		L("Il Curvo. Qui si dice. Vince chi grida più forte. In grassetto.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]}),
-		L("Qui parlano tutti e non ascolta nessuno. Tu fai il contrario. Poi taglia corto.", "03_folla"),
-		{"who": "", "text": "Giri lo Scrigno fra le mani. Dalla fessura, la luce pulsa una volta.", "shot": "04_scrigno_rotola"},
-		L("Lo Scrigno annota ogni tuo passo. Dove vai, quanto corri, come freni. Tutto.", "04_scrigno_rotola"),
-		L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", me),
-		L("Si è spento: niente da annotare. Riportalo a Pero entro mezzanotte. Cinque Canti. Facile."),
-	], func():
-		var r := Riga.new(1); add_child(r)
-		move_child(skip_btn, -1)
+	dlg.say(opening(), menu)
+
+func menu() -> void:
+	if phase != "lanternaio": return
+	set_shot("06_lanternaio"); tower.hide_name()
+	var ch := []
+	for q in questions():
+		ch.append({"text": q.text, "action": q.id, "reply": q.reply, "spent": q.id in asked})
+	var ready := true
+	for id in NEEDED: if not id in asked: ready = false
+	if ready: ch.append({"text": "Vado.", "action": "vado", "reply": closing()})
+	dlg.say([{"choices": ch}], answered)
+
+func answered(action: String) -> void:
+	if phase != "lanternaio": return
+	if action == "vado":
+		# Riga uno: lui guarda l'orizzonte, poi l'ultima battuta e si parte
+		var r := Riga.new(1); add_child(r); move_child(skip_btn, -1)
 		r.finished.connect(func():
-			r.queue_free()
-			dlg.say([L("Io salgo a guardare quella. Già che ci sei, ritrova la Compagnia.")], go)))
+			r.queue_free(); set_shot("06_lanternaio"); tower.hide_name()
+			dlg.say(closing_2(), go))
+		return
+	if not action in asked: asked.append(action)
+	menu()
 
 func _on_line(_who: String, _text: String) -> void:
 	if dlg.i < 0 or dlg.i >= dlg.lines.size(): return
