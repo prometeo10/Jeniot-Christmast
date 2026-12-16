@@ -216,7 +216,7 @@ func populate(here: Dictionary) -> void:
 	world.glow(bp + Vector3(0, L.signora.elevation + 0.8, 0), Color("ffd9a0"), 2.0, 0.35)
 	# Mastro Toppa: le gambe spuntano dal varco del Congegno, verso la camera
 	var gap := Vector3(12.5, 0, float(world.congegno_box.end.y) + 0.06)
-	toppa = world.person("mastro_toppa_sotto", gap, false)
+	toppa = world.person("mastro_toppa_sotto", gap, true)   # con la sagoma: dietro il muro del portone si vede lo stesso
 	lenti = world.figure("lenti_sotto_congegno", gap + Vector3(0, 0.2, 0.01), 1.0, Vector2i(2, 1))
 	# Sibilla, il suo sigillo a terra, la targa
 	# a 1x, piedi al centro del disco rosso del piedistallo (le impronte "fermati qui" sono già sul piano)
@@ -718,7 +718,14 @@ func end_photo(caught: bool) -> void:
 	save()
 
 # ------------------------------------------------------------------ 12. il laboratorio
+# con Grazio in squadra, le cose da leggere gli passano la guida da sole (collaudo Level Design, 16/12)
+func lens_auto() -> void:
+	if not lens() and "grazio" in Run.party:
+		Run.set_active("grazio"); refresh_party(); apply_leader()
+		toast("Guida Ser Grazio", "Le scritte minuscole le legge lui.")
+
 func registro() -> void:
+	lens_auto()
 	if not lens():
 		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida: tocca il suo ritratto, o premi Q." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
 	if flags.has("cuore"):
@@ -738,6 +745,7 @@ func registro() -> void:
 			set_objective(objective_text()); save()))
 
 func take_tavola() -> void:
+	lens_auto()
 	if not lens(): say([n("Una pila di progetti. Centrali, congegni, una candela con tre motori.")]); return
 	say([n("Sotto la pila, una tavola dritta e liscia, con le quote a margine."), n("Ser Grazio la gira due volte."), w("grazio", "Questa è progettata.")], func():
 		world.remove(tavola); tavola = null; take("tavola_di_legno", "La tavola di legno")
