@@ -53,8 +53,8 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Aspetto.** Capelli bianchi, lunghi e ordinatissimi. Tunica nero inchiostro con un solo dettaglio rosso perfettamente centrato. Lente da incisore sull'occhio, bulino in mano, inchiostro sulle dita: l'unica imperfezione che si concede.
 - **Il segreto.** Le ink trap: tacche scavate apposta nelle lettere per raccogliere l'inchiostro che cola. La perfezione vera è fatta di imperfezioni messe nel punto giusto.
 - **Cosa vuole davvero.** Che qualcuno guardi.
-- **Voce.** Il minimo di parole. Non firma niente: rifà i conti col suo **regolo d'ottone**. Il raffazzonato gli fa girare la testa. Tic: "Io non firmo." · "Nessuno ci arriva."
-- **Nel Canto I.** Resta nella Sala della Lanterna, in cima al Curvo: "Non scendo per quelle scale. Non con quegli stendardi." Si unisce quando l'Apprendista trova da solo lo stendardo con gli spazi sbagliati ("Guarda meglio." · "Hai guardato."). Riconosce il sigillo dello Scrigno: "Quelle le ho incise io." Al foglio della Compagnia: "Io non firmo. Ma vengo. I conti li ho fatti io." Sugli stendardi: "Nessuno ci arriva." Alla Banditrice del Curvo: "Qui ci arrivano." Sul carrello di Toppa, col nome inciso da lui: "Questo lo firmo."
+- **Voce.** Il minimo di parole. Non firma niente: rimisura tutto col suo **tipometro d'ottone**, il righello dei tipografi (misura righe, non conti). Il raffazzonato gli fa girare la testa. Tic: "Io non firmo." · "Nessuno ci arriva."
+- **Nel Canto I.** Resta nella Sala della Lanterna, in cima al Curvo: "Non scendo per quelle scale. Non con quegli stendardi." Si unisce quando l'Apprendista trova da solo lo stendardo con gli spazi sbagliati ("Guarda meglio." · "Hai guardato."). Riconosce il sigillo dello Scrigno: "Quelle le ho incise io." Al foglio della Compagnia: "Io non firmo." Misura il foglio col tipometro. "Ma vengo." Sugli stendardi: "Nessuno ci arriva." Alla Banditrice del Curvo: "Qui ci arrivano." Sul carrello di Toppa, col nome inciso da lui: "Questo lo firmo."
 - **Duello (versione arcade).** Fase 1, il Rigore: glifi rotanti (g a due occhielli, &, Q), arena a griglia, trappole d'inchiostro. Battute: "Un pixel." · "Allinea." · "Guarda meglio." · "Di nuovo." Fase 2, l'Inchiostro: l'inchiostro cola, le trappole lo raccolgono. Battute: "L'inchiostro cola sempre." · "Per questo esistono le tacche."
 - **Dono.** Una lettera disegnata a mano, imperfetta, con un'ink trap esattamente dove serve. "Hai guardato."
 - **Talento nella Compagnia.** Guarda meglio e Una riga alla volta (vedi la tabella dei maestri).
@@ -71,8 +71,9 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 ### Felis, la Cacciatrice *(approvata, maestra del Canto II)*
 - **Chi è.** Della Compagnia. Ha gli occhi di chi guarda le cose che si muovono mentre gli altri guardano quelle ferme. È al Vallo da una settimana per un topo di ferro grande come un pollice che vive dentro le mura e nessuno riesce a prendere.
 - **Aspetto.** Capelli scuri raccolti di fretta, mantello verde bosco, un arco in spalla. Al collo un ciondolo con un disegno fatto da mani di bambino.
-- **Il piano in diciassette mosse.** Sul torrione ha una mappa coperta di spilli e fili rossi: non serve a prendere il topo, ma a dimostrare a Martel che la falla è nella sua macchina. "Mossa quattro."
-- **Nel Canto II.** È lei a sbloccare la storia: al consiglio di guerra di Giano dice "Lo cancelliamo? Davvero serve?" e va a caccia. Segue le tessere scartate fino alla cantina, trova il nido del topo e ride forte, felice come una bambina: "Ho trovato il topo. E pure qualcos'altro." Il topo alla fine lo prende con una mossa sola, sotto il tavolo, dove nessuno guarda. A Martel: "Diciassette mosse?" "Erano per te." Poi parlano dei figli, e ridono insieme.
+- **Il piano in dodici mosse.** Sul torrione ha una mappa coperta di spilli e fili rossi: non serve a prendere il topo, ma a dimostrare a Martel che la falla è nella sua macchina. "Mossa quattro."
+- **Nel Canto II.** È lei a sbloccare la storia: al consiglio di guerra di Giano dice "Lo cancelliamo? Davvero serve?" e va a caccia. Segue le tessere scartate fino alla cantina, trova il nido del topo e ride forte, felice come una bambina: "Ho trovato il topo. E pure qualcos'altro." Il topo alla fine lo prende con una mossa sola, sotto il tavolo, dove nessuno guarda. A Martel: "Dodici mosse?" "Erano per te." Poi parlano dei figli, e ridono insieme.
+- **La sua scelta.** Nel Canto II non fa solo la scoperta: ha anche una scelta finale in cantina (da scrivere nel racconto), così il Canto non è solo di Giano.
 - **Entra nella Compagnia.** "Il topo l'ho preso. Adesso cosa caccio?" "Pero." "Si muove?" "Entro mezzanotte, sì." "Allora lo caccio."
 - **Battute.** "Ho trovato il topo." · "È ancora lì." · "Guarda qui." · "Lo cancelliamo? Davvero serve?"
 - **Talento.** Caccia (vedi la tabella dei maestri).
@@ -109,7 +110,7 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Il segreto.** Le sue richieste non sono capricci: chiede l'impossibile a Toppa perché è l'unica a sapere che lui può farlo. È lei che dice "facciamolo" prima ancora che lui lo chieda.
 - **Cosa vuole davvero.** Immagina tutto in anticipo, quindi niente la sorprende più. Le manca la meraviglia.
 - **Nella storia.** Quando la Stella cade è lei a chiedere: "Riaccendiamola qui, stasera, e più grande di prima." Toppa, per lei, costruisce il Congegno che sigilla la Cittadella. Il duello resta di Toppa.
-- **Voce.** Al futuro e al superlativo. Davanti a ogni disastro lo gestisce, cioè lo fa gestire a Toppa: "La gestiamo." E da sotto il Congegno, subito, un martelletto. Davanti a ogni sorpresa: "Previsto." Di Toppa: "Lui dice sempre «un attimo». Poi ci riesce. Ogni volta. Non diteglielo."
+- **Voce.** Al futuro e al superlativo. Davanti a ogni disastro lo gestisce, cioè lo fa gestire a Toppa: "La gestiamo." E da sotto il Congegno, subito, un martelletto. Davanti a ogni sorpresa: "Previsto." Di Toppa, sul percorso principale (il suo momento di cuore, non facoltativo): "Lui dice sempre «un attimo». Poi ci riesce. Ogni volta. Non diteglielo."
 - **Battute.** "La gestiamo." · "Previsto." · "Più grande di prima. Si può sempre." · "Per domani, si può?" · "Immagina se..." · "E se brillasse?" · "Più grande." · "Ancora più grande." · "Perfetto. Ora cambiamolo."
 - **Dono.** Un piccolo carillon costruito da Toppa in segreto per lei, senza che lo chiedesse: il primo prodigio che non ha immaginato lei. "Questo non l'ho chiesto." Toppa, da sotto la macchina: "Appunto." Lei, piano: "Questa non la gestisco." Poi: "Lo tengo io. Non ditelo a nessuno." (Il carillon è facoltativo: sta nel deposito del laboratorio, sotto un telo.)
 - **Lezione (proposta).** Il biglietto "Per domani, si può?": chiedi l'impossibile a chi sa farlo.
@@ -128,8 +129,7 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Cameo.** A Pero, quando la Forgia sta per cedere, spunta da sotto l'incudine.
 
 ### I Banditori *(Regno dei Banditori)*
-- **Magenta, l'entusiasta.** Crede a tutto. "Senza di lui gli stendardi non si srotolano. Ma non dirglielo." · "Lo slogan di stanotte è «La Vigilia, ma di più». Di più cosa, lo decidiamo dopo." Alla fine: "Viaggio a Pero. Edizione limitata."
-- **Rosso, stanco ma fiero.** "(sussurra) Ho finito la voce alle cinque. Il proclama delle sei l'ha fatto il congegno." · "Ma quello delle sette lo faccio io. Il congegno sbaglia gli accenti."
+- **Il Banditore Magenta.** Entusiasta e stanco insieme: crede a tutto e ha finito la voce alle cinque. "Senza di lui gli stendardi non si srotolano. Ma non dirglielo." · "(sussurra) Il proclama delle sei l'ha fatto il congegno. Quello delle sette lo faccio io: il congegno sbaglia gli accenti." Alla fine: "Viaggio a Pero. Edizione limitata."
 - **La Banditrice del Curvo, l'orgogliosa.** Crede nel mestiere. Sta sotto l'unico stendardo con una parola sola: *Vigilia*. "Ti piace il mio stendardo?" Se le dici che è bellissimo: "Lo so. Ma sentirlo da qualcuno che non è pagato fa piacere." Con Ser Grazio: "Qui ci arrivano." "Lo so."
 - **I portatori della Processione.** Girano in tondo da sempre: "Abbiamo sempre fatto così." · "Non guardare l'obiettivo. Noi non lo guardiamo da anni." Vogliono la foto ufficiale dell'Edizione Buio.
 
@@ -151,7 +151,7 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 ### La Legione dell'Eco *(proposta: i nomi sono da confermare)*
 - **La Legione.** Pochi, sommersi dalle tessere, sempre col sorriso. Mangiano in piedi, si chiamano per soprannome, se ne cade uno due lo tirano su.
 - **Lucilla.** Legionaria con l'elmo di traverso, romana di cuore ("anche se a Roma ci è stata due volte"). Ama i grazie: è lei che legge le tessere della cantina ad alta voce, come lettere di famiglia, e poi si siede, cosa che non fa mai. Porge il pane all'Apprendista. "Centurio'. Abbiamo vinto."
-- **Gaio, il giurista.** Legionario anziano, toga sopra l'armatura e un rotolo sotto ogni braccio. Statuti e penali a memoria: "Lei è in ritardo di un'ora e dodici minuti. Penale: articolo nove, comma tre. Gliela abbuono perché è la Vigilia." · "Agli atti risulta."
+- **Gaio, il giurista.** Legionario anziano, toga sopra l'armatura e un rotolo sotto ogni braccio. Il più esperto della Legione, con una conoscenza enciclopedica di statuti e penali. È lui a trovare l'articolo che rende "in regola" togliere il cassetto dello Smistatore. A memoria: "Lei è in ritardo di un'ora e dodici minuti. Penale: articolo nove, comma tre. Gliela abbuono perché è la Vigilia." · "Agli atti risulta."
 - **Lo Smistatore.** L'automa di bronzo forgiato da Martel. "Priorità bassa. Risposta entro tre lune." · "Non pertinente." Alla fine torna ad aiutare invece che a comandare.
 
 ### Il Barone Pistone, Pilota della Vela *(approvato, Vela di Ghiaccio, protagonista della tappa)*
@@ -214,7 +214,7 @@ I **nemici** sono i guardiani delle cinque terre e il Doge.
 - **Chi è.** L'architetta che costruisce e ripara i meccanismi del regno, ma vuole sapere prima come devono essere fatti. Lo Smistatore l'ha forgiato lei. Sta sul torrione di fronte a quello di Felis, a braccia conserte: si somigliano così tanto che litigano tutto il giorno. "Non c'è nessuna falla." Alla fine Giano le consegna il cassetto senza fondo: "Questo non era nei requisiti."
 - **Aspetto.** Capelli scuri, grembiule da fabbro su una veste rosso scuro, martello alla cintura. Al collo lo stesso ciondolo di Felis.
 - **Battute.** "Non era nei requisiti." · "Chi l'ha chiesto così?" · "Scrivetelo prima." · "Ne riparliamo."
-- **Con Felis, alla fine.** "Diciassette mosse?" "Erano per te." "Il tuo come sta? Il piccolo." "Non dorme. Il tuo?" "Neanche." Ridono insieme, per la prima volta senza un torrione in mezzo.
+- **Con Felis, alla fine.** "Dodici mosse?" "Erano per te." "Il tuo come sta? Il piccolo." "Non dorme. Il tuo?" "Neanche." Ridono insieme, per la prima volta senza un torrione in mezzo.
 
 ---
 
