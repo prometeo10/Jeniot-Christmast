@@ -124,9 +124,10 @@ func _start_level(i: int) -> void:
 	sim.rescue = opts.get("minimo", false)
 	Audio.music("puzzle_folla_livello" + lid(lv))
 	# lo strato dei salvati: stesso tempo del livello, sale con salvati/totale
-	if layer == null: layer = AudioStreamPlayer.new(); layer.bus = "Music"; add_child(layer)
+	# sul web il volume di un lettore non cambia dopo play(): lo strato sale col volume del suo bus
+	if layer == null: layer = AudioStreamPlayer.new(); layer.bus = "Strato"; add_child(layer)
 	var ls: AudioStream = Audio.stream("puzzle_strato_salvati_livello" + lid(lv), true)
-	if ls: layer.stream = ls; layer.volume_db = -30.0; layer.play()
+	if ls: AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Strato"), -30.0); layer.stream = ls; layer.volume_db = 0.0; layer.play()
 	paused = false; fast = false; selected = ""; ended = false; acc = 0.0; flash = {}; closed_at = {}
 	for s in skill_btns: if int(sim.left.get(s, 0)) > 0 and selected == "": selected = s
 	top.text = "CANTO I  ·  LIVELLO %s  ·  %s" % [lid(lv).to_upper(), String(lv.nome).to_upper()]
@@ -201,7 +202,9 @@ func _finale() -> void:
 	later(2.6, func(): say("toppa", "Domanda. Ci sono arrivati tutti?"))
 	later(5.0, func():
 		var tw := create_tween(); tw.tween_property(self, "modulate:a", 0.0, 0.5)
-		if layer: create_tween().tween_property(layer, "volume_db", -60.0, 0.5)
+		if layer:
+			var bi := AudioServer.get_bus_index("Strato")
+			create_tween().tween_method(func(v: float): AudioServer.set_bus_volume_db(bi, v), AudioServer.get_bus_volume_db(bi), -60.0, 0.5)
 		tw.tween_callback(func(): done.emit({"stelle": stars}); queue_free()))
 
 # ------------------------------------------------------------------ comandi
@@ -213,7 +216,7 @@ func _toggle_pause() -> void: paused = not paused; _refresh()
 
 func _refresh() -> void:
 	var lv := level()
-	if layer: layer.volume_db = lerpf(-30.0, 0.0, float(sim.saved()) / maxf(1.0, float(sim.n)))
+	if layer: AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Strato"), lerpf(-30.0, 0.0, float(sim.saved()) / maxf(1.0, float(sim.n))))
 	count_big.text = str(sim.saved())
 	count_sub.text = "/ %d\nsotto la Stella · ne servono %d" % [sim.n, int(lv.da_salvare)]
 	for s in SKILLS:

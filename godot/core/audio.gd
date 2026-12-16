@@ -19,8 +19,12 @@ func _ready() -> void:
 	_make_bus("MusicDuck", "Master")   # un bus manda solo a quelli alla sua sinistra: prima MusicDuck
 	_make_bus("Music", "MusicDuck")
 	_make_bus("SFX", "Master")
+	# Sul web l'audio va a "campioni" (Web Audio): il volume di un lettore NON si aggiorna dopo play(),
+	# quindi la musica partita a -40 dB restava muta (Marco 16/12). Le dissolvenze si fanno sul volume
+	# di due bus, MusicA e MusicB, e i lettori suonano sempre a 0 dB.
+	_make_bus("MusicA", "Music"); _make_bus("MusicB", "Music"); _make_bus("Strato", "Music")
 	for i in 2:
-		var p := AudioStreamPlayer.new(); p.bus = "Music"; p.volume_db = -80; add_child(p); players.append(p)
+		var p := AudioStreamPlayer.new(); p.bus = ["MusicA", "MusicB"][i]; p.volume_db = 0; add_child(p); players.append(p)
 	for i in 10:
 		var s := AudioStreamPlayer.new(); s.bus = "SFX"; add_child(s); sfx_pool.append(s)
 	apply_settings()
@@ -89,13 +93,25 @@ func music(name: String, keep_pos := false, start_at := 0.0) -> void:
 	state = name
 	cur = 1 - cur
 	var nw := players[cur]
-	var tw := create_tween().set_parallel()
-	tw.tween_property(old, "volume_db", -80.0, FADE)
+	fade_bus(old, -80.0, FADE, true)
 	if s:
-		nw.stream = s; nw.volume_db = -40; nw.play(pos)
-		tw.tween_property(nw, "volume_db", 0.0, FADE)
+		_bus_db(nw, -40.0); nw.stream = s; nw.volume_db = 0; nw.play(pos)
+		fade_bus(nw, 0.0, FADE)
 
 func stop_music() -> void: music("")
+
+var fades := {}
+func _bus_db(p: AudioStreamPlayer, db: float) -> void:
+	if fades.has(p.bus): fades[p.bus].kill(); fades.erase(p.bus)
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(p.bus), db)
+
+# dissolvenza sul bus del lettore; a fine discesa il lettore si ferma
+func fade_bus(p: AudioStreamPlayer, to_db: float, secs: float, stop_after := false) -> void:
+	var i := AudioServer.get_bus_index(p.bus)
+	if fades.has(p.bus): fades[p.bus].kill()
+	var tw := create_tween(); fades[p.bus] = tw
+	tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), to_db, secs)
+	if stop_after: tw.tween_callback(p.stop)
 
 # un brano che si suona una volta sola sul bus della musica (la caduta, il finale): ferma lo stato di zona
 func music_once(name: String) -> void:
@@ -104,8 +120,8 @@ func music_once(name: String) -> void:
 	var old := players[cur]
 	cur = 1 - cur
 	var nw := players[cur]
-	create_tween().tween_property(old, "volume_db", -80.0, 0.4)
-	if s: nw.stream = s; nw.volume_db = 0; nw.play()
+	fade_bus(old, -80.0, 0.4, true)
+	if s: _bus_db(nw, 0.0); nw.stream = s; nw.volume_db = 0; nw.play()
 
 func sfx(name: String, pitch_jitter := false) -> void:
 	var s := stream(name)
@@ -122,3 +138,16 @@ func duck(on: bool) -> void:
 	if duck_tw: duck_tw.kill()
 	duck_tw = create_tween()
 	duck_tw.tween_method(func(v: float): AudioServer.set_bus_volume_db(i, v), AudioServer.get_bus_volume_db(i), DUCK_DB if on else 0.0, 0.08 if on else 0.35)
+
+# banco: lo stato dell'audio leggibile dalla pagina (window.gaudio), per le prove e per Marco
+var dbg_t := 0.0
+func _process(dt: float) -> void:
+	if not OS.has_feature("web"): return
+	dbg_t += dt
+	if dbg_t < 1.0: return
+	dbg_t = 0.0
+	var buses := {}
+	for i in AudioServer.bus_count: buses[AudioServer.get_bus_name(i)] = [snappedf(AudioServer.get_bus_volume_db(i), 0.1), AudioServer.is_bus_mute(i)]
+	var pl := []
+	for p in players: pl.append([p.bus, p.playing, p.stream.resource_path.get_file() if p.stream else ""])
+	JavaScriptBridge.get_interface("window").gaudio = JSON.stringify({"state": state, "pack": pack_ready, "buses": buses, "players": pl})
