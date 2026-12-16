@@ -908,7 +908,7 @@ func build_hud() -> void:
 	flame = Kit.sheet("icone/lanterna_ora_fiamma", 4); hud.add_child(flame)
 	clock_lbl = Kit.text("18:00", 13, Kit.BRASS, Game.cinzel); clock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; hud.add_child(clock_lbl)
 	# al centro l'obiettivo, su una riga
-	objective = Kit.text("", 15, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	objective = Kit.text("", 17, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	objective.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); objective.add_theme_constant_override("shadow_offset_y", 1)
 	hud.add_child(objective)
@@ -921,7 +921,7 @@ func build_hud() -> void:
 	press_fx(diary_btn, func(on): Kit.frame(diary_icon, 1 if on else 0))
 	diary_btn.pressed.connect(open_diary); hud.add_child(diary_btn)
 	# il nome del luogo, in oro, solo quando ci entri
-	area_lbl = Kit.text("", 20, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER)
+	area_lbl = Kit.text("", 20, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); outline(area_lbl)
 	area_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); area_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	area_lbl.modulate.a = 0.0; hud.add_child(area_lbl)
 	# il segno sopra chi ti può parlare, e un solo tasto: verbo e cosa
@@ -936,11 +936,11 @@ func build_hud() -> void:
 	var bi := TextureRect.new(); bi.name = "ic"; bi.texture = Game.tex("marsupio"); bi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bi.mouse_filter = Control.MOUSE_FILTER_IGNORE; bag_btn.add_child(bi)
 	press_fx(bag_btn, func(on): bbg.texture = Game.tex("ui/tasto_premuto" if on else "ui/tasto_normale"))
 	bag_btn.pressed.connect(toggle_bag); hud.add_child(bag_btn)
-	bag_lbl = Kit.text("MARSUPIO", 11, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); hud.add_child(bag_lbl)
+	bag_lbl = Kit.text("MARSUPIO", 12, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); outline(bag_lbl); hud.add_child(bag_lbl)
 	scrigno_bg = Kit.nine("pannello_brunito"); hud.add_child(scrigno_bg)
 	scrigno_icon = TextureRect.new(); scrigno_icon.texture = Game.tex("scrigno"); scrigno_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	scrigno_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(scrigno_icon)
-	scrigno_lbl = Kit.text("SCRIGNO", 11, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); hud.add_child(scrigno_lbl)
+	scrigno_lbl = Kit.text("SCRIGNO", 12, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); outline(scrigno_lbl); hud.add_child(scrigno_lbl)
 	bag_panel = Control.new(); bag_panel.visible = false; bag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bag_panel)
 	party_bar = Control.new(); party_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(party_bar)
 	party_hint = Kit.text("", 11, Kit.BRASS, Game.cinzel); party_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -956,7 +956,7 @@ func build_hud() -> void:
 	hint_dot.add_theme_stylebox_override("panel", ds); hint_dot.size = Vector2(28, 28); hint_dot.position = Vector2(40, 40)
 	hint_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(hint_dot)
 	var touch := DisplayServer.is_touchscreen_available()
-	move_hint_lbl = Kit.text("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 15, Kit.TEXT, Game.serif, HORIZONTAL_ALIGNMENT_CENTER)
+	move_hint_lbl = Kit.text("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 16, Kit.TEXT, Game.serif, HORIZONTAL_ALIGNMENT_CENTER)
 	move_hint_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); move_hint_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	move_hint.add_child(move_hint_lbl)
 	move_hint.visible = false; hud.add_child(move_hint)
@@ -977,6 +977,30 @@ func press_fx(b: BaseButton, look: Callable) -> void:
 	b.button_up.connect(func():
 		look.call(false); create_tween().tween_property(b, "scale", Vector2.ONE, 0.12))
 
+func outline(l: Label) -> void:
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 0.9)); l.add_theme_constant_override("outline_size", 6)
+
+# una pillola scura sotto le scritte che stanno sopra il mondo (leggibili su qualsiasi fondo, Engagement 16/12)
+func fit_pill(l: Label, new_rect := false) -> void:
+	if new_rect: l.set_meta("rect", Rect2(l.position, l.size))
+	if not l.has_meta("rect"): return   # prima del primo layout non c'è ancora uno spazio da riempire
+	var r: Rect2 = l.get_meta("rect")
+	var fsz := l.get_theme_font_size("font_size"); var f := l.get_theme_font("font")
+	var padx := roundf(fsz * 0.6); var pady := roundf(fsz * 0.15)
+	if not l.has_theme_stylebox_override("normal"):
+		var sb := StyleBoxFlat.new(); sb.bg_color = Color(0.02, 0.03, 0.07, 0.62)
+		l.add_theme_stylebox_override("normal", sb)
+	var st: StyleBoxFlat = l.get_theme_stylebox("normal")
+	st.set_corner_radius_all(int(fsz)); st.content_margin_left = padx; st.content_margin_right = padx
+	st.content_margin_top = pady; st.content_margin_bottom = pady
+	var tw := f.get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x + padx * 2.0
+	var w := minf(tw, maxf(r.size.x, 1.0)) if l.autowrap_mode != TextServer.AUTOWRAP_OFF else tw
+	var lines := 1 if tw <= r.size.x else 2
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF if lines == 1 else TextServer.AUTOWRAP_WORD_SMART
+	var h := f.get_height(fsz) * lines + pady * 2.0
+	l.size = Vector2(w, h)
+	l.position = Vector2(r.position.x + (r.size.x - w) / 2.0, r.position.y + (r.size.y - h) / 2.0)
+
 func layout_hud() -> void:
 	Kit.measure(get_viewport()); Kit.refont(hud)
 	var W := Kit.W(); var H := Kit.H()
@@ -990,27 +1014,28 @@ func layout_hud() -> void:
 	Kit.place(diary_seal, 34, 6, 12, 12)
 	var ox := sl + 64 + Kit.pt(48)
 	var ow := W - sr - 72 - ox
-	Kit.put(objective, ox, st + 10, ow, 48)
+	Kit.put(objective, ox, st + 10, ow, 48); fit_pill(objective, true)
 	Kit.put(area_lbl, sl + 12, st + 64, W - sl - sr - 24, Kit.pt(30))
 	# in basso a sinistra: marsupio e Scrigno
 	var by := H - sb - 16 - Kit.pt(16) - 56
 	var lw := maxf(76.0, Kit.pt(72))   # le etichette in punti veri: sul telefono in verticale sono più larghe
-	var bx := sl + maxf(16.0, lw / 2.0 - 28.0 + 8.0)   # l'etichetta MARSUPIO non tocca mai il bordo
+	var bx := sl + maxf(16.0, lw / 2.0 - 28.0 + 16.0)   # l'etichetta MARSUPIO non tocca mai il bordo
 	bag_btn.position = Kit.uv(bx, by); bag_btn.size = Kit.uv(56, 56)
 	Kit.place(bag_btn.get_node("bg"), 0, 0, 56, 56); bag_btn.get_node("bg").position = Vector2.ZERO
 	var bi: TextureRect = bag_btn.get_node("ic"); bi.scale = Vector2.ONE * 2.0 * Kit.s(); bi.position = Kit.uv(6, 14); bi.size = Vector2(22, 14)
-	Kit.put(bag_lbl, bx + 28 - lw / 2.0, by + 58, lw, Kit.pt(16))
+	Kit.put(bag_lbl, bx + 28 - lw / 2.0, by + 58, lw, Kit.pt(18))
 	var sx := bx + maxf(68.0, lw + 6.0)
 	Kit.place(scrigno_bg, sx, by, 56, 56)
 	scrigno_icon.scale = Vector2.ONE * 2.0 * Kit.s(); scrigno_icon.size = Vector2(24, 18); scrigno_icon.position = Kit.uv(sx + 4, by + 10)
 	scrigno_icon.pivot_offset = Vector2(12, 9)
-	Kit.put(scrigno_lbl, sx + 28 - lw / 2.0, by + 58, lw, Kit.pt(16))
+	Kit.put(scrigno_lbl, sx + 28 - lw / 2.0, by + 58, lw, Kit.pt(18))
 	party_bar.position = Kit.uv(sl + 16, by - 12 - party_px()); party_bar.size = Kit.uv(200, party_px())
 	Kit.put(party_hint, sl + 16, by - 12 - party_px() - Kit.pt(18), 300, Kit.pt(16))
 	move_hint.position = Kit.uv(W / 2.0, H - sb - 130 - Kit.pt(60)) - Vector2(54, 0); move_hint.size = Vector2(108, 150)
 	move_hint_lbl.size = Kit.uv(320, Kit.pt(22))
 	# in verticale la riga va sopra il cerchio, così non copre le scritte di Marsupio e Scrigno
 	move_hint_lbl.position = (Vector2(54, -8) - Kit.uv(160, Kit.pt(22))) if H > W else (Vector2(54, 118) - Kit.uv(160, 0))
+	fit_pill(move_hint_lbl, true)
 	Kit.put(keys_hint, W - sr - 16 - 560, H - sb - 12 - Kit.pt(16), 560, Kit.pt(16))
 	if act_btn.visible: place_act_btn()
 	if bag_panel.visible: layout_bag()
@@ -1081,7 +1106,7 @@ func toggle_bag() -> void:
 	if bag_panel.visible: layout_bag()
 
 func set_objective(s: String) -> void:
-	objective.text = s
+	objective.text = s; fit_pill(objective)
 	objective.modulate.a = 0.0; create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
 
 func refresh_party() -> void:
@@ -1133,11 +1158,15 @@ func toast(head: String, sub := "") -> void:
 	var sl := Kit.text(sub, 14, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	c.add_child(hl); c.add_child(sl)
 	hl.size = Kit.uv(w - 32, 10); sl.size = Kit.uv(w - 32, 10)
-	var hh := Kit.pt(22) * maxi(1, hl.get_line_count())
-	var sh := (Kit.pt(19) * maxi(1, sl.get_line_count())) if sub != "" else 0.0
+	# righe contate col font (la Label non è ancora nell'albero, get_line_count darebbe sempre 1)
+	var lines := func(l: Label) -> int:
+		var f: Font = l.get_theme_font("font"); var fz := l.get_theme_font_size("font_size")
+		return maxi(1, f.get_multiline_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, Kit.uv(w - 32, 0).x, fz).y / f.get_height(fz) + 0.01)
+	var hh: float = Kit.pt(22) * int(lines.call(hl))
+	var sh: float = (Kit.pt(19) * int(lines.call(sl))) if sub != "" else 0.0
 	sl.visible = sub != ""
 	var h := 28.0 + hh + sh + (6.0 if sub != "" else 0.0)
-	var x := floorf((W - w) / 2.0); var y: float = Kit.safe[1] + 100.0
+	var x := floorf((W - w) / 2.0); var y: float = maxf(Kit.safe[1] + 100.0, Kit.H() - Kit.safe[3] - 16 - Kit.pt(18) - 56 - 160 - h)   # in basso, sopra Marsupio e cerchio: non copre il balcone
 	var bg := Kit.nine("pannello_brunito"); c.add_child(bg); c.move_child(bg, 0); Kit.place(bg, x, y, w, h)
 	Kit.put(hl, x + 16, y + 14, w - 32, hh)
 	Kit.put(sl, x + 16, y + 14 + hh + 6, w - 32, sh)
