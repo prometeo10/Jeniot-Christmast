@@ -106,6 +106,7 @@ var touch_from := Vector2.ZERO
 var touch_t := 0
 var touch_moved := false
 var notices := 0
+var toast_tw: Tween
 var was_moving := false
 var breath_t := 1.2
 var snow_front: SnowFront
@@ -261,7 +262,7 @@ func make_targets() -> void:
 	add.call({"id": "carillon", "pos": at(C.carillon), "label": "Guarda", "on": func(): return not flags.has("carillon"), "act": take_carillon})
 	add.call({"id": "signora", "pos": at(L.signora.talk_from), "reach": 1.3, "priority": true,
 		"label": func(): return "Dona" if flags.has("carillon") and not flags.has("carillon_dato") else "Parla",
-		"on": func(): return flags.has("piazza") and photo_t < 0 and cestino == null, "act": talk_signora})
+		"on": func(): return flags.has("piazza") and photo_t < 0, "act": talk_signora})
 	add.call({"id": "carro", "fig": procession[0], "reach": 1.8, "priority": true, "label": "Prendi",
 		"on": func(): return not inv.has("rotelle") and bowing and bow_t <= grab_window() and photo_t < 0, "act": take_rotelle})
 	add.call({"id": "minimo", "fig": minimo, "label": "Parla", "on": func(): return minimo != null, "act": talk_minimo})
@@ -370,7 +371,7 @@ func edizione_buio() -> void:
 
 # ------------------------------------------------------------------ 7. Mastro Toppa
 func talk_toppa() -> void:
-	if flags.has("cestino_preso"): return give_cestino()
+	if flags.has("cestino_preso"): return give_cestino(true)
 	if flags.has("timido_segue"): return timido_scene()
 	var lead := []
 	if Run.active == "grazio" and not talked.has("grazio_congegno"):
@@ -997,7 +998,13 @@ func place_act_btn() -> void:
 	var lbl: Label = act_btn.get_node("lbl")
 	var w := clampf(ceilf(Game.cinzel.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(14)).x / Kit.s()) + 36.0, 120.0, 300.0)
 	Kit.resize_button(act_btn, w, 44)
-	act_btn.position = Kit.uv(W - Kit.safe[2] - 16 - w, H - Kit.safe[3] - 16 - Kit.pt(16) - 44 - 72)
+	var x: float = W - Kit.safe[2] - 16 - w
+	var y: float = H - Kit.safe[3] - 16 - Kit.pt(16) - 44 - 72
+	# sul telefono in verticale non c'è posto accanto alla Compagnia: il tasto sale sopra
+	var party_w: float = (84.0 * Run.party.size()) * party_scale() / Kit.s() if Run.party.size() > 1 else 140.0
+	if Run.party.size() > 1 and x < Kit.safe[0] + 16 + party_w + 8:
+		y = party_bar.position.y / Kit.s() - Kit.pt(22) - 12 - 44
+	act_btn.position = Kit.uv(x, y)
 
 const BAG := [["scrigno", "Lo Scrigno della Vigilia"], ["tavola_di_legno", "La tavola di legno"], ["nome_inciso", "Il nome inciso"], ["rotelle", "Le rotelle"],
 	["carrello_con_nome", "Il carrello da meccanico"], ["carillon", "Il carillon"], ["cestino", "Il cestino della Signora"]]
@@ -1091,7 +1098,8 @@ func open_diary() -> void:
 	save(); diary.show_diary(String(zone_at_hero_name()))
 
 func toast(head: String, sub := "") -> void:
-	if toast_box: toast_box.queue_free()
+	if toast_tw: toast_tw.kill()
+	if toast_box and is_instance_valid(toast_box): toast_box.queue_free()
 	var W := Kit.W()
 	var w: float = minf(340.0, W - Kit.safe[0] - Kit.safe[2] - 24)
 	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.size = Kit.uv(W, 200)
@@ -1110,8 +1118,8 @@ func toast(head: String, sub := "") -> void:
 	hud.add_child(c)
 	toast_box = c
 	c.modulate.a = 0
-	var tw := create_tween(); tw.tween_property(c, "modulate:a", 1.0, 0.2); tw.tween_interval(3.2 if sub != "" else 1.8)
-	tw.tween_property(c, "modulate:a", 0.0, 0.4); tw.tween_callback(func(): if is_instance_valid(c): c.queue_free())
+	toast_tw = create_tween(); toast_tw.tween_property(c, "modulate:a", 1.0, 0.2); toast_tw.tween_interval(3.2 if sub != "" else 1.8)
+	toast_tw.tween_property(c, "modulate:a", 0.0, 0.4); toast_tw.tween_callback(c.queue_free)
 
 # i Ritratti del Diario: chi incontri apre il suo profilo, gli eventi aprono i segreti
 func heard(who: String, text: String) -> void:
@@ -1262,7 +1270,7 @@ func update_events(dt: float, b: bool) -> void:
 	# la traccia dell'Edizione Buio: passandoci sotto
 	if not talked.has("edizione_buio") and talked.has("intro") and absf(p.x - 12.5) < 2.6 and p.z > 7.5 and p.z < 11.0: edizione_buio()
 	# il momento di cuore: passando sotto il balcone, la Signora cala il cestino
-	if flags.has("leggenda") and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
+	if flags.has("leggenda") and talked.has("congegno") and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
 		cestino_cala()
 	if cestino and flags.has("cestino_giu") and p.distance_to(cestino.position * Vector3(1, 0, 1)) < 0.8: take_cestino()
 	if flags.has("cestino_preso") and p.distance_to(at(L.cestino.porta_a)) < 1.7: give_cestino()
@@ -1438,7 +1446,7 @@ func take_cestino() -> void:
 	cestino_mano = world.figure("cestino_in_mano", hero.position)
 	set_objective("Porta il cestino a Mastro Toppa")
 
-func give_cestino() -> void:
+func give_cestino(then_talk := false) -> void:
 	flags.erase("cestino_preso"); flags["cestino_dato"] = true
 	path.clear()
 	var tp := at(L.cestino.porta_a)
@@ -1450,7 +1458,8 @@ func give_cestino() -> void:
 		say([w("toppa", "Tiepido. Sa anche l'ora.")], func():
 			gain_xp(Party.XP.talk, "cuore")
 			Run.note("Un cestino caldo, calato dal balcone. «Non dirgli che lo so.» Lui lo sapeva.")
-			set_objective(objective_text()); save()))
+			set_objective(objective_text()); save()
+			if then_talk or not talked.has("congegno"): talk_toppa()))
 
 func update_cestino(dt: float) -> void:
 	if corda and cestino:

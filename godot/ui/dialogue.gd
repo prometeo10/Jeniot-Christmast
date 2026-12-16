@@ -97,7 +97,11 @@ func _layout() -> void:
 		b.position = Kit.uv(bx + bw - w, y)
 		y -= 8.0
 
+var pending: Array = []   # dialoghi arrivati mentre un altro era aperto: in fila, nessuno si perde
+
 func say(l: Array, cb := Callable()) -> void:
+	if is_open:
+		pending.append([l, cb]); return
 	lines = l.duplicate(true); i = -1; action = ""; done = cb; is_open = true; visible = true
 	opened_at = Time.get_ticks_msec()
 	Audio.duck(true)
@@ -202,6 +206,9 @@ func close() -> void:
 	var cb := done; done = Callable()
 	closed.emit(action)
 	if cb.is_valid(): cb.call(action) if cb.get_argument_count() > 0 else cb.call()
+	if not is_open and not pending.is_empty():
+		var nx: Array = pending.pop_front()
+		say(nx[0], nx[1])
 
 func _gui_input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
