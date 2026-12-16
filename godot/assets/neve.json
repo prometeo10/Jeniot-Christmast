@@ -1,0 +1,31 @@
+{
+ "neve.png": "6 fiocchi 8x8: 0 lontano piccolo, 1 lontano, 2 medio, 3 croce, 4 stella vicina, 5 vicino sfocato",
+ "parametri": {
+  "quanti": "60-90 sullo schermo",
+  "mix": [
+   0.35,
+   0.2,
+   0.2,
+   0.12,
+   0.05,
+   0.08
+  ],
+  "velocita_y_px_s": {
+   "0-1": [
+    8,
+    14
+   ],
+   "2-3": [
+    16,
+    26
+   ],
+   "4-5": [
+    30,
+    44
+   ]
+  },
+  "deriva_x": "sinusoide ampiezza 3-12 px, periodo 2-5 s, fase casuale",
+  "opacita": "moltiplica 0.5-1.0 a caso",
+  "strati": "0-1 dietro i muri (parallasse 0.6), 2-3 col mondo, 4-5 davanti a tutto e radi"
+ }
+}

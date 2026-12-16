@@ -1,14 +1,15 @@
 extends Control
-# Canto I, il Regno dei Banditori. Esplorazione della Cittadella: copione del Canto I di meccaniche.md.
-# Il mondo è World (diorama pixel perfect); qui stanno movimento, missioni, interfaccia e salvataggi.
+# Canto I, il Regno dei Banditori. La Cittadella delle Tre Torri sulla pianta simmetrica v3.1.
+# Fanno fede: livelli/canto1/pianta.json (posizioni), meccaniche.md (ordine, tempi, gesti, D1-D6),
+# dialoghi/canto-1.md (le battute). Il mondo è World; qui stanno movimento, copione, gesti, interfaccia e salvataggi.
 
-const L := Cittadella.DATA
 const SPEED := 3.4
 const CHASER_SPEED := 2.7
 const REACH := 1.35
-const MINUTE := 10.0          # secondi reali per un minuto della Vigilia: 18:00 → 19:00 in dieci minuti
-const N := ""
+const MINUTE := 10.0          # secondi reali per un minuto della Vigilia: 18:00 → 19:00 in dieci minuti (D3: la fiamma non cala)
 
+var L: Dictionary
+var C: Dictionary
 var world: World
 var hero: Sprite3D
 var hero_row := 0
@@ -18,19 +19,29 @@ var followers: Array = []
 var trail: Array = []
 var lanternaio: Sprite3D
 var banditori: Array = []
+var banditrice: Sprite3D
 var gates: Array = []
+var gate_marks: Array = []
 var grazio: Sprite3D
 var signora: Sprite3D
 var toppa: Sprite3D
+var lenti: Sprite3D
+var sibilla: Sprite3D
 var procession: Array = []
 var tavola: Sprite3D
 var carillon: Sprite3D
 var minimo: Sprite3D
+var timido: Sprite3D
+var miccia: Sprite3D
+var arms: Array = []
+var circle: Sprite3D
+var fallen: Sprite3D
 var targets: Array = []
 
 var inv := {}
 var talked := {}
 var flags := {}
+var counts := {}
 var clock_t := 0.0
 var chasing := false
 var frozen := 0.0
@@ -39,42 +50,74 @@ var bow_t := 99.0
 var ring_progress := 0.0
 var zone_id := ""
 var leaving := false
-var puzzle_open := false
+var overlay_open := false
+var scripted := false
 var t := 0.0
 var fly_t := 0.0
+var scene_t := 70.0
+var sib_talk := 0.0
 var move := Vector2.ZERO
-var touch_id := -1
-var touch_from := Vector2.ZERO
+var path: Array = []
+var path_target: Dictionary = {}
+var photo_t := -1.0
+var sliding := -1.0
+var short_arm := ""
+var music_hold := 0.0
+var step_t := 0.0
+var last_cell := Vector2i(-1, -1)
+const STEP_MAT := {"terrazza": "neve", "vedetta": "neve", "sala": "pietra", "scala_storto": "pietra", "scala_curvo": "pietra", "dritto": "cotto",
+	"piazza": "cotto", "laboratorio": "legno", "base_curvo": "pietra", "archivio": "legno", "deposito": "legno", "congegno": "cotto"}
 
 # interfaccia
 var hud: Control
 var area_lbl: Label
 var clock_lbl: Label
 var objective: Label
-var slots: Array = []
-var gift_icon: TextureRect
+var bag_btn: Button
+var bag_panel: PanelContainer
+var scrigno_icon: TextureRect
 var prompt: Label
 var act_btn: Button
 var party_bar: HBoxContainer
 var party_hint: Label
 var toast_box: PanelContainer
 var joy_base: Panel
+var keys_hint: Label
 var dlg: DialogueBox
 var diary: Diary
+var bubbles: Bubbles
+var move_hint: Control
+var hint_dot: Panel
+var has_moved := false
+var autosave_t := 0.0
+var touch_id := -1
+var touch_from := Vector2.ZERO
+var touch_t := 0
+var touch_moved := false
+# il cestino della Signora (momento di cuore, tappa 4)
+var cestino: Sprite3D
+var corda: Sprite3D
+var cestino_mano: Sprite3D
+var mano: Sprite3D
+var mano_t := -1.0
 
 func at(c: Array) -> Vector3: return Vector3(c[0] + 0.5, 0, c[1] + 0.5)
 func n(text: String) -> Dictionary: return {"who": "", "text": text}
 func w(who: String, text: String) -> Dictionary: return {"who": who, "text": text}
+func lei() -> bool: return Run.s.get("look", "m") == "f"
+func g(m: String, f: String) -> String: return f if lei() else m
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE   # i tocchi sul mondo arrivano al joystick
+	L = Pianta.data(); C = L.C
 	Run.s.chapter = 1
 	var here: Dictionary = Run.s.get("here", {})
 	if here.get("canto", 0) == 1:
 		for k in here.get("inv", []): inv[k] = true
 		for k in here.get("talked", []): talked[k] = true
 		for k in here.get("flags", []): flags[k] = true
+		counts = here.get("counts", {})
 		clock_t = float(here.get("clock", 0))
 	world = World.new(L)
 	add_child(world)
@@ -91,13 +134,15 @@ func _ready() -> void:
 	var m := RegEx.create_from_string("at=([0-9.]+),([0-9.]+)").search(q)
 	if m: hero.position = Vector3(float(m.get_string(1)), 0, float(m.get_string(2))); world.cam_look = hero.position
 	if q.contains("banco"): _test_api()
-	if q.contains("salta"): talked["intro"] = true; flags["piazza"] = true; chasing = false; return
+	if q.contains("salta"):
+		talked["intro"] = true; flags["piazza"] = true; flags["marsupio"] = true; flags["leggenda"] = true; chasing = false
+		place_lanternaio(); set_objective(objective_text()); return
 	if here.get("canto", 0) == 1: toast("Partita ripresa")
-	else: later(0.8, intro)
+	else: later(0.6, intro)
 
 # ------------------------------------------------------------------ popolare
 func populate(here: Dictionary) -> void:
-	var look := "apprendista_lei" if Run.s.look == "f" else "apprendista_lui"
+	var look := "apprendista_lei" if lei() else "apprendista_lui"
 	var start := at(L.start)
 	if here.get("canto", 0) == 1 and here.has("pos"): start = Vector3(here.pos[0], 0, here.pos[1])
 	hero = world.figure(look + "_sheet", start, 1.0, Vector2i(6, 3))
@@ -105,34 +150,69 @@ func populate(here: Dictionary) -> void:
 	halo = world.glow(start + Vector3(0, 0.5, 0), Color("ffb45a"), 1.2, 0.5)
 	world.cam_look = start
 	sync_followers()
-	world.figure("stella_caduta", Vector3(10.5, 0, 3.4))
-	world.glow(Vector3(10.5, 0.5, 3.5), Color("ffd23f"), 1.4)
-	lanternaio = world.person("lanternaio", at(L.lanternaio.exit if flags.has("lanternaio_porta") else L.lanternaio.at))
+	world.figure("stella_caduta", at(C.stella) + Vector3(0, 0, -0.1))
+	world.glow(at(C.stella) + Vector3(0, 0.4, 0), Color("ffd23f"), 1.4)
+	lanternaio = world.person("lanternaio", at(L.lanternaio.dopo_la_caduta))
+	place_lanternaio()
 	var on_piazza := flags.has("piazza")
+	var ronda: Array = L.banditore.ronda
 	banditori = [
-		{"id": "banditore_magenta", "s": world.person("banditore_magenta", at(L.banditori.magenta) if on_piazza else at([8, 1])), "home": at(L.banditori.magenta),
-			"talk": ["Senza di lui gli stendardi non si srotolano. Ma non dirglielo."]},
-		{"id": "banditore_rosso", "s": world.person("banditore_rosso", at(L.banditori.rosso) if on_piazza else at([13, 1])), "home": at(L.banditori.rosso),
-			"talk": ["(sussurra) Ho finito la voce alle cinque. Il proclama delle sei l'ha fatto il congegno."]},
+		{"id": "banditore", "s": world.person("banditore", at(C.banditore) if on_piazza else at([10, 2])), "home": at(C.banditore),
+			"ronda": [at(ronda[0]), at(ronda[1])], "dir": 1, "pause": 0.0, "walking": false,
+			"talk": ["Senza di lui gli stendardi non si srotolano. Ma non dirglielo.",
+				"(sussurra) Ho finito la voce alle cinque. Il proclama delle sei l'ha fatto il congegno.",
+				"Ma quello delle sette lo faccio io. Il congegno sbaglia gli accenti.",
+				"Non passate vicino a Sibilla. Chi la guarda non riparte più."]},
 	]
-	for g in L.chase.gates:
-		gates.append({"c": g[0], "r": g[1], "s": world.figure("stendardo_cancello", at(g), 2.0)})
-	if not "grazio" in Run.party: grazio = world.person("ser_grazio", at(L.grazio))
-	var sp := at(L.signora.at)
-	world.figure("balcone_alto", sp + Vector3(0, 2.2, 0.1), 2.0)
-	signora = world.person("signora_dei_prodigi", sp + Vector3(0, L.signora.elevation, 0), false)
-	world.glow(sp + Vector3(0, 3.4, 0), Color("ffd9a0"), 2.0, 0.35)
-	toppa = world.person("mastro_toppa_sotto", at(L.toppa) - Vector3(0, 0, 0.1), false)
-	var sib := world.figure("sibilla_voce_della_piazza", Vector3(10.5, 0, 22.6), 2.0)
-	world.glow(Vector3(10.5, 2.2, 22.4), Color("ffd9a0"), 3.0, 0.4)
-	procession.append(world.figure("carro_senza_rotelle" if inv.has("rotelle") else "carro_processione", Vector3.ZERO, 2.0))
-	for i in 4: procession.append(world.person("portatore_processione", Vector3.ZERO, false))
-	world.figure("registro_delle_notti", at(L.heart.at) - Vector3(0, 0, 0.3), 2.0)
-	world.figure("progetto_centrale", at([4, 17]) + Vector3(0, 0, 0.2), 2.0)
-	if not inv.has("tavola_di_legno"): tavola = world.figure("tavola_di_legno", at(L.tavola) + Vector3(0, 0, 0.2))
-	if not flags.has("carillon"): carillon = world.figure("carillon_sotto_telo", at(L.carillon))
-	if int(Run.s.get("minimo_at", 0)) == 1 and not flags.has("minimo"): minimo = world.person("minimo", at(L.minimo))
-	make_targets(sib)
+	for gt in L.chase.gates:
+		gates.append({"c": gt[0], "r": gt[1], "s": world.figure("stendardo_cancello", at(gt))})
+		var mk := world.glow(at(gt) + Vector3(0, 0.05, 0.3), Color("ff5ab4"), 0.9, 0.0); gate_marks.append(mk)
+	# l'Edizione Buio sul blocco in mezzo al Dritto, gli stendardi della Terrazza
+	world.figure("stendardo_edizione_buio", Vector3(12.5, 0.35, 10.04), 2.0)
+	if not "grazio" in Run.party: grazio = world.person("ser_grazio", at(C.grazio))
+	banditrice = world.person("banditrice_del_curvo", at(C.banditrice))
+	world.figure("stendardo_vigilia", at(C.stendardo_vigilia) + Vector3(0, 0.2, -0.3))
+	# lo stendardo lungo, steso sulla torre del Curvo: lo scivolo dalla Sala alla piazza
+	var lungo := world.figure("stendardo_vigilia_lungo", Vector3(21.5, WALL_TOP(), 3.2))
+	lungo.rotation = Vector3(-PI / 2, 0, 0); lungo.offset = Vector2(0, -176); lungo.position.z = 3.2
+	# il balcone della Signora, non solido, sopra lo sbocco del Dritto
+	var bp := at(L.signora.at)
+	world.figure("balcone_signora_fronte", bp + Vector3(0, L.signora.elevation - 1.25, 0.4))
+	signora = world.person("signora_dei_prodigi", bp + Vector3(0, L.signora.elevation - 0.2, 0.15), false)
+	world.glow(bp + Vector3(0, L.signora.elevation + 0.8, 0), Color("ffd9a0"), 2.0, 0.35)
+	# Mastro Toppa: le gambe spuntano dal varco del Congegno, verso la camera
+	var gap := Vector3(12.5, 0, float(world.congegno_box.end.y) + 0.06)
+	toppa = world.person("mastro_toppa_sotto", gap, false)
+	lenti = world.figure("lenti_sotto_congegno", gap + Vector3(0, 0.2, 0.01), 1.0, Vector2i(2, 1))
+	# Sibilla, il suo sigillo a terra, la targa
+	sibilla = world.figure("sibilla_idle", at(C.sibilla) + Vector3(0, world.plinth_h, 0.9), 2.0, Vector2i(2, 1))
+	var seal := world.figure("sibilla_fermati_qui", at([12, 21]) + Vector3(0, 0.02, 0)); seal.rotation = Vector3(-PI / 2, 0, 0); seal.offset = Vector2.ZERO
+	world.glow(at(C.sibilla) + Vector3(0, 2.4, 1.0), Color("ffd9a0"), 3.0, 0.35)
+	procession.append(world.figure("carro_senza_rotelle" if inv.has("rotelle") else "carro_processione", Vector3.ZERO))
+	for i in 4: procession.append(world.figure("portatore_cammina", Vector3.ZERO, 1.0, Vector2i(4, 1)))
+	world.figure("registro_delle_notti", at(C.registro) + Vector3(0, 0, -0.2), 2.0)
+	world.figure("progetto_centrale", at(C.centrale) + Vector3(0, 0, 0.1), 2.0)
+	world.figure("ruolino_processioni", at(C.ruolino_processioni))
+	if not inv.has("tavola_di_legno"): tavola = world.figure("tavola_di_legno", at(C.tavola) + Vector3(0, 0, 0.2))
+	if not flags.has("carillon"): carillon = world.figure("carillon_sotto_telo", at(C.carillon))
+	# il cestino: se la partita è stata salvata a metà, ricomincia da capo o resta in mano
+	if not flags.has("cestino_preso") and not flags.has("cestino_dato"): flags.erase("cestino_cala"); flags.erase("cestino_giu")
+	if flags.has("cestino_preso"): cestino_mano = world.figure("cestino_in_mano", hero.position if hero else Vector3.ZERO)
+	if int(Run.s.get("minimo_at", 0)) == 1 and not flags.has("minimo"): minimo = world.person("minimo", at(C.minimo))
+	if not flags.has("timido_fatto"):
+		timido = world.figure("puzzle/folla_2", at(C.timido), 1.0, Vector2i(4, 9))
+	miccia = world.figure("miccia", at(C.miccia))
+	for i in int(counts.get("arms", 0)): add_arm(i)
+	make_targets()
+
+func WALL_TOP() -> float: return World.WALL_H + 0.03
+
+func place_lanternaio() -> void:
+	var p: Array = L.lanternaio.dopo_la_caduta
+	if flags.has("finale"): p = L.lanternaio.al_portone_finale
+	elif flags.has("leggenda"): p = L.lanternaio.se_lo_cerchi
+	elif flags.has("piazza"): p = L.lanternaio.leggenda_in_piazza
+	lanternaio.position = at(p)
 
 func sync_followers() -> void:
 	for f in followers: world.remove(f)
@@ -142,212 +222,419 @@ func sync_followers() -> void:
 		followers.append(world.person(Party.HEROES[id].sprite, hero.position))
 
 # tutto ciò con cui si può interagire
-func make_targets(sib: Sprite3D) -> void:
+func make_targets() -> void:
 	var add := func(o: Dictionary): targets.append(o)
 	add.call({"id": "lanternaio", "fig": lanternaio, "label": "Parla", "act": talk_lanternaio})
-	for b in banditori: add.call({"id": b.id, "fig": b.s, "label": "Parla", "on": func(): return flags.has("piazza"), "act": talk_banditore.bind(b)})
-	for s in L.signs: add.call({"id": s.id, "pos": at(s.at) + Vector3(0, 0, 0.6 if s.id == "stella" else 0.0), "label": "Guarda", "act": sign.bind(s)})
-	add.call({"id": "edizione_buio", "pos": at([9, 9]), "label": "Leggi", "on": func(): return not talked.has("edizione_buio"),
-		"act": func(): trace("edizione_buio", [n("Sul balcone del Dritto, lo stendardo nuovo di zecca."), w("banditore_magenta", "Edizione Buio! La Vigilia come non l'avete mai vista!"), n("Nessuno vuole riaccendere la Stella. Spenta funziona meglio.")])})
-	add.call({"id": "sibilla", "pos": Vector3(10.5, 0, 23.1), "reach": 1.2, "label": "Ascolta", "act": talk_sibilla})
-	add.call({"id": "toppa", "pos": Vector3(10.5, 0, 25.6), "reach": 1.4, "priority": true, "label": "Parla", "act": talk_toppa})
-	add.call({"id": "grazio", "pos": at(L.grazio), "label": "Parla", "on": func(): return grazio != null, "act": talk_grazio})
-	add.call({"id": "banco", "pos": Vector3(19.5, 0, 4.0), "label": "Incidi", "on": func(): return "grazio" in Run.party and not inv.has("nome_inciso"), "act": incidi})
-	add.call({"id": "registro", "pos": at(L.heart.at), "label": func(): return "Leggi" if lens() else "Guarda", "act": registro})
-	add.call({"id": "tavola", "pos": at(L.tavola) + Vector3(0, 0, 0.2), "label": func(): return "Raccogli" if lens() else "Guarda", "on": func(): return not inv.has("tavola_di_legno"), "act": take_tavola})
-	add.call({"id": "carillon", "pos": at(L.carillon), "label": "Guarda", "on": func(): return not flags.has("carillon"), "act": take_carillon})
-	add.call({"id": "signora", "pos": at(L.signora.talk_from), "reach": 1.3, "priority": true, "label": func(): return "Dona" if flags.has("carillon") and not flags.has("carillon_dato") else "Parla",
-		"on": func(): return flags.has("piazza"), "act": talk_signora})
+	for b in banditori: add.call({"id": b.id, "fig": b.s, "label": "Parla", "on": func(): return flags.has("piazza") and photo_t < 0, "act": talk_banditore.bind(b)})
+	add.call({"id": "banditrice", "fig": banditrice, "label": "Parla", "act": talk_banditrice})
+	add.call({"id": "stella", "pos": at(C.stella) + Vector3(0, 0, 0.6), "label": "Guarda", "act": look_at.bind("stella")})
+	add.call({"id": "targa", "pos": at([12, 17]), "label": "Leggi", "act": look_at.bind("targa")})
+	add.call({"id": "centrale", "pos": at(C.centrale), "label": "Guarda", "act": look_at.bind("centrale")})
+	add.call({"id": "quasi", "pos": at(C.quasi), "label": "Guarda", "act": look_at.bind("quasi")})
+	add.call({"id": "archivio", "pos": at(C.archivio), "label": "Guarda", "act": look_at.bind("archivio")})
+	add.call({"id": "ruolino", "pos": at(C.ruolino_processioni), "label": "Leggi", "act": read_ruolino})
+	add.call({"id": "sibilla", "pos": at([12, 21]), "reach": 1.2, "label": "Ascolta", "act": talk_sibilla})
+	add.call({"id": "toppa", "pos": at(C.toppa), "reach": 1.5, "priority": true, "label": "Parla", "act": talk_toppa})
+	add.call({"id": "grazio", "pos": at(C.grazio), "label": "Parla", "on": func(): return grazio != null, "act": talk_grazio})
+	add.call({"id": "finestra", "pos": at(C.stendardi_sala) + Vector3(0, 0, 0.4), "label": "Guarda", "on": func(): return grazio != null and flags.has("grazio_visto"), "act": banners})
+	add.call({"id": "scivolo", "pos": at(L.slide.da), "reach": 1.2, "priority": true, "label": "Scivola", "on": func(): return "grazio" in Run.party and sliding < 0, "act": slide})
+	add.call({"id": "registro", "pos": at(C.registro), "label": func(): return "Leggi" if lens() else "Guarda", "act": registro})
+	add.call({"id": "tavola", "pos": at(C.tavola) + Vector3(0, 0, 0.2), "label": func(): return "Raccogli" if lens() else "Guarda", "on": func(): return not inv.has("tavola_di_legno"), "act": take_tavola})
+	add.call({"id": "carillon", "pos": at(C.carillon), "label": "Guarda", "on": func(): return not flags.has("carillon"), "act": take_carillon})
+	add.call({"id": "signora", "pos": at(L.signora.talk_from), "reach": 1.3, "priority": true,
+		"label": func(): return "Dona" if flags.has("carillon") and not flags.has("carillon_dato") else "Parla",
+		"on": func(): return flags.has("piazza") and photo_t < 0 and cestino == null, "act": talk_signora})
 	add.call({"id": "carro", "fig": procession[0], "reach": 1.8, "priority": true, "label": "Prendi",
-		"on": func(): return not inv.has("rotelle") and bowing and bow_t <= L.procession.grab, "act": take_rotelle})
+		"on": func(): return not inv.has("rotelle") and bowing and bow_t <= grab_window() and photo_t < 0, "act": take_rotelle})
 	add.call({"id": "minimo", "fig": minimo, "label": "Parla", "on": func(): return minimo != null, "act": talk_minimo})
+	add.call({"id": "timido", "fig": timido, "label": "Parla", "on": func(): return timido != null and not flags.has("timido_segue"), "act": talk_timido})
+	add.call({"id": "cestino", "fig_fn": func(): return cestino, "label": "Prendi", "priority": true, "reach": 1.4,
+		"on": func(): return cestino != null and not dlg.is_open and cestino.position.y < 0.7, "act": take_cestino})
+	add.call({"id": "miccia", "pos": at(C.miccia), "label": "Accendi", "on": func(): return flags.has("piazza"), "act": light_fuse})
 
 func lens() -> bool: return Run.active == "grazio"
+func grab_window() -> float: return L.procession.grab_long if flags.has("ruolino") else L.procession.grab
 
 func where(tg: Dictionary) -> Vector3:
 	var f = tg.get("fig")
+	if tg.has("fig_fn"): f = tg.fig_fn.call()
 	if f != null and is_instance_valid(f): return f.position
 	return tg.get("pos", Vector3(-99, 0, -99))
 
-# ------------------------------------------------------------------ copione
+# ------------------------------------------------------------------ 3. il Lanternaio arriva tardi
 func intro() -> void:
 	if talked.has("intro"): return
 	var t0 := Time.get_ticks_msec()
-	# la caduta, la presa e Riga uno li racconta già l'apertura a freddo (screens/caduta.gd)
-	say([w("lanternaio", "Il primo giorno. Bel tempismo."),
-		w("lanternaio", "Quello è lo Scrigno della Vigilia: ricorda ogni viaggio. Stanotte nessuno gliene ha dato uno da ricordare, e la Stella si è spenta."),
-		w("lanternaio", "Va portato alla Forgia di Pero prima di mezzanotte. Cinque Canti, uno per ora. Io racconto, tu cammini."),
-		w("lanternaio", "I tuoi compagni li ritroverai lungo la strada. Uno per Canto, più o meno.")], func():
+	scripted = true
+	Audio.sfx("motivo_lanternaio")
+	say([w("lanternaio", "Cos'ho perso?"), n("Vede lo Scrigno."), w("lanternaio", "Ah. Il primo giorno. Bel tempismo."),
+		{"choices": [{"text": "Chi sei, tu?", "reply": [w("lanternaio", "Quello che racconta. Di solito dopo. Corri.")]},
+			{"text": "Hai perso la Stella.", "reply": [w("lanternaio", "L'ho vista. Da lontano. Ottima visuale. Corri.")]},
+			{"text": "(Stringi lo Scrigno)", "silent": true, "reply": [w("lanternaio", g("Bravo. Tienilo stretto e corri.", "Brava. Tienilo stretto e corri."))]}]}], func():
+		scripted = false
 		talked["intro"] = true
-		Run.note("Come si arriva a Pero: cinque Canti, uno per ora, dalla Cittadella alla Forgia. Prima di mezzanotte.")
-		var after := [w("banditore_magenta", "Eccola! Edizione Buio! La Vigilia come non l'avete mai vista!"),
-			w("banditore_rosso", "Lo Scrigno! Ci serve per la foto ufficiale!"),
-			n("Giù per le scale del Dritto. Gli stendardi si srotolano a tempo: passa quando si alzano.")]
-		if Time.get_ticks_msec() - t0 < 9000: after.push_front(w("lanternaio", "Va bene. Saltate pure. Non è che ci ho messo una vita."))
-		say(after, func(): chasing = true; set_objective("Scendi le scale del Dritto fino alla piazza")))
+		Run.note("Il primo giorno. Lo Scrigno della Vigilia ricorda ogni viaggio, e stanotte nessuno gliene ha dato uno da ricordare.")
+		set_objective(objective_text())
+		bubbles.pop(banditori[0].s, "Lo Scrigno! Ci serve per la foto ufficiale!", "banditore")
+		if Time.get_ticks_msec() - t0 < 5000: later(2.6, func(): bubbles.pop(lanternaio, "Va bene. Saltate pure. Non è che ci ho messo una vita.", "lanternaio"))
+		# il primo passo guidato: un cerchio d'oro a terra, sparisce al primo passo
+		circle = world.glow(at([12, 6]) + Vector3(0, 0.05, 0), Color("ffd23f"), 1.6, 0.8)
+		chasing = true
+		save())
 
 func enter_piazza() -> void:
 	flags["piazza"] = true
 	chasing = false
 	for b in banditori: b["walk_home"] = true
-	world.swap(signora, "signora_mano_alzata")
-	say([n("La piazza. Sibilla, enorme e gentile, parla a chi si ferma. Nessuno si ferma."),
-		n("Sul balcone più alto, la Signora dei Prodigi alza la mano. La piazza si zittisce."),
-		w("signora", "Riaccendiamola qui, stasera, e più grande di prima."),
-		n("Applausi. Poi, da sotto il Congegno che sigilla il portone, parte subito un martelletto."),
-		w("toppa", "Un attimo. Ci sono.")], func():
-		world.swap(signora, "signora_dei_prodigi")
+	scripted = true
+	bubbles.pop(banditori[0].s, "Il Prodigio dell'anno! Uno a testa!", "banditore")
+	set_objective("")
+	later(1.6, func():
+		var gm := Gesto.new("marsupio"); overlay(gm)
+		gm.done.connect(func(_r):
+			flags["marsupio"] = true
+			refresh_bag()
+			world.swap(signora, "signora_mano_alzata")
+			Audio.music_once("momento_signora"); music_hold = t + 9.0
+			bubbles.pop(signora, "Riaccendiamola qui. Stasera. E più grande di prima.", "signora", 3.2)
+			later(3.4, func():
+				world.swap(signora, "signora_dei_prodigi")
+				bubbles.pop(toppa, "Bacio le mani.", "toppa")
+				later(2.4, func():
+					Audio.sfx("motivo_toppa")
+					bubbles.pop(toppa, "Un attimo. Ci sono.", "toppa")
+					later(1.8, legend)))))
+
+func legend() -> void:
+	lanternaio.position = at(L.lanternaio.leggenda_in_piazza) + Vector3(-0.8, 0, -0.4)
+	Audio.sfx("motivo_lanternaio")
+	say([w("lanternaio", "Cos'ho perso? Niente, vedo. Quello è lo Scrigno della Vigilia: va riportato alla Forgia di Pero entro mezzanotte."),
+		w("lanternaio", "Cinque Canti. Facile."), n("Guarda il marsupio."), w("lanternaio", "Già che ci sei, ritrova la Compagnia. E togliti quel marsupio.")], func():
+		scripted = false
+		flags["leggenda"] = true
+		Run.note("La mappa dei Canti: la Cittadella, il Vallo, la Fiera, la Piana della Nebbia, la Forgia di Pero. Cinque ore, prima di mezzanotte.")
+		gain_xp(Party.XP.talk, "la leggenda")
+		place_lanternaio()
 		set_objective(objective_text()); save())
 
 func objective_text() -> String:
-	var tr := traces()
-	if tr < 3: return "Capisci chi ha chiuso la Cittadella · tracce %d/3" % tr
-	if not "grazio" in Run.party: return "Sali al Curvo: nella Sala della Lanterna c'è qualcuno"
-	if not flags.has("dono"): return "Prepara un dono per Mastro Toppa · %d/3" % inv.size()
-	return "Il dono è pronto. Torna da Mastro Toppa"
+	if not flags.has("piazza"): return "Scendi le scale del Dritto"
+	if not talked.has("congegno"): return "Il portone è chiuso: da chi?"
+	if not "grazio" in Run.party: return "Qualcuno non è sceso dal Curvo"
+	if not flags.has("cuore"): return "Cosa fa Toppa di notte?"
+	if not flags.has("dono"): return "Un dono per chi lavora da sotto · %d/3" % gift_parts()
+	return "Aiuta la folla: torna da Mastro Toppa"
+
+func gift_parts() -> int:
+	var c := 0
+	for k in ["tavola_di_legno", "nome_inciso", "rotelle"]: if inv.has(k): c += 1
+	return c
 
 func traces() -> int:
 	var c := 0
 	for k in ["edizione_buio", "giro_processione", "congegno"]: if talked.has(k): c += 1
 	return c
 
-func trace(id: String, lines: Array) -> void:
-	if talked.has(id): say(lines); return
+func trace_done(id: String, why: String) -> void:
 	talked[id] = true
-	say(lines, func():
-		gain_xp(Party.XP.trace, "traccia chiave")
-		Run.note(L.traces[id])
-		if traces() == 3:
-			Run.note(L.truth)
-			later(0.5, func(): toast("La verità del Canto", L.truth))
-		set_objective(objective_text()); save())
+	gain_xp(Party.XP.trace, why)
+	if traces() == 3:
+		Run.note(L.truth)
+		later(0.6, func(): toast("La verità del Canto", L.truth))
+	set_objective(objective_text()); save()
 
-func talk_lanternaio() -> void:
-	if "grazio" in Run.party: say([w("lanternaio", "Il portone lo apre solo chi l'ha chiuso. E lui non lo sa ancora.")])
-	elif flags.has("piazza"): say([w("lanternaio", "In cima al Curvo c'è la Sala della Lanterna. L'unico posto ordinato della Cittadella. Qualcuno non è sceso.")])
-	else: say([w("lanternaio", "Giù. Le scale sono di là. Io vi raggiungo: ho un mantello da proteggere.")])
+# ------------------------------------------------------------------ 6. le tre tracce
+func edizione_buio() -> void:
+	# la traccia si conta da sola, passando sotto il balcone del Dritto
+	bubbles.pop(banditori[0].s, "Edizione Buio! La Vigilia come non l'avete mai vista!", "banditore")
+	Run.note("L'Edizione Buio: nessuno vuole riaccendere la Stella. Spenta vende meglio.")
+	trace_done("edizione_buio", "traccia")
 
-func talk_banditore(b: Dictionary) -> void:
-	var first := not talked.has(b.id)
-	talked[b.id] = true
-	var lines := []
-	for x in b.talk: lines.append(w(b.id, x))
-	say(lines, func(): if first: gain_xp(Party.XP.talk, "ascolto"))
-
-func sign(s: Dictionary) -> void:
-	var first := not talked.has(s.id)
-	talked[s.id] = true
-	var lines := []
-	for x in s.talk: lines.append(n(x))
-	say(lines, func(): if first: gain_xp(Party.XP.sign, "sguardo"); Run.note(" ".join(s.talk)))
-
-func talk_sibilla() -> void:
-	var first := not talked.has("sibilla")
-	talked["sibilla"] = true
-	var line := "Chi corre vede le insegne. Chi cammina vede le persone." if Run.s.look == "f" else "Ogni strada ha due direzioni. Quasi nessuno guarda la seconda."
-	var lines := [w("sibilla", line)]
-	lines.append(w("grazio", "Kerning discutibile. Ma ha ragione.") if "grazio" in Run.party else n("Le Processioni le passano davanti, si inchinano e tirano dritto."))
-	say(lines, func(): if first: gain_xp(5, "ascolto"); Run.note("Sibilla: «%s»" % line))
-
+# ------------------------------------------------------------------ 7. Mastro Toppa
 func talk_toppa() -> void:
-	var lead := [w("grazio", "Tre piani. Per una lanterna.")] if Run.active == "grazio" else []
+	if flags.has("cestino_preso"): return give_cestino()
+	if flags.has("timido_segue"): return timido_scene()
+	var lead := []
+	if Run.active == "grazio" and not talked.has("grazio_congegno"):
+		talked["grazio_congegno"] = true
+		lead = [w("grazio", "Tre piani. Per una lanterna."), w("toppa", "Quattro, con la cantina."), w("grazio", "Mi gira la testa.")]
 	if not talked.has("congegno"):
-		var l := [n("Il Congegno è alto tre piani e sigilla il portone. Da sotto spuntano due gambe. Un mazzo di chiavi tintinna.")]
+		var l := [n("Il Congegno è alto tre piani e sigilla il portone. Da sotto spuntano due gambe, e il riflesso di due lenti spesse.")]
 		l.append_array(lead)
 		l.append_array([w("toppa", "Un attimo. Ci sono."),
 			{"choices": [{"text": "Ti serve una mano?", "reply": [w("toppa", "Come la vedi?"), n("Non aspetta la risposta.")]},
-				{"text": "Basterebbe aprire il portone.", "reply": [w("toppa", "Aprirlo? Me lo costruisco.")]}]},
-			w("toppa", "Lei l'ha chiesta qui. Da qui la riaccendo. Me la costruisco.")])
-		trace("congegno", l); return
+				{"text": "Basterebbe aprire il portone.", "reply": [w("toppa", "Aprirlo? Me lo costruisco.")]},
+				{"text": "(Resta in silenzio)", "silent": true, "reply": [w("toppa", "Vuoi sapere se esco. No. Però grazie di averlo chiesto.")]}]},
+			w("toppa", "Lei l'ha chiesta qui. Da qui la riaccendo."), w("toppa", "Domanda. E chi non arriva al balcone?")])
+		say(l, func():
+			Run.note("Il Congegno: lei l'ha chiesta qui, e lui la riaccende da qui. Da solo, da sotto.")
+			trace_done("congegno", "traccia"))
+		return
 	var l2 := lead.duplicate()
-	l2.append_array([w("toppa", "Il Congegno lo sto finendo io. Se vuoi aiutare, guarda la folla: è lei che lo inceppa."),
-		{"choices": [{"text": "Ci provo.", "action": "puzzle", "reply": [w("toppa", "Ci sono.")]},
-			{"text": "Non ancora.", "reply": [w("toppa", "Un attimo, allora.")]}]}])
+	l2.append(w("toppa", bubbles.next_line("toppa", ["La serratura del portone l'ho fatta io. Vediamo se regge.",
+		"Ho fatto una macchina che compila il modulo. Adesso serve un modulo per la macchina.",
+		"C'è una cosa nel deposito. Non guardarla. Non è pronta."])))
+	l2.append({"choices": [{"text": g("Sono pronto.", "Sono pronta."), "action": "puzzle", "reply": [w("toppa", "Ci sono.")]},
+		{"text": "Non ancora.", "reply": [w("toppa", "Un attimo, allora.")]},
+		{"text": "(Resta in silenzio)", "silent": true, "reply": [w("toppa", g("Non è pronto. Lo dico io per lui. Torna dopo.", "Non è pronta. Lo dico io per lei. Torna dopo."))]}]})
 	say(l2, func(a): if a == "puzzle": start_puzzle())
 
+# ------------------------------------------------------------------ 8. la Signora dei Prodigi
+func talk_signora() -> void:
+	if flags.has("carillon") and not flags.has("carillon_dato"): return give_carillon()
+	var lines := []
+	if flags.has("marsupio") and not talked.has("signora_marsupio"):
+		talked["signora_marsupio"] = true; lines.append(w("signora", "Visto? Qualcuno lo mette."))
+	elif flags.has("carillon_dato"): lines.append(w("signora", "Lo tengo io. Non ditelo a nessuno."))
+	elif flags.has("stendardo_caduto"): flags.erase("stendardo_caduto"); lines.append(w("signora", "La gestiamo."))
+	else: lines.append(w("signora", bubbles.next_line("signora", ["Più grande di prima. Si può sempre.",
+		"Per domani, si può?"])))
+	var first := not talked.has("signora")
+	talked["signora"] = true
+	say(lines, func(): if first: gain_xp(Party.XP.talk, "ascolto"))
+
+func give_carillon() -> void:
+	# nessun narratore: lei guarda i fuochi, tu carichi il carillon, la musica parte mentre giri
+	bubbles.pop(signora, "Previsto.", "signora")
+	later(1.4, func():
+		var gm := Gesto.new("carillon"); overlay(gm)
+		gm.done.connect(func(_r):
+			flags["carillon_dato"] = true
+			var lines := [w("signora", "Questo non l'ho chiesto."), w("toppa", "Appunto."), w("signora", "Questa non la gestisco.")]
+			if not flags.has("puzzle_fatto"):
+				flags["aiuto_signora"] = true
+				lines.append(w("signora", "Rimetterà un pezzo. Lo fa sempre. Aspetta che passi."))
+			say(lines, func():
+				gain_xp(20, "dono nascosto")
+				Run.note("Il carillon finito, dato alla Signora dei Prodigi. «Questo non l'ho chiesto.» «Appunto.»")
+				Run.s.albo["carillon"] = true
+				refresh_bag(); save())))
+
+# ------------------------------------------------------------------ 9. i Banditori
+func talk_banditore(b: Dictionary) -> void:
+	var first := not talked.has(b.id)
+	talked[b.id] = true
+	var line: String = bubbles.next_line(b.id, b.talk)
+	if line.begins_with("Non passate"): flags["aiuto_banditore"] = true
+	say([w(b.id, line)], func(): if first: gain_xp(Party.XP.talk, "ascolto"))
+
+func talk_banditrice() -> void:
+	if not talked.has("banditrice"):
+		say([n("Sotto l'unico stendardo con una parola sola: Vigilia."), w("banditrice", "Ti piace il mio stendardo?"),
+			{"choices": [{"text": "È bellissimo.", "reply": [w("banditrice", "Lo so. Ma sentirlo da qualcuno che non è pagato fa piacere.")]},
+				{"text": "Dice poco.", "reply": [w("banditrice", "Dice quello che serve. Gli altri ci aggiungono il resto, in grassetto.")]},
+				{"text": "(Resta in silenzio)", "silent": true, "reply": [w("banditrice", "Hai letto e hai capito. È tutto quello che chiedo.")]}]}], func():
+			talked["banditrice"] = true; gain_xp(Party.XP.talk, "una parola sola"); save())
+		return
+	if "grazio" in Run.party and not talked.has("banditrice_grazio"):
+		talked["banditrice_grazio"] = true
+		say([w("grazio", "Qui ci arrivano."), w("banditrice", "Lo so.")]); return
+	say([w("banditrice", "Hai letto e hai capito. È tutto quello che chiedo.")])
+
+# ------------------------------------------------------------------ 10. Sibilla
+func talk_sibilla() -> void:
+	var first := not talked.has("sibilla")
+	talked["sibilla"] = true
+	sib_talk = 3.0
+	var lines := []
+	if "grazio" in Run.party and Run.active == "grazio" and not talked.has("sibilla_grazio"):
+		talked["sibilla_grazio"] = true
+		lines = [w("sibilla", g("Ogni strada ha due direzioni. Quasi nessuno guarda la seconda.", "Chi corre vede le insegne. Chi cammina vede le persone.")),
+			w("grazio", "Kerning discutibile. Ma ha ragione.")]
+	else:
+		lines = [w("sibilla", bubbles.next_line("sibilla", [g("Benvenuto! Il consiglio di Sibilla: non fermatevi davanti a Sibilla.", "Benvenuta! Il consiglio di Sibilla: non fermatevi davanti a Sibilla."),
+			g("Ogni strada ha due direzioni. Quasi nessuno guarda la seconda.", "Chi corre vede le insegne. Chi cammina vede le persone."),
+			"Chiedimi qualsiasi cosa. Risponderò con entusiasmo a una domanda simile."]))]
+	say(lines, func():
+		if first:
+			gain_xp(5, "ascolto")
+			later(0.4, func(): bubbles.pop(lanternaio, "Ha ragione. Infatti nessuno l'ascolta.", "lanternaio")))
+
+# ------------------------------------------------------------------ 11. Ser Grazio
 func talk_grazio() -> void:
-	if flags.has("puzzle_seen"):
-		say([w("grazio", "Guarda le lettere, non gli stendardi.")], banners); return
-	flags["puzzle_seen"] = true
+	if flags.has("grazio_visto"):
+		say([w("grazio", "Guarda gli spazi, non le lettere.")], banners); return
+	flags["grazio_visto"] = true
 	say([n("La Sala della Lanterna. L'unico posto ordinato e silenzioso della Cittadella."),
 		w("grazio", "Non scendo per quelle scale. Non con quegli stendardi."),
-		w("grazio", "Da questa finestra se ne vedono cinque. Uno ha una lettera fuori posto. Di un pixel."),
+		w("grazio", "Da questa finestra se ne vedono cinque. Uno ha gli spazi sbagliati. Si vede, se guardi."),
 		w("grazio", "Trovalo, e vengo con te.")], func(): gain_xp(Party.XP.talk, "ascolto"); banners())
 
-# l'enigma dei cinque stendardi: si guardano da vicino e se ne tocca uno
 func banners() -> void:
-	puzzle_open = true
-	var ov := ColorRect.new(); ov.color = Color(Game.INK, 0.94); ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(ov)
-	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 22); ov.add_child(v)
-	v.add_child(Game.title("Cinque stendardi", 22))
-	var hint := Game.label("Uno ha una lettera fuori posto. Toccalo.", 15, Color("cfd8e3"), Game.inter_i); v.add_child(hint)
-	var row := HBoxContainer.new(); row.alignment = BoxContainer.ALIGNMENT_CENTER; row.add_theme_constant_override("separation", 10); v.add_child(row)
-	var order := [0, 1, 2, 3, 4]; order.shuffle()
-	for idx in order:
-		var b := TextureButton.new(); b.texture_normal = Game.tex(L.banners.names[idx]); b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		b.ignore_texture_size = true; b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED; b.custom_minimum_size = Vector2(80, 176)
-		if idx == L.banners.wrong: _banner_ok = func(): ov.queue_free(); puzzle_open = false; grazio_joins()
-		b.pressed.connect(func():
-			if idx == L.banners.wrong:
-				ov.queue_free(); puzzle_open = false; grazio_joins()
-			else:
-				hint.text = L.banners.wrong_pick; hint.add_theme_color_override("font_color", Game.GOLD)
-				var tw := create_tween(); tw.tween_property(b, "position:x", b.position.x + 6, 0.05); tw.tween_property(b, "position:x", b.position.x, 0.05))
-		row.add_child(b)
-	var cc := CenterContainer.new(); cc.add_child(Game.button("Più tardi", func(): ov.queue_free(); puzzle_open = false, 200, 48, 16, true)); v.add_child(cc)
+	var gm := Gesto.new("stendardi"); overlay(gm)
+	gm.done.connect(func(r): if r == true: grazio_joins())
 
 func grazio_joins() -> void:
-	say([w("grazio", L.banners.right_pick), w("grazio", "Andiamo. Ma le scale le scelgo io.")], func():
+	scripted = true
+	lanternaio.position = at(C.grazio) + Vector3(-1.4, 0, 0.6)
+	say([w("grazio", "Hai guardato."), w("lanternaio", "Firma qui, già che ci sei."),
+		{"choices": [{"text": "(Porgi lo Scrigno a Ser Grazio)", "silent": true, "reply": [n("Ser Grazio guarda il sigillo dello Scrigno."), w("grazio", "Quelle le ho incise io.")]}]},
+		w("grazio", "Io non firmo."), n("Tira fuori un tipometro d'ottone e misura il foglio."), n("..."),
+		w("grazio", "Ma vengo. Le misure tornano."), n("Guarda il marsupio. Non dice niente."),
+		w("grazio", "Le scale si scendono una riga alla volta. Dal bordo, non prima.")], func():
+		scripted = false
 		Run.recruit("grazio")
+		Audio.sfx("motivo_grazio")
 		world.remove(grazio); grazio = null
 		sync_followers()
-		gain_xp(Party.XP.recruit, "")
-		flags["lanternaio_porta"] = true
-		lanternaio.position = at(L.lanternaio.exit)
-		toast("Ser Grazio si unisce", "Ti insegna Guarda meglio: tocca il suo ritratto in basso, o premi Q, per vedere quello che gli altri non vedono.")
+		gain_xp(Party.XP.recruit, "Ser Grazio")
+		place_lanternaio()
+		Run.note("Ser Grazio si è unito. Non firma niente, ma ha misurato il foglio: le misure tornano.")
+		toast("Ser Grazio si unisce", "Ti insegna Guarda meglio e Una riga alla volta: tocca il suo ritratto, o premi Q.")
+		later(4.2, func(): toast("Lo stendardo Vigilia", "Dalla finestra della Sala si scende in piazza scivolando. Tocca Scivola."))
 		refresh_party(); set_objective(objective_text()); save())
 
+# ------------------------------------------------------------------ lo scivolo e la foto ufficiale
+func slide() -> void:
+	if busy() or sliding >= 0: return
+	sliding = 0.0
+	hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_scivola"); hero.hframes = 2; hero.vframes = 1
+	path.clear()
+	Audio.sfx("sfx_scivolo")
+	bubbles.pop(followers[0] if not followers.is_empty() else hero, "Con questo sì. Ci si arriva.", "grazio")
+	later(1.2, func(): bubbles.pop(banditrice, "Piano con le pieghe!", "banditrice"))
+
+func update_slide(dt: float) -> void:
+	sliding += dt
+	var a := at(L.slide.da); var b := at(L.slide.a)
+	var top := Vector3(21.5, WALL_TOP(), 13.4)
+	var u: float = minf(1.0, sliding / float(L.slide.durata_s))
+	var p: Vector3
+	if u < 0.8: p = a.lerp(top, u / 0.8); p.y = lerpf(0.0, WALL_TOP(), minf(1.0, u * 6.0))
+	else: p = top.lerp(b, (u - 0.8) / 0.2)
+	hero.position = p; hero.frame = int(sliding * 8) % 2
+	for f in followers: f.position = p + Vector3(0, 0, -0.6)
+	if u >= 1.0:
+		sliding = -1.0
+		hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet"); hero.hframes = 6; hero.vframes = 3
+		hero.position = b
+		trail.clear()
+		if not flags.has("foto"): start_photo()
+
+func start_photo() -> void:
+	flags["foto"] = true
+	photo_t = 0.0
+	var P: Dictionary = L.photo
+	banditori[0].s.position = at(L.banditore.ronda[1])   # dal capo della ronda più vicino allo scivolo
+	for bd in banditori: bd["walk_home"] = false
+	bubbles.pop(banditori[0].s, "La foto ufficiale!", "banditore")
+	toast("La foto ufficiale", "Nasconditi nella Processione e raggiungi la porta di rame del laboratorio.")
+
+func in_procession() -> bool:
+	for p in procession:
+		if Vector2(p.position.x - hero.position.x, p.position.z - hero.position.z).length() < 0.95: return true
+	return false
+
+func update_photo(dt: float, b: bool) -> void:
+	if b: return
+	photo_t += dt
+	var hidden := in_procession()
+	if hidden and int(photo_t * 10) % 40 == 0:
+		bubbles.pop(procession[2], bubbles.next_line("portatori_foto", ["Tieni il passo.", "Non guardare l'obiettivo. Noi non lo guardiamo da anni.", "Chi è il nuovo? Ah, gira anche lui."]), "portatore")
+	for bd in banditori:
+		var s: Sprite3D = bd.s
+		if photo_t < 1.0: continue
+		var tg: Vector3 = hero.position if not hidden else bd.home
+		var d := Vector2(tg.x - s.position.x, tg.z - s.position.z)
+		if d.length() > 0.05:
+			s.position += Vector3(d.x, 0, d.y).normalized() * minf(d.length(), SPEED * 1.2 * dt); s.flip_h = d.x < 0
+		if not hidden and Vector2(hero.position.x - s.position.x, hero.position.z - s.position.z).length() < 0.6:
+			return photo_caught()
+	var lab: Array = L.doors.laboratorio.at
+	if hero.position.x < lab[0] + 1.0 and absf(hero.position.z - (lab[1] + 0.5)) < 1.6:
+		end_photo(false)
+
+func photo_caught() -> void:
+	photo_t = -1.0
+	frozen = 5.0
+	Run.s.albo["foto"] = "presa"
+	var gm := Gesto.new("foto"); add_child(gm)
+	gm.done.connect(func(_r): end_photo(true))
+
+func end_photo(caught: bool) -> void:
+	photo_t = -1.0
+	for bd in banditori: bd["walk_home"] = true
+	if caught:
+		Run.note(g("Foto ufficiale dell'Edizione Buio. Ci sei anche tu, venuto malissimo.", "Foto ufficiale dell'Edizione Buio. Ci sei anche tu, venuta malissimo."))
+	else:
+		Run.s.albo["foto"] = "sfuggita"
+		Run.note("Foto ufficiale dell'Edizione Buio. In fondo, un portatore che ti somiglia.")
+		gain_xp(10, "sfuggito" if not lei() else "sfuggita")
+	save()
+
+# ------------------------------------------------------------------ 12. il laboratorio
 func registro() -> void:
 	if not lens():
-		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
-	var first := not flags.has("cuore")
-	flags["cuore"] = true
-	var lines := []
-	for x in L.heart.talk: lines.append(n(x))
-	lines.append(w("grazio", "Ogni riga è una notte. Nessuna è firmata."))
-	say(lines, func():
-		if not first: return
-		gain_xp(Party.XP.heart, "prova del cuore")
-		Run.note("Il registro delle notti: «Ore 3:12, stendardo del Dritto, aggiustato.» «Ore 2:40, fuochi della piazza, aggiustati.» «Ore 4:05, quello per lei. Quasi.»")
-		toast("La prova del cuore", "Ogni notte, da solo, aggiusta quello che la Cittadella rompe.")
-		save())
+		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida: tocca il suo ritratto, o premi Q." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
+	if flags.has("cuore"):
+		say([n("«Ore 4:05, quello per lei. Quasi.»"), w("grazio", "Le quattro e cinque. Il deposito è accanto al Congegno.")]); return
+	var gm := Gesto.new("lente", {"lines": ["«Ore 3:12, stendardo del Dritto, aggiustato.»", "«Ore 2:40, fuochi della piazza, aggiustati.»", "«Ore 4:05, quello per lei. Quasi.»"]})
+	overlay(gm)
+	gm.done.connect(func(_r):
+		flags["cuore"] = true
+		# in piazza il martelletto si ferma: si sente
+		Audio.sfx("sfx_martelletto_si_ferma")
+		Audio.music("stato_silenzio"); music_hold = t + 6.0
+		say([n("In fondo a ogni pagina, il disegno di due gambe sotto una macchina."), w("grazio", "Ogni riga è una notte. Nessuna è firmata."),
+			w("grazio", "Le quattro e cinque. Il deposito è accanto al Congegno.")], func():
+			gain_xp(Party.XP.heart, "prova del cuore")
+			Run.note("Il registro delle notti: «Ore 3:12, stendardo del Dritto, aggiustato.» «Ore 2:40, fuochi della piazza, aggiustati.» «Ore 4:05, quello per lei. Quasi.»")
+			toast("La prova del cuore", "Ogni notte, da solo, aggiusta quello che la Cittadella rompe.")
+			set_objective(objective_text()); save()))
 
 func take_tavola() -> void:
 	if not lens(): say([n("Una pila di progetti. Centrali, congegni, una candela con tre motori.")]); return
-	say([n("Sotto la pila di progetti, una tavola di legno: dritta, liscia, senza una sbavatura."), w("grazio", "Questa è fatta bene. Non è sua.")], func():
-		world.remove(tavola); tavola = null; take("tavola_di_legno", "La tavola di legno"))
+	say([n("Sotto la pila, una tavola dritta e liscia, con le quote a margine."), n("Ser Grazio la gira due volte."), w("grazio", "Questa è progettata.")], func():
+		world.remove(tavola); tavola = null; take("tavola_di_legno", "La tavola di legno")
+		# il nome, Ser Grazio lo incide sul posto
+		later(1.0, func():
+			Audio.sfx("sfx_incisione")
+			say([n("Ser Grazio prende il bulino. Misura due volte, incide una."), w("grazio", "La spaziatura, almeno, sarà giusta.")], func():
+				take("nome_inciso", "Il nome inciso"))))
+
+const LOOKS := {
+	"stella": ["Il guscio di vetro si è incrinato. Dentro non c'è più niente: lo Scrigno ce l'hai tu.", ""],
+	"targa": ["Sulla targa: «Inaugurata con grande successo.»", "Le virgolette sono dritte. Qualcuno aveva fretta di festeggiare."],
+	"centrale": ["Il progetto di una centrale. A matita: «per la candela del corridoio».", "Mi gira la testa."],
+	"quasi": ["Una dozzina di congegni a metà. Ognuno ha un cartellino: «quasi».", "La calligrafia migliora di cartellino in cartellino. I congegni no."],
+	"archivio": ["Gonfaloni arrotolati, mai usati: «Processione straordinaria».", "Etichette a mano. Le uniche cose in ordine qui sotto."],
+}
+
+func look_at(id: String) -> void:
+	var first := not talked.has(id)
+	talked[id] = true
+	var lk: Array = LOOKS[id]
+	var lines := [w("grazio", lk[1])] if Run.active == "grazio" and lk[1] != "" else [n(lk[0])]
+	say(lines, func(): if first: gain_xp(Party.XP.sign, "sguardo"); Run.note(lk[0]))
+
+# ------------------------------------------------------------------ 13. le rotelle
+func read_ruolino() -> void:
+	var lines := [n("«Giro 1: inchino a Sibilla. Giro 2: inchino a Sibilla.» Fino al giro 4.312."), n("A margine, a matita: «All'inchino il carro rallenta. Non ditelo ai tamburi.»")]
+	if Run.active == "grazio": lines.append(w("grazio", "Sempre nello stesso punto. Lì si prende."))
+	var first := not flags.has("ruolino")
+	flags["ruolino"] = true
+	say(lines, func():
+		if first:
+			gain_xp(Party.XP.sign, "il ruolino")
+			toast("Il ruolino delle Processioni", "All'inchino davanti a Sibilla il carro rallenta: per le rotelle hai mezzo secondo in più."); save())
 
 func take_rotelle() -> void:
 	procession[0].texture = Game.tex("carro_senza_rotelle")
 	take("rotelle", "Le rotelle")
-	later(0.3, func(): say([n("Il carro riparte con un sobbalzo. Nessuno se ne accorge: il corteo non guarda mai in basso.")]))
-
-func incidi() -> void:
-	if not inv.has("tavola_di_legno"):
-		say([w("grazio", "Per incidere un nome serve una tavola. Nel laboratorio dello Storto ne ho vista una, sotto una pila di progetti.")]); return
-	say([n("Ser Grazio prende il bulino. Misura due volte, incide una."), w("grazio", "La spaziatura, almeno, sarà giusta.")], func(): take("nome_inciso", "Il nome inciso"))
+	later(0.3, func():
+		say([n("Il carro riparte con un sobbalzo. Il corteo non guarda mai in basso.")], func():
+			later(1.5, func(): bubbles.pop(procession[1], "Abbiamo sempre fatto così.", "portatore"))))
 
 func take(id: String, name: String) -> void:
 	inv[id] = true
 	gain_xp(Party.XP.item, "")
 	Run.note(name + ".")
-	refresh_slots()
-	if inv.has("tavola_di_legno") and inv.has("rotelle") and inv.has("nome_inciso") and not flags.has("dono"):
+	refresh_bag()
+	if gift_parts() == 3 and not flags.has("dono"):
 		flags["dono"] = true
 		later(0.9, func():
 			gain_xp(Party.XP.gift, "il dono")
-			refresh_slots()
+			refresh_bag()
 			toast("Un carrello da meccanico", "Tavola, rotelle e un nome inciso. Per qualcuno che lavora sempre da sotto.")
 			Run.note("Il dono per Mastro Toppa: un carrello da meccanico, con il suo nome.")
 			set_objective(objective_text()); save())
@@ -355,25 +642,17 @@ func take(id: String, name: String) -> void:
 	set_objective(objective_text()); save()
 
 func take_carillon() -> void:
-	if not flags.has("cuore"): say([n("Qualcosa sotto un telo. Non è tuo, e non sai ancora di chi sia.")]); return
+	if not flags.has("cuore"): say([n("Qualcosa sotto un telo. Non è tuo.")]); return
 	flags["carillon"] = true
 	world.remove(carillon); carillon = null
-	say([n("«Ore 4:05, quello per lei. Quasi.» Sotto il telo, un carillon. Finito.")], func(): toast("Il carillon", "Portalo a chi l'ha ispirato."); save())
+	say([n("Sotto il telo, un carillon. Finito.")], func():
+		toast("Il carillon", "Nel marsupio. Portalo a chi l'ha ispirato, quando vuoi.")
+		refresh_bag(); save())
 
-func talk_signora() -> void:
-	if flags.has("carillon") and not flags.has("carillon_dato"):
-		flags["carillon_dato"] = true
-		say([n("La Signora dei Prodigi apre il carillon. La musica parte, piccola, esatta."), n("Il suo sorriso, per una volta, non è di circostanza."),
-			w("signora", "Questo non l'ho chiesto."), n("Da sotto la macchina:"), w("toppa", "Appunto.")], func():
-			gain_xp(20, "dono nascosto")
-			Run.note("Il carillon finito, dato alla Signora dei Prodigi. «Questo non l'ho chiesto.» «Appunto.»")
-			Run.s.albo["carillon"] = true; save())
-		return
-	say([w("signora", "Lo tengo io. Non ditelo a nessuno." if flags.has("carillon_dato") else "Più grande di prima. Si può sempre.")])
-
+# ------------------------------------------------------------------ 14. Minimo, 15. il Lanternaio
 func talk_minimo() -> void:
 	flags["minimo"] = true
-	say([n("Sui gradini dell'archivio, l'unico posto silenzioso della Cittadella, è seduto un uomo anziano con una mezza luna di carta."),
+	say([n("Sui gradini dell'archivio è seduto un uomo anziano con una mezza luna di carta."),
 		w("minimo", "Forse sbaglio, ma... è più semplice di così."), n("Una piccola luce ti si posa sulla lanterna.")], func():
 		gain_xp(50, "un incontro")
 		Run.s.minimo_light = 1
@@ -381,47 +660,184 @@ func talk_minimo() -> void:
 		Run.note("Hai incontrato qualcuno.")
 		world.remove(minimo); minimo = null
 		toast("Una luce protettiva", "Nel puzzle di questo Canto, il primo errore non conta.")
+		later(2.0, func(): bubbles.pop(lanternaio, "Non so chi fosse. Non mi piace non saperlo.", "lanternaio"))
 		save())
 
+func talk_lanternaio() -> void:
+	if not flags.has("piazza"): say([w("lanternaio", "Giù. Le scale sono di là. Io vi raggiungo: ho un mantello da proteggere.")]); return
+	if flags.has("leggenda") and not flags.has("mappa"):
+		var gm := Gesto.new("vedetta"); overlay(gm)
+		gm.done.connect(func(_r):
+			flags["mappa"] = true; Run.s.albo["mappa"] = true
+			Run.note("La mappa della Cittadella: tre torri, una piazza, un portone chiuso. A ovest si fa, a est si dice.")
+			gain_xp(Party.XP.sign, "la Vedetta"); save())
+		return
+	var lines := [w("lanternaio", "Qualcuno deve guardare la luce. Ho deciso io chi.")]
+	if "grazio" in Run.party: lines = [w("lanternaio", "Il portone lo apre solo chi l'ha chiuso. E lui non lo sa ancora.")]
+	var o := objective_text()
+	if o != "": lines.append(w("lanternaio", "Già che ci sei: " + o.split(" · ")[0].to_lower() + "."))
+	say(lines)
+
+# ------------------------------------------------------------------ i gesti: miccia, timido, scorciatoia, scenette
+func light_fuse() -> void:
+	var k := int(counts.get("miccia", 0)); counts["miccia"] = k + 1
+	Audio.sfx("sfx_miccia")
+	later(0.9, func(): Audio.sfx("sfx_fuoco_oro"))
+	var fw := world.glow(at(C.miccia) + Vector3(0, 0.6, 0), Color("ffd23f"), 0.6, 0.9)
+	var tw := create_tween(); tw.tween_property(fw, "position:y", 5.0, 0.9)
+	tw.tween_callback(func():
+		var burst := world.figure("fuoco_oro", fw.position + Vector3(0, -0.5, 0), 3.0)
+		world.remove(fw)
+		var t2 := create_tween(); t2.tween_property(burst, "modulate:a", 0.0, 1.4); t2.tween_callback(func(): world.remove(burst))
+		bubbles.pop(signora, ["Previsto.", "Previsto anche questo.", "Più grande."][mini(k, 2)], "signora"))
+	if k == 0: gain_xp(5, "un botto")
+
+func talk_timido() -> void:
+	Audio.sfx("sfx_timido")
+	say([w("timido", "Volevo solo... lasci stare.")], func():
+		flags["timido_segue"] = true
+		toast("Il timido", "Ti segue. Accompagnalo da chi sa fare le domande."))
+
+func timido_scene() -> void:
+	flags.erase("timido_segue"); flags["timido_fatto"] = true
+	Audio.sfx("sfx_timido_aiutato")
+	say([w("toppa", "Domanda. Si può tornare a casa senza comprare niente?"), w("timido", "Grazie.")], func():
+		gain_xp(15, "una domanda")
+		var tw := create_tween(); tw.tween_property(timido, "modulate:a", 0.0, 1.2)
+		tw.tween_callback(func(): world.remove(timido); timido = null)
+		Run.note("Toppa ha fatto la domanda che il timido non riusciva a fare."); save())
+
+func add_arm(i: int) -> void:
+	var side := -1.0 if i % 2 == 0 else 1.0
+	var a := world.figure("braccio_congegno", Vector3(12.5 + side * (3.0 - float(i / 2) * 0.4), 0.25 + float(i / 2) * 0.22, 28.5), 1.0)
+	a.flip_h = side > 0
+	arms.append(a)
+
+func shortcut_try() -> void:
+	var k := int(counts.get("arms", 0)); counts["arms"] = k + 1
+	add_arm(k)
+	Audio.sfx("sfx_scorciatoia")
+	frozen = 0.6
+	hero.position.z -= 0.6
+	bubbles.pop(toppa, ["Lì no. Ho messo un braccio. Per sicurezza.", "Un braccio in più, per tenere fermo il primo.", "Adesso per passare serve un modulo. Il modulo è dietro il braccio."][k % 3], "toppa")
+
+func live_scene() -> void:
+	# cade uno stendardo; la Signora lo gestisce, cioè lo fa gestire a lui
+	var spot := at([[7, 14], [17, 14], [6, 18], [18, 18]].pick_random())
+	fallen = world.figure("stendardo_solo_per_stanotte", spot + Vector3(0, 1.0, -0.2))
+	var tw := create_tween(); tw.tween_property(fallen, "position:y", 0.0, 0.5); tw.parallel().tween_property(fallen, "rotation:z", 1.4, 0.5)
+	Audio.sfx("sfx_scenetta_stendardo")
+	flags["stendardo_caduto"] = true
+	later(0.8, func(): bubbles.pop(signora, "La gestiamo.", "signora"))
+	later(3.0, func():
+		Audio.sfx("sfx_finale_martelletto")
+		if is_instance_valid(fallen): bubbles.pop(fallen, "Un attimo.", "toppa")
+		later(1.6, func():
+			if is_instance_valid(fallen):
+				var t2 := create_tween(); t2.tween_property(fallen, "rotation:z", 0.0, 0.4); t2.parallel().tween_property(fallen, "position:y", 1.0, 0.4)
+				t2.tween_interval(1.5); t2.tween_property(fallen, "modulate:a", 0.0, 0.6); t2.tween_callback(func(): world.remove(fallen))))
+
+# ------------------------------------------------------------------ 16-18. il puzzle e il finale
 func start_puzzle() -> void:
-	# La Folla della Vigilia (puzzle/canto1/v2) arriva qui. Per ora si chiude il Canto con il dono.
 	if leaving: return
 	save()
-	say([n("La Folla della Vigilia, il puzzle di Mastro Toppa, è in costruzione."), w("lanternaio", "Per stasera facciamo finta che sia andata bene.")], end_canto)
+	set_objective("Aiuta la folla")
+	Audio.sfx("motivo_toppa")
+	var fz := Folla.new({"grazio": "grazio" in Run.party, "cuore": flags.has("cuore"), "aiuto_banditore": flags.has("aiuto_banditore"),
+		"aiuto_signora": flags.has("aiuto_signora"), "minimo": int(Run.s.get("minimo_light", 0)) > 0, "look": Run.s.get("look", "m")})
+	overlay(fz)
+	fz.done.connect(func(res):
+		flags["puzzle_fatto"] = true
+		Run.s["stelle_canto1"] = res.get("stelle", {})
+		gain_xp(Party.XP.puzzle, "la Folla")
+		finale())
 
-func end_canto() -> void:
+func finale() -> void:
+	flags["finale"] = true
+	place_lanternaio(); lanternaio.position = at([4, 15])   # arriva tardi, dalla piazza
+	hero.position = at(C.toppa) + Vector3(0, 0, -0.4); world.cam_look = hero.position
+	Audio.music_once("momento_finale"); music_hold = t + 9999.0
 	var full := flags.has("dono")
-	var lines := []
+	var after_cart := func():
+		var lines := []
+		if full:
+			lines = [w("toppa", "Bacio le mani."), w("toppa", "Comodo.")]
+			if flags.has("cuore"): lines.append(w("toppa", "Però il mio faceva anche il caffè."))
+			if "grazio" in Run.party: lines.append(w("grazio", "Questo lo firmo."))
+		else:
+			lines = [n("Mastro Toppa si rimette sotto il Congegno senza dire niente.")]
+		lines.append_array([n("Toppa esce da sotto e si pulisce le lenti."), w("toppa", "Ci sono."), n("Guarda l'Apprendista."), w("toppa", "Domanda. Come ti chiami?")])
+		say(lines, ask_name)
 	if full:
-		lines = [n("Gli porgi un carrello da meccanico. Sul bordo, inciso a mano, c'è il suo nome."), n("Lui lo gira, lo guarda. Ci si sdraia e scivola sotto il Congegno."),
-			w("toppa", "Comodo.")]
-		if flags.has("cuore"): lines.append_array([n("Da sotto la macchina, dopo un lungo silenzio:"), w("toppa", "Però la mia faceva anche il caffè.")])
-		lines.append(n("La serratura del portone scatta."))
-	else:
-		lines = [n("Mastro Toppa si rimette sotto il Congegno senza dire niente. Il portone, però, si apre.")]
-	lines.append_array([n("Lo Scrigno si scalda e proietta una sola vignetta: Mastro Toppa sotto il Congegno. Lo Scrigno ricorda."),
-		w("banditore_magenta", "Viaggio a Pero. Edizione limitata."),
-		w("lanternaio", "Oltre la Cittadella c'è il Vallo. Lì non si passa per forza: si passa per fiducia."),
-		n("Lontanissima, la voce: «Riga due.»")])
+		var gm := Gesto.new("carrello"); overlay(gm)
+		gm.done.connect(func(_r): after_cart.call())
+	else: after_cart.call()
+
+func ask_name() -> void:
+	var ne := NameEntry.new("Domanda. Come ti chiami?"); overlay(ne)
+	ne.done.connect(func(nm: String):
+		var who := nm if nm != "" else "l'Apprendista"
+		Audio.sfx("sfx_gesso")
+		say([n("Toppa lo scrive col gesso nel registro delle notti, nel suo stile: «Ore 18:58, %s. %s.»" % [who, g("Arrivato", "Arrivata")]), n("Non dice niente."),
+			n("Ti mette in mano il martelletto."), w("toppa", "Non ci si rialza finché non è aggiustato."),
+			n("Apre il portone con una delle chiavi che lascia sempre nella serratura.")], func():
+			Audio.sfx("sfx_finale_portone")
+			world.open_portone()
+			Run.note("Il martelletto di Mastro Toppa: «Non ci si rialza finché non è aggiustato.»")
+			lanternaio.position = at(L.lanternaio.al_portone_finale) + Vector3(1.0, 0, 0)
+			later(0.8, closing)))
+
+func closing() -> void:
+	var full := flags.has("dono")
+	Audio.sfx("sfx_spia")
+	Run.s.albo["canto1"] = "colori" if full else "bianco_e_nero"
+	Run.s["spie"] = maxi(1, int(Run.s.get("spie", 0)))
+	refresh_bag()
+	var lines := [w("lanternaio", "Cos'ho perso?"), w("toppa", "Bel tempismo."),
+		n("Lo Scrigno, nel marsupio, si scalda. La prima spia si accende."),
+		n("Proietta sul muro due gambe sotto una macchina e una piazza piena. Lo Scrigno ricorda." if full else "Proietta sul muro una vignetta in bianco e nero. Lo Scrigno ricorda, ma senza colori.")]
 	say(lines, func():
-		Run.s.chapter = 2; Run.s.here = {}; Run.save()
-		leaving = true
-		Game.go("res://screens/title.gd"))
+		Audio.sfx("sfx_finale_proiezione")
+		Run.note("L'albo della notte, prima vignetta: due gambe sotto una macchina e una piazza piena.")
+		bubbles.pop(banditori[0].s, "Viaggio a Pero. Edizione limitata.", "banditore")
+		later(2.4, func():
+			var tail := func():
+				say([w("signora", "Il Prodigio dell'anno. Ve l'avevo detto che era utile."), w("sibilla", "Il consiglio di Sibilla: partite."),
+					w("lanternaio", "Un Canto. Facile. Oltre c'è il Vallo: lì non si passa per forza. Si passa per fiducia.")], func():
+					var rg := Riga.new(2); overlay(rg)
+					rg.finished.connect(func():
+						say([w("lanternaio", "Il Vallo apre lunedì. Io arrivo un po' dopo.")], func():
+							Run.s.chapter = 2; Run.s.here = {}; Run.save()
+							leaving = true
+							Game.go("res://screens/title.gd"))))
+			if flags.has("carillon") and not flags.has("carillon_dato"):
+				var gm := Gesto.new("carillon"); overlay(gm)
+				gm.done.connect(func(_r):
+					flags["carillon_dato"] = true; Run.s.albo["carillon"] = true
+					say([w("signora", "Questo non l'ho chiesto."), w("toppa", "Appunto."), w("signora", "Questa non la gestisco.")], tail))
+			else: tail.call()))
 
 func time_up() -> void:
 	if flags.has("tempo"): return
 	flags["tempo"] = true
-	say([w("lanternaio", "Va bene. Ci penso io."), n("Il Lanternaio ti accompagna davanti al Congegno, con quello che hai.")], start_puzzle)
+	say([w("lanternaio", "Va bene. Ci penso io."), w("lanternaio", "Facile."), n("Il Lanternaio ti accompagna davanti al Congegno, con quello che hai.")], start_puzzle)
 
 # ------------------------------------------------------------------ stato
 func save() -> void:
+	if hero == null: return
 	var p := hero.position
-	Run.s.here = {"canto": 1, "pos": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)], "inv": inv.keys(), "talked": talked.keys(), "flags": flags.keys(), "clock": int(clock_t)}
+	Run.s.here = {"canto": 1, "pos": [snappedf(p.x, 0.01), snappedf(p.z, 0.01)], "inv": inv.keys(), "talked": talked.keys(), "flags": flags.keys(),
+		"counts": counts, "clock": int(clock_t)}
 	Run.save()
 
-func say(lines: Array, cb := Callable()) -> void: dlg.say(lines, cb)
+func say(lines: Array, cb := Callable()) -> void: path.clear(); dlg.say(lines, cb)
 
-func busy() -> bool: return leaving or dlg.is_open or diary.is_open or puzzle_open
+func overlay(c: Control) -> void:
+	overlay_open = true; path.clear()
+	add_child(c)
+	c.tree_exited.connect(func(): overlay_open = false)
+
+func busy() -> bool: return leaving or dlg.is_open or diary.is_open or overlay_open or scripted and dlg.is_open
 
 func gain_xp(amount: int, why: String) -> void:
 	var lv := Run.add_xp(amount)
@@ -446,20 +862,25 @@ func build_hud() -> void:
 	objective = Game.label("", 16, Color("cfd8e3"), Game.inter_i); objective.set_anchors_preset(Control.PRESET_TOP_WIDE); objective.position.y = 54
 	objective.offset_left = 20; objective.offset_right = -20
 	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; hud.add_child(objective)
-	var srow := HBoxContainer.new(); srow.set_anchors_preset(Control.PRESET_CENTER_TOP); srow.position.y = 96; srow.add_theme_constant_override("separation", 10)
-	srow.alignment = BoxContainer.ALIGNMENT_CENTER; srow.grow_horizontal = Control.GROW_DIRECTION_BOTH; hud.add_child(srow)
-	for id in ["tavola_di_legno", "rotelle", "bulino_nome", "carrello_con_nome"]:
-		var p := Panel.new(); p.custom_minimum_size = Vector2(56, 56); p.visible = false; p.add_theme_stylebox_override("panel", Game.panel_style(0.4, 0.4))
-		var ic := TextureRect.new(); ic.texture = Game.tex(id); ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); ic.offset_left = 4; ic.offset_top = 4; ic.offset_right = -4; ic.offset_bottom = -4; p.add_child(ic)
-		srow.add_child(p); slots.append([id, p, ic])
 	var dbtn := Game.button("Diario", open_diary, 112, 48, 16); dbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT); dbtn.position = Vector2(-128, 12); hud.add_child(dbtn)
-	prompt = Game.title("", 16); prompt.visible = false; prompt.size = Vector2(160, 24); hud.add_child(prompt)
+	prompt = Game.title("", 16); prompt.visible = false; prompt.size = Vector2(160, 24); prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(prompt)
 	act_btn = Game.button("PARLA", interact, 112, 112, 16)
 	for st in ["normal", "hover", "pressed"]:
 		var sb := Game.panel_style(0.75, 1.0, 56); sb.set_border_width_all(2); act_btn.add_theme_stylebox_override(st, sb)
 	act_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); act_btn.position = Vector2(-140, -230); act_btn.visible = false; hud.add_child(act_btn)
+	# il marsupio (l'inventario) e lo Scrigno con le sue cinque spie, in basso a sinistra
+	bag_btn = Button.new(); bag_btn.custom_minimum_size = Vector2(64, 64); bag_btn.size = Vector2(64, 64)
+	for st in ["normal", "hover", "pressed"]: bag_btn.add_theme_stylebox_override(st, Game.panel_style(0.8, 0.5, 32))
+	bag_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	var bi := TextureRect.new(); bi.texture = Game.tex("marsupio"); bi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; bi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bi.offset_left = 9; bi.offset_right = -9
+	bi.mouse_filter = Control.MOUSE_FILTER_IGNORE; bag_btn.add_child(bi)
+	bag_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bag_btn.position = Vector2(20, -190); bag_btn.pressed.connect(toggle_bag); hud.add_child(bag_btn)
+	scrigno_icon = TextureRect.new(); scrigno_icon.texture = Game.tex("scrigno"); scrigno_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	scrigno_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; scrigno_icon.size = Vector2(48, 36); scrigno_icon.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	scrigno_icon.position = Vector2(96, -176); scrigno_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(scrigno_icon)
+	bag_panel = PanelContainer.new(); bag_panel.add_theme_stylebox_override("panel", Game.panel_style(0.92, 0.6)); bag_panel.visible = false
+	bag_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bag_panel.position = Vector2(20, -290); hud.add_child(bag_panel)
 	party_bar = HBoxContainer.new(); party_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); party_bar.position = Vector2(20, -100)
 	party_bar.add_theme_constant_override("separation", 12); hud.add_child(party_bar)
 	party_hint = Game.label("", 13, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); party_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -475,21 +896,50 @@ func build_hud() -> void:
 	hint_dot = Panel.new(); var ds := StyleBoxFlat.new(); ds.bg_color = Color(Game.GOLD, 0.85); ds.set_corner_radius_all(14)
 	hint_dot.add_theme_stylebox_override("panel", ds); hint_dot.size = Vector2(28, 28); hint_dot.position = Vector2(40, 40)
 	hint_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(hint_dot)
-	var hl := Game.label("Trascina il dito per camminare" if DisplayServer.is_touchscreen_available() else "Frecce per camminare · Spazio per agire", 15, Game.TEXT, Game.inter6)
+	var touch := DisplayServer.is_touchscreen_available()
+	var hl := Game.label("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 15, Game.TEXT, Game.inter6)
 	hl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hl.add_theme_constant_override("shadow_offset_y", 2)
 	hl.position = Vector2(-146, 118); hl.size = Vector2(400, 24); move_hint.add_child(hl)
 	move_hint.visible = false; hud.add_child(move_hint)
-	refresh_slots(); refresh_party()
-	set_objective(objective_text() if flags.has("piazza") else ("Scendi le scale del Dritto fino alla piazza" if talked.has("intro") else ""))
+	# tastiera su Mac e PC: un promemoria nell'angolo per dieci secondi
+	keys_hint = Game.label("Frecce o WASD per camminare · Spazio per parlare · Q cambia guida · Tab il Diario", 13, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_RIGHT)
+	keys_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); keys_hint.position = Vector2(-560, -36); keys_hint.size = Vector2(540, 20)
+	keys_hint.visible = not touch; hud.add_child(keys_hint)
+	if not touch: later(10.0, func(): create_tween().tween_property(keys_hint, "modulate:a", 0.0, 1.0))
+	refresh_bag(); refresh_party()
+	set_objective(objective_text() if talked.has("intro") else "")
 
-func refresh_slots() -> void:
+const BAG := [["scrigno", "Lo Scrigno della Vigilia"], ["tavola_di_legno", "La tavola di legno"], ["nome_inciso", "Il nome inciso"], ["rotelle", "Le rotelle"],
+	["carrello_con_nome", "Il carrello da meccanico"], ["carillon", "Il carillon"]]
+
+func refresh_bag() -> void:
+	bag_btn.visible = flags.has("marsupio")
+	scrigno_icon.visible = flags.has("marsupio")
+	scrigno_icon.texture = Game.tex("scrigno_spia1" if int(Run.s.get("spie", 0)) > 0 else "scrigno")
+	for c in bag_panel.get_children(): c.queue_free()
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); bag_panel.add_child(v)
+	v.add_child(Game.title("Il marsupio", 15))
 	var done := flags.has("dono")
-	for s in slots:
-		var have: bool = inv.has({"bulino_nome": "nome_inciso"}.get(s[0], s[0]))
-		if s[0] == "carrello_con_nome": have = done
-		s[2].modulate.a = 1.0 if have and (not done or s[0] == "carrello_con_nome") else (0.3 if have else 0.12)
-		s[1].add_theme_stylebox_override("panel", Game.panel_style(0.4, 1.0 if have else 0.4))
-		s[1].visible = have   # gli slot compaiono solo quando c'è qualcosa dentro
+	for it in BAG:
+		var id: String = it[0]
+		var have := false
+		match id:
+			"scrigno": have = true
+			"carrello_con_nome": have = done
+			"carillon": have = flags.has("carillon") and not flags.has("carillon_dato")
+			_: have = inv.has(id) and not done
+		if not have: continue
+		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10)
+		var ic := TextureRect.new(); ic.texture = Game.tex({"carillon": "carillon_aperto", "nome_inciso": "bulino_nome", "rotelle": "chiave_proiettile"}.get(id, id))
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(44, 36); row.add_child(ic)
+		row.add_child(Game.label(it[1], 15, Game.TEXT, Game.inter, HORIZONTAL_ALIGNMENT_LEFT)); v.add_child(row)
+
+func toggle_bag() -> void:
+	bag_panel.visible = not bag_panel.visible
+	if bag_panel.visible:
+		refresh_bag(); await get_tree().process_frame
+		bag_panel.position.y = bag_btn.position.y - bag_panel.size.y - 12
 
 func set_objective(s: String) -> void:
 	objective.text = s
@@ -513,6 +963,7 @@ func refresh_party() -> void:
 		party_bar.add_child(b)
 	var h: Dictionary = Party.HEROES[Run.active]
 	party_hint.text = ("TECNICA: LANTERNA" if Run.active == "tu" else "TECNICA DI %s · %s" % [h.short.to_upper(), h.field.name.to_upper()])
+	bag_btn.position.y = -190 if Run.party.size() < 2 else -200
 
 func lead_with(id: String) -> void:
 	if busy() or id == Run.active: return
@@ -527,9 +978,8 @@ func open_diary() -> void:
 
 func toast(head: String, sub := "") -> void:
 	if toast_box: toast_box.queue_free()
-	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", Game.panel_style(0.88, 0.6))
+	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", Game.panel_style(0.88, 0.6)); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); pc.add_child(v)
-	var m := MarginContainer.new(); for side in ["left", "right", "top", "bottom"]: m.add_theme_constant_override("margin_" + side, 16)
 	v.add_child(Game.title(head, 16))
 	if sub != "":
 		var s := Game.label(sub, 13, Color("cfd8e3"), Game.inter_i); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s.custom_minimum_size.x = 420; v.add_child(s)
@@ -545,9 +995,14 @@ func toast(head: String, sub := "") -> void:
 func _process(dt: float) -> void:
 	t += dt
 	var b := busy()
+	if sliding >= 0:
+		update_slide(dt); world.tick(dt, hero.position); return
 	var v := move
 	var kv := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
-	if kv.length() > 0.1: v = kv
+	var wasd := Vector2(float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	if wasd.length() > 0.1: kv = wasd.normalized()
+	if kv.length() > 0.1: v = kv; path.clear()
+	if v.length() < 0.05 and not path.is_empty(): v = follow_path()
 	if b or frozen > 0: v = Vector2.ZERO
 	if frozen > 0: frozen -= dt
 	var p := hero.position
@@ -558,17 +1013,30 @@ func _process(dt: float) -> void:
 	halo.position = p + Vector3(0, 0.5, 0)
 	# fogli dell'Apprendista: righe giù, su, lato (a sinistra si specchia); colonne 0-1 respiro, 2-5 passo
 	var moving := v.length() > 0.05
-	if moving: has_moved = true
+	if moving and not has_moved:
+		has_moved = true
+		if circle: world.remove(circle); circle = null
+	if circle: circle.material_override.albedo_color.a = 0.5 + sin(t * 4.0) * 0.3
 	move_hint.visible = not has_moved and not b and talked.has("intro")
 	if move_hint.visible: hint_dot.position = Vector2(40 + sin(t * 2.2) * 26, 40 + cos(t * 2.2) * 10)
 	if moving:
+		step_t -= dt
+		if step_t <= 0:
+			step_t = 0.3
+			Audio.sfx("sfx_passo_%s_%d" % [STEP_MAT.get(zone_id, "cotto"), 1 + randi() % 4])
+		var dc := Vector2i(int(floor(p.x)), int(floor(p.z)))
+		if dc != last_cell:
+			last_cell = dc
+			for did in ["laboratorio", "base_curvo"]:
+				var da: Array = L.doors[did].at
+				if dc == Vector2i(da[0], da[1]): Audio.sfx("sfx_porta_rame" if did == "laboratorio" else "sfx_porta_argento")
 		if absf(v.x) > absf(v.y): hero_row = 2; hero.flip_h = v.x < 0
 		else: hero_row = 0 if v.y > 0 else 1; hero.flip_h = false
 		hero_walk += dt
 		hero.frame = hero_row * 6 + 2 + int(hero_walk * 8) % 4
 	else:
 		hero_walk = 0; hero.frame = hero_row * 6 + int(t * 2) % 2
-	# la Compagnia segue sulla scia
+	# la Compagnia segue sulla scia; il timido pure, un po' più indietro
 	if trail.is_empty() or Vector2(trail[0].x - p.x, trail[0].z - p.z).length() > 0.08:
 		trail.push_front(p)
 		if trail.size() > 400: trail.pop_back()
@@ -578,6 +1046,7 @@ func _process(dt: float) -> void:
 			var q: Vector3 = trail[idx]
 			if idx > 0: followers[i].flip_h = trail[idx - 1].x < q.x
 			followers[i].position = q
+	if timido and flags.has("timido_segue") and trail.size() > 30: timido.position = trail[30]
 	if not b:
 		autosave_t += dt
 		if autosave_t > 8.0: autosave_t = 0.0; save()
@@ -588,21 +1057,77 @@ func _process(dt: float) -> void:
 	update_zone()
 	update_chase(dt, b)
 	update_procession(dt, b)
+	if photo_t >= 0: update_photo(dt, b)
+	update_events(dt, b)
+	update_figures(dt)
+	update_cestino(dt)
 	world.tick(dt, p)
 	update_prompt()
+
+func update_figures(dt: float) -> void:
+	sib_talk = maxf(0.0, sib_talk - dt)
+	var sib_tex := "sibilla_parla" if sib_talk > 0 else "sibilla_idle"
+	if sibilla.texture != Game.tex(sib_tex): sibilla.texture = Game.tex(sib_tex); sibilla.hframes = 4 if sib_talk > 0 else 2
+	sibilla.frame = int(t * (6 if sib_talk > 0 else 2)) % sibilla.hframes
+	lenti.frame = int(t * 2) % 2
+	toppa.position.x = 12.5 + sin(t * 0.7) * 0.06   # si sposta sotto la macchina, appena
+	if timido: timido.frame = 0 if not flags.has("timido_segue") else int(t * 8) % 4
+	# lo Scrigno vibra vicino al carillon, dopo il registro
+	if scrigno_icon.visible:
+		var near := carillon != null and flags.has("cuore") and hero.position.distance_to(at(C.carillon)) < 4.0
+		scrigno_icon.rotation = sin(t * 40.0) * 0.08 if near else 0.0
+
+func update_events(dt: float, b: bool) -> void:
+	if b: return
+	var p := hero.position
+	var c := int(floor(p.x)); var r := int(floor(p.z))
+	# la traccia dell'Edizione Buio: passandoci sotto
+	if not talked.has("edizione_buio") and talked.has("intro") and absf(p.x - 12.5) < 2.6 and p.z > 7.5 and p.z < 11.0: edizione_buio()
+	# il momento di cuore: passando sotto il balcone, la Signora cala il cestino
+	if flags.has("leggenda") and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
+		cestino_cala()
+	if cestino and flags.has("cestino_giu") and p.distance_to(cestino.position * Vector3(1, 0, 1)) < 0.8: take_cestino()
+	if flags.has("cestino_preso") and p.distance_to(at(L.cestino.porta_a)) < 1.7: give_cestino()
+	# la scorciatoia dietro il Congegno
+	if not flags.has("puzzle_fatto") and r == 28 and (c == 8 or c == 16):
+		if short_arm == "": short_arm = "%d" % c; shortcut_try()
+	else: short_arm = ""
+	# il timido: una nuvoletta quando passi
+	if timido and not talked.has("timido_visto") and flags.has("leggenda") and p.distance_to(timido.position) < 2.4:
+		talked["timido_visto"] = true; bubbles.pop(timido, "Scusi... no, niente.", "timido")
+	if timido and flags.has("timido_segue") and p.distance_to(at(C.toppa)) < 2.0: timido_scene()
+	# Ser Grazio sugli stendardi, con lui alla guida: al massimo tre volte
+	if Run.active == "grazio" and int(counts.get("grazio_stendardi", 0)) < 3:
+		for sp in [[10, 4], [14, 4], [12, 10], [7, 14], [17, 14]]:
+			if p.distance_to(at(sp)) < 1.3 and not talked.has("gs_%d_%d" % sp):
+				talked["gs_%d_%d" % sp] = true
+				var k := int(counts.get("grazio_stendardi", 0)); counts["grazio_stendardi"] = k + 1
+				bubbles.pop(followers[0] if not followers.is_empty() else hero, ["Nessuno ci arriva.", "Tre righe. Nessuno arriva alla seconda.", "Ho misurato. Nessuno ci arriva, nemmeno chi l'ha scritto."][k], "grazio")
+				break
+	# scenette vive in piazza
+	if flags.has("leggenda") and zone_id == "piazza" and photo_t < 0:
+		scene_t -= dt
+		if scene_t <= 0: scene_t = 80.0 + randf() * 30.0; live_scene()
 
 func blocked(x: float, z: float) -> bool:
 	for o in [Vector2(-0.26, -0.12), Vector2(0.26, -0.12), Vector2(-0.26, 0.22), Vector2(0.26, 0.22)]:
 		var c := int(floor(x + o.x)); var r := int(floor(z + o.y))
-		if world.is_solid(c, r) or gate_at(c, r): return true
+		if solid_cell(c, r): return true
 	return false
 
-func gate_down() -> bool: return chasing and fmod(t, L.chase.cycle) < L.chase.down
+func solid_cell(c: int, r: int) -> bool:
+	if world.is_solid(c, r) or gate_at(c, r): return true
+	# la scorciatoia: finché il puzzle non è risolto i bracci chiudono la riga dietro il Congegno
+	if r == 28 and c >= 9 and c <= 15 and not flags.has("puzzle_fatto"): return true
+	return false
+
+func gate_phase() -> float: return fmod(t, L.chase.cycle)
+func gate_down() -> bool: return chasing and gate_phase() < L.chase.down
 
 func gate_at(c: int, r: int) -> bool:
 	if not gate_down(): return false
-	for g in gates:
-		if g.c == c and g.r == r: return true
+	for gg in gates:
+		if gg.c == c and gg.r == r: return true
 	return false
 
 func update_zone() -> void:
@@ -611,34 +1136,58 @@ func update_zone() -> void:
 	if not z.is_empty() and z.id != zone_id:
 		zone_id = z.id; area_lbl.text = String(z.name).to_upper()
 		area_lbl.modulate.a = 0; create_tween().tween_property(area_lbl, "modulate:a", 1.0, 0.6)
+	if z.is_empty(): return
 	var light: String = z.get("light", "")
-	if z.get("id", "") == "sala" and "grazio" in Run.party: light = "silenzio"
+	if z.id == "sala" and "grazio" in Run.party: light = "silenzio"
 	if light != "": world.set_light(light)
-	# musica: lo stato della zona; nel Dritto, durante l'inseguimento, il suo brano a tempo con i varchi
-	if chasing and z.get("id", "") == "dritto": Audio.music("momento_inseguimento", false, fmod(t, 16.0))   # in fase con i varchi (4 cicli da 4 s)
-	elif light != "": Audio.music("stato_" + light)
-	if z.get("id", "") == "piazza" and p.z > 16.5 and not flags.has("piazza") and talked.has("intro") and not busy(): enter_piazza()
+	# musica: lo stato della zona; nel Dritto, durante l'inseguimento, il suo brano a tempo con i varchi;
+	# sulla scala del Curvo tre altezze con la posizione condivisa
+	var mus: String = z.get("music", "")
+	if t < music_hold: return
+	if z.id == "dritto":
+		if chasing: Audio.music("momento_inseguimento", false, fmod(t, 16.0))
+		else: Audio.music("stato_piazza")
+	elif z.has("heights"):
+		for hk in z.heights:
+			var rr: Array = z.heights[hk]
+			if p.z >= rr[0] and p.z < rr[1] + 1: Audio.music("stato_" + hk, true)
+	elif z.id == "piazza" and photo_t >= 0: Audio.music("momento_foto_ufficiale", false, fmod(t, L.procession.lap))
+	elif z.id == "piazza" and flags.has("leggenda") and not talked.has("giro_processione") and p.distance_to(procession[0].position) < 3.0:
+		Audio.music("momento_processione_finestra2s" if flags.has("ruolino") else "momento_processione", false, fmod(t, L.procession.lap))
+	elif mus != "" and not (mus == "stato_piazza" and flags.has("finale")): Audio.music(mus)
+	if z.id == "piazza" and p.z > 14.2 and not flags.has("piazza") and talked.has("intro") and not busy(): enter_piazza()
 
 func update_chase(dt: float, b: bool) -> void:
 	var down := gate_down()
-	for g in gates:
-		g.s.visible = not flags.has("piazza")
+	var ph := gate_phase()
+	var warn: bool = chasing and ph > L.chase.cycle - L.chase.warn
+	if warn and not flags.has("_warned"):
+		flags["_warned"] = true
+		if zone_id == "dritto": Audio.sfx("sfx_tocco")
+	if not warn: flags.erase("_warned")
+	for i in gates.size():
+		var gg: Dictionary = gates[i]
+		gg.s.visible = not flags.has("piazza")
 		var target := 1.0 if down else 0.15
-		g.s.scale.y = lerpf(g.s.scale.y, target, min(1.0, dt * 10))
+		gg.s.scale.y = lerpf(gg.s.scale.y, target, min(1.0, dt * 10))
+		gate_marks[i].material_override.albedo_color.a = 0.7 if warn else 0.0
 	var p := hero.position
 	if chasing and down and not b and frozen <= 0 and gate_at(int(floor(p.x)), int(floor(p.z))): caught()
 	for i in banditori.size():
 		var bd: Dictionary = banditori[i]
 		var s: Sprite3D = bd.s
 		var tg: Vector3
+		if photo_t >= 0: continue
 		if chasing and not b and frozen <= 0:
 			var lag: int = 40 + i * 14
 			if trail.size() <= lag: continue   # finché l'Apprendista non ha preso il largo, aspettano
-			var idx: int = lag
-			tg = trail[idx]
+			tg = trail[lag]
 		elif bd.get("walk_home", false): tg = bd.home
-		else: continue
+		elif bd.has("ronda") and flags.has("piazza"):
+			patrol(bd, dt, b); continue
+		else: walk_anim(bd, false); continue
 		var d := Vector2(tg.x - s.position.x, tg.z - s.position.z)
+		walk_anim(bd, d.length() > 0.05)
 		if d.length() > 0.05:
 			var step: float = min(d.length(), CHASER_SPEED * dt * (1.4 if bd.get("walk_home", false) else 1.0))
 			s.position += Vector3(d.x, 0, d.y).normalized() * step
@@ -652,19 +1201,105 @@ func update_chase(dt: float, b: bool) -> void:
 			fly_t = 1.4 + randf()
 			var sp := world.to_ui(p + Vector3((randf() - 0.5) * 4, 1.5, -1.5))
 			var l := Game.title(L.chase.flying.pick_random(), 15, Color("ff5ab4")); l.position = sp - Vector2(100, 0); l.size.x = 200
-			l.rotation = (randf() - 0.5) * 0.3; hud.add_child(l)
+			l.rotation = (randf() - 0.5) * 0.3; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(l)
 			var tw := create_tween(); tw.tween_property(l, "position:y", sp.y - 70, 1.3); tw.tween_property(l, "modulate:a", 0.0, 0.3); tw.tween_callback(l.queue_free)
+
+# la ronda del Banditore sulla riga 14: avanti e indietro, si ferma sotto il balcone e alza lo sguardo
+func patrol(bd: Dictionary, dt: float, b: bool) -> void:
+	var s: Sprite3D = bd.s
+	var near := hero.position.distance_to(s.position) < 1.3
+	if b or near: walk_anim(bd, false); return
+	if bd.pause > 0:
+		bd.pause -= dt; walk_anim(bd, false); return
+	var tg: Vector3 = bd.ronda[1] if bd.dir > 0 else bd.ronda[0]
+	var mid := at(L.cestino.cala_a).x
+	var x0 := s.position.x
+	var d := Vector2(tg.x - s.position.x, tg.z - s.position.z)
+	if d.length() < 0.05:
+		bd.dir = -bd.dir; bd.pause = 1.2; return
+	s.position += Vector3(d.x, 0, d.y).normalized() * minf(d.length(), 1.1 * dt)
+	s.flip_h = d.x < 0
+	walk_anim(bd, true)
+	if (x0 - mid) * (s.position.x - mid) <= 0.0 and x0 != mid:
+		s.position.x = mid; bd.pause = 2.0   # sotto il balcone: si ferma e guarda su
+
+func walk_anim(bd: Dictionary, on: bool) -> void:
+	var s: Sprite3D = bd.s
+	if bd.get("walking", false) == on:
+		if on and s.hframes == 4: s.frame = int(t * 8) % 4
+		return
+	bd["walking"] = on
+	var tex := Game.tex(bd.id + ("_cammina" if on else "_idle"))
+	if tex == null: return
+	if on: world.breathing.erase(s)
+	elif not s in world.breathing: world.breathing.append(s)
+	s.texture = tex; s.hframes = 4 if on else 2; s.frame = 0
+	for gh in world.ghosts:
+		if gh[0] == s:
+			gh[1].texture = tex; gh[1].hframes = s.hframes
+			gh[1].material_override.set_shader_parameter("texture_albedo", tex)
+
+# ------------------------------------------------------------------ 8b. il cestino della Signora
+func cestino_cala() -> void:
+	flags["cestino_cala"] = true
+	var a := at(L.cestino.cala_a)
+	var top: float = L.signora.elevation - 0.3
+	cestino = world.figure("cestino_appeso", Vector3(a.x, top, a.z + 0.2), 1.0, Vector2i(2, 1))
+	corda = world.figure("corda", Vector3(a.x, top, a.z + 0.2))
+	Audio.sfx("sfx_carrello")
+	var tw := create_tween()
+	tw.tween_property(cestino, "position:y", 0.55, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_callback(func():
+		say([w("signora", "Per lui. Alle tre ha sempre fame. Non dirgli che lo so.")], func():
+			flags["cestino_giu"] = true
+			toast("Il cestino", "Qualcosa di caldo. Portalo a Mastro Toppa, sotto il Congegno.")))
+
+func take_cestino() -> void:
+	flags["cestino_preso"] = true
+	world.remove(cestino); world.remove(corda); cestino = null; corda = null
+	Audio.sfx("sfx_marsupio")
+	cestino_mano = world.figure("cestino_in_mano", hero.position)
+	set_objective("Porta il cestino a Mastro Toppa")
+
+func give_cestino() -> void:
+	flags.erase("cestino_preso"); flags["cestino_dato"] = true
+	path.clear()
+	var tp := at(L.cestino.porta_a)
+	world.remove(cestino_mano); cestino_mano = null
+	mano = world.figure("mastro_toppa_mano", Vector3(tp.x, 0, tp.z + 0.35), 1.0, Vector2i(5, 1))
+	mano_t = 0.0
+	frozen = 1.0
+	later(0.8, func():
+		say([w("toppa", "Tiepido. Sa anche l'ora.")], func():
+			gain_xp(Party.XP.talk, "cuore")
+			Run.note("Un cestino caldo, calato dal balcone. «Non dirgli che lo so.» Lui lo sapeva.")
+			set_objective(objective_text()); save()))
+
+func update_cestino(dt: float) -> void:
+	if corda and cestino:
+		var len: float = maxf(0.05, L.signora.elevation - 0.3 - cestino.position.y - 0.4)
+		corda.position = cestino.position + Vector3(0, 0.4, 0)
+		corda.scale.y = len * World.PX / 8.0
+		cestino.frame = int(t * 2) % 2
+	if cestino_mano:
+		cestino_mano.position = hero.position + Vector3(0, 1.05, 0.02)
+	if mano:
+		mano_t += dt
+		var f := int(mano_t * 8)
+		if f < 5: mano.frame = f
+		elif mano_t > 1.6: world.remove(mano); mano = null
 
 func caught() -> void:
 	frozen = L.chase.penalty
+	path.clear()
 	Audio.sfx("momento_inseguimento_proclama")
 	toast("Un proclama intero", "Devi ascoltare un proclama intero. «%s»" % ["Solo per stanotte! E per le prossime tre settimane!", "Ultimi posti! Ce ne sono ancora quarantadue!", "Edizione Buio! Ora anche in formato tascabile!"].pick_random())
 	for i in banditori.size():
 		var idx: int = min(trail.size() - 1, 70 + i * 14)
 		if idx >= 0: banditori[i].s.position = trail[idx]
 	var p := hero.position
-	for g in gates:
-		if g.c == int(floor(p.x)) and g.r == int(floor(p.z)):
+	for gg in gates:
+		if gg.c == int(floor(p.x)) and gg.r == int(floor(p.z)):
 			for q in trail:
 				var free := true
 				for g2 in gates: if g2.c == int(floor(q.x)) and g2.r == int(floor(q.z)): free = false
@@ -674,10 +1309,13 @@ func update_procession(dt: float, b: bool) -> void:
 	var P: Dictionary = L.procession
 	var vel: float = P.length / (P.lap - P.bow)
 	var ph := fmod(t, P.lap); var d := 0.0
+	var was_bowing := bowing
 	bowing = false; bow_t = 99.0
 	if ph < P.bow_at: d = P.bow_dist - (P.bow_at - ph) * vel
 	elif ph < P.bow_at + P.bow: d = P.bow_dist; bowing = true; bow_t = ph - P.bow_at
 	else: d = P.bow_dist + (ph - P.bow_at - P.bow) * vel
+	if bowing and not was_bowing and flags.has("piazza") and hero.position.distance_to(procession[0].position) < 7.0:
+		bubbles.pop(procession[1], "Omaggio a Sibilla!", "portatore", 1.8)
 	for i in procession.size():
 		var dd := fposmod(d - i * 1.15, P.length)
 		var pos := Vector2.ZERO; var dir := 0.0
@@ -688,17 +1326,81 @@ func update_procession(dt: float, b: bool) -> void:
 			dd -= seg
 		procession[i].position = Vector3(pos.x, 0, pos.y)
 		if dir != 0: procession[i].flip_h = dir < 0
+		if i > 0: procession[i].frame = 0 if bowing else int(t * 8 + i) % 4
 		procession[i].rotation.z = 0.2 if bowing and i > 0 else 0.0
 	# il giro della Processione: seguirla per un giro intero
-	if not talked.has("giro_processione") and not b and flags.has("piazza"):
+	if not talked.has("giro_processione") and not b and flags.has("leggenda") and photo_t < 0:
 		var cart: Vector3 = procession[0].position; var hp := hero.position
 		if Vector2(cart.x - hp.x, cart.z - hp.z).length() < 2.6:
 			ring_progress += 0.0 if bowing else vel * dt
 			if not flags.has("ring_tip"):
 				flags["ring_tip"] = true; toast("La Processione", "Seguila per un giro intero. A ogni giro si ferma un attimo davanti a Sibilla.")
 		if ring_progress >= P.length:
-			trace("giro_processione", [n("Un giro intero. Il corteo torna esattamente dove era partito."), n("(i tamburini, senza smettere) Un altro giro? Sempre.")])
+			talked["giro_processione"] = true
+			say([n("Un giro intero. Il corteo torna esattamente dove era partito."), w("portatore", "Un altro giro? Sempre.")], func():
+				Run.note("Il giro della Processione: il corteo torna esattamente dove era partito.")
+				trace_done("giro_processione", "traccia"))
 
+# ------------------------------------------------------------------ tocca per andare
+func tap(ui: Vector2) -> void:
+	if busy() or frozen > 0: return
+	# un tocco su un personaggio o un oggetto: ci si va e si parla
+	var best := {}; var bd := 56.0
+	for tg in targets:
+		var on = tg.get("on")
+		if on is Callable and not on.call(): continue
+		var q := where(tg)
+		var sp := world.to_ui(q + Vector3(0, 0.6, 0))
+		var d := sp.distance_to(ui)
+		if d < bd: bd = d; best = tg
+	var goal: Vector3
+	if not best.is_empty():
+		if hero.position.distance_to(where(best)) < best.get("reach", REACH): best.act.call(); return
+		goal = where(best); path_target = best
+	else:
+		goal = world.from_ui(ui); path_target = {}
+	var tap_fx := world.glow(Vector3(goal.x, 0.05, goal.z), Color("ffd23f"), 0.8, 0.7)
+	var tw := create_tween(); tw.tween_property(tap_fx, "scale", Vector3(0.2, 0.2, 0.2), 0.5); tw.tween_callback(func(): world.remove(tap_fx))
+	path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(floor(goal.x)), int(floor(goal.z))))
+
+func find_path(a: Vector2i, b: Vector2i) -> Array:
+	if a == b: return []
+	# se la meta è un muro (un personaggio sopra un banco, Sibilla), si punta alla casella libera più vicina
+	if solid_cell(b.x, b.y):
+		var best := b; var bd := 99.0
+		for o in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(0, 2), Vector2i(0, -2)]:
+			var q: Vector2i = b + o
+			if not solid_cell(q.x, q.y) and Vector2(q - a).length() < bd: bd = Vector2(q - a).length(); best = q
+		b = best
+	var prev := {a: a}; var queue := [a]; var i := 0
+	while i < queue.size() and i < 900:
+		var c: Vector2i = queue[i]; i += 1
+		if c == b: break
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var q: Vector2i = c + o
+			if prev.has(q) or (world.is_solid(q.x, q.y)) or (q.y == 28 and q.x >= 9 and q.x <= 15 and not flags.has("puzzle_fatto")): continue
+			prev[q] = c; queue.append(q)
+	if not prev.has(b): return []
+	var out := []
+	var c2: Vector2i = b
+	while c2 != a: out.push_front(Vector3(c2.x + 0.5, 0, c2.y + 0.5)); c2 = prev[c2]
+	return out
+
+func follow_path() -> Vector2:
+	if path_target.size() > 0 and hero.position.distance_to(where(path_target)) < path_target.get("reach", REACH) - 0.1:
+		var tg: Dictionary = path_target; path.clear(); path_target = {}
+		var on = tg.get("on")
+		if not (on is Callable and not on.call()): tg.act.call()
+		return Vector2.ZERO
+	var nx: Vector3 = path[0]
+	var d := Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
+	if d.length() < 0.12:
+		path.pop_front()
+		if path.is_empty(): path_target = {}; return Vector2.ZERO
+		nx = path[0]; d = Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
+	return d.normalized()
+
+# ------------------------------------------------------------------ interazione
 func nearest() -> Dictionary:
 	var p := hero.position; var best := {}; var bd := INF
 	for tg in targets:
@@ -722,11 +1424,10 @@ func update_prompt() -> void:
 	var lb = tg.label
 	var label: String = lb.call() if lb is Callable else lb
 	prompt.text = label.to_upper(); act_btn.text = label.to_upper()
-	var top := 1.6
-	if tg.id == "signora": top = 4.2
-	elif tg.id == "sibilla": top = 0.6
 	var q := where(tg)
-	if tg.id == "signora": q = at(L.signora.at)
+	var top := 1.6
+	if tg.id == "signora": q = signora.position; top = 1.4
+	elif tg.id in ["toppa", "sibilla", "scivolo"]: q = hero.position; top = 1.5
 	prompt.position = world.to_ui(q + Vector3(0, top, 0)) - Vector2(80, 0)
 
 func interact() -> void:
@@ -745,22 +1446,21 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_I, KEY_TAB, KEY_ESCAPE: open_diary()
 	if e is InputEventScreenTouch:
 		if e.pressed and touch_id == -1 and not busy():
-			touch_id = e.index; touch_from = e.position
-			joy_base.position = e.position - joy_base.size / 2; joy_base.visible = true
+			touch_id = e.index; touch_from = e.position; touch_t = Time.get_ticks_msec(); touch_moved = false
 		elif not e.pressed and e.index == touch_id:
 			touch_id = -1; move = Vector2.ZERO; joy_base.visible = false
+			if not touch_moved and Time.get_ticks_msec() - touch_t < 350: tap(e.position)
 	elif e is InputEventScreenDrag and e.index == touch_id:
 		var d: Vector2 = e.position - touch_from
-		move = d.normalized() * min(1.0, d.length() / 54.0) if d.length() > 8 else Vector2.ZERO
+		if d.length() > 14 and not touch_moved:
+			touch_moved = true; path.clear()
+			joy_base.position = touch_from - joy_base.size / 2; joy_base.visible = true
+		if touch_moved: move = d.normalized() * min(1.0, d.length() / 54.0) if d.length() > 8 else Vector2.ZERO
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and not DisplayServer.is_touchscreen_available():
+		tap(e.position)
 
 # ------------------------------------------------------------------ banco di prova (solo con ?banco)
 var _js_cb
-var move_hint: Control
-var hint_dot: Panel
-var has_moved := false
-var bubbles: Bubbles
-var autosave_t := 0.0
-var _banner_ok: Callable
 func _test_api() -> void:
 	_js_cb = JavaScriptBridge.create_callback(_test_cmd)
 	JavaScriptBridge.get_interface("window").gtest = _js_cb
@@ -768,27 +1468,34 @@ func _test_api() -> void:
 func _test_cmd(args: Array) -> void:
 	var c := str(args[0]).split(" ")
 	match c[0]:
-		"at": hero.position = Vector3(float(c[1]), 0, float(c[2])); world.cam_look = hero.position
+		"at": hero.position = Vector3(float(c[1]), 0, float(c[2])); world.cam_look = hero.position; path.clear()
 		"act": interact()
 		"pick": dlg.choose(int(c[1]))
 		"next": dlg.advance()
-		"banner": if _banner_ok.is_valid(): _banner_ok.call()
+		"gesto":   # chiude il gesto aperto come se fosse riuscito
+			for ch in get_children(): if ch is Gesto: ch._finish(true)
+			for ch in get_children(): if ch is NameEntry: ch._confirm()
+		"folla": for ch in get_children(): if ch is Folla: ch.test_cmd(c.slice(1))
+		"tap": tap(Vector2(float(c[1]), float(c[2])))
+		"go": path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(c[1]), int(c[2])))
 		"clock": clock_t = float(c[1]) * MINUTE
-		"riga": add_child(Riga.new(int(c[1])))
-		"nome": add_child(NameEntry.new("Domanda. Come ti chiami?"))
-		"fumetto":
-			var who := c[1]
-			var spr: Node3D = lanternaio if who == "lanternaio" else (banditori[0].s if who == "magenta" else hero)
-			bubbles.pop(spr, " ".join(c.slice(2)), who)
+		"lead": lead_with(c[1])
+		"t": t = float(c[1])
 	var ts := []
 	for tg in targets:
 		var on = tg.get("on")
 		if on is Callable and not on.call(): continue
-		var w := where(tg); ts.append([tg.id, snappedf(w.x, 0.1), snappedf(w.z, 0.1)])
+		var wp := where(tg); ts.append([tg.id, snappedf(wp.x, 0.1), snappedf(wp.z, 0.1)])
+	var gest := ""
+	for ch in get_children():
+		if ch is Gesto: gest = ch.kind
+		if ch is Folla: gest = "folla:" + ch.state_str()
+		if ch is NameEntry: gest = "nome"
 	var st := {"talked": talked.keys(), "flags": flags.keys(), "inv": inv.keys(), "party": Run.party, "busy": busy(),
 		"zone": zone_id, "pos": [snappedf(hero.position.x, 0.1), snappedf(hero.position.z, 0.1)], "near": nearest().get("id", ""), "targets": ts,
-		"chapter": Run.s.chapter, "xp": Run.s.xp, "here": Run.s.here, "choosing": dlg.is_open and not dlg.choosing.is_empty(), "puzzle": puzzle_open,
-		"dlg": dlg.is_open, "clock": clock_lbl.text, "objective": objective.text}
+		"chapter": Run.s.chapter, "xp": Run.s.xp, "choosing": dlg.is_open and not dlg.choosing.is_empty(), "gesto": gest,
+		"dlg": dlg.is_open, "line": dlg.full if dlg.is_open else "", "clock": clock_lbl.text, "objective": objective.text, "path": path.size(),
+		"music": Audio.state, "bowing": bowing, "photo": photo_t, "sliding": sliding, "albo": Run.s.albo, "name": Run.s.get("name", "")}
 	JavaScriptBridge.get_interface("window").gstate = JSON.stringify(st)
 
 # attesa legata allo schermo: se si esce dal Canto, l'attesa sparisce con lui

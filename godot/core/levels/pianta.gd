@@ -1,0 +1,71 @@
+class_name Pianta
+# Canto I: la Cittadella delle Tre Torri, pianta simmetrica v3.2 (approvata il 16/12: un solo Banditore, il cestino).
+# Fa fede data/pianta_canto1.json, copiato dal progetto (livelli/canto1/pianta.json).
+# Qui la si traduce nel formato che usano World e lo schermo del Canto.
+# Coordinate [colonna, riga]. Solo nomi d'arte.
+
+const FILE := "res://data/pianta_canto1.json"
+
+const LIGHTS := {
+	"terrazza": {"fog": Color("0a1426"), "dens": 0.017, "amb": 0.55, "moon": 1.3, "glow": 0.5},
+	"vedetta": {"fog": Color("0c1830"), "dens": 0.012, "amb": 0.5, "moon": 1.5, "glow": 0.6},
+	"sala": {"fog": Color("0e1020"), "dens": 0.015, "amb": 0.45, "moon": 0.8, "glow": 0.6, "key": Color("ffd9a0"), "key_at": [21, 2]},
+	"silenzio": {"fog": Color("0a1426"), "dens": 0.015, "amb": 0.45, "moon": 1.2, "glow": 0.5, "key": Color("ffcf7a"), "key_at": [21, 2]},
+	"calda": {"fog": Color("140e0a"), "dens": 0.02, "amb": 0.38, "moon": 0.5, "glow": 0.6, "key": Color("ffb45a")},
+	"fredda": {"fog": Color("0a1630"), "dens": 0.018, "amb": 0.5, "moon": 1.4, "glow": 0.5},
+	"rumore": {"fog": Color("120e22"), "dens": 0.019, "amb": 0.55, "moon": 1.1, "glow": 0.7},
+	"archivi": {"fog": Color("0a1426"), "dens": 0.027, "amb": 0.35, "moon": 0.6, "glow": 0.4},
+	"sotto": {"fog": Color("140e0a"), "dens": 0.021, "amb": 0.32, "moon": 0.45, "glow": 0.6, "key": Color("ffb45a")},
+}
+
+const WALL := {"muro_dritto": "dritto", "muro_storto": "storto", "muro_curvo": "curvo", "muro_sala": "sala"}
+
+static var _cache := {}
+
+static func data() -> Dictionary:
+	if not _cache.is_empty(): return _cache
+	var f := FileAccess.open(FILE, FileAccess.READ)
+	var P: Dictionary = JSON.parse_string(f.get_as_text())
+	var zones := []
+	for z in P.zone:
+		var r: Array = z.rettangolo
+		var light: String = String(z.luce).split(":")[0].strip_edges()
+		if not LIGHTS.has(light): light = "rumore"
+		var zz := {"id": z.id, "name": z.nome, "cols": [r[0][0], r[1][0]], "rows": [r[0][1], r[1][1]], "wall": WALL.get(z.muro, "dritto"),
+			"light": light, "music": z.musica if String(z.musica).begins_with("momento") else "stato_" + z.musica}
+		if z.has("altezze"): zz["heights"] = z.altezze
+		zones.append(zz)
+	var C: Dictionary = P.personaggi_e_cose
+	_cache = {
+		"name": "Canto I · Il Regno dei Banditori",
+		"layout": P.mappa,
+		"start": P.partenza.apprendista,
+		"zones": zones,
+		"lights": LIGHTS,
+		"doors": P.porte,
+		"art": {
+			"floor": "pavimento_canto1",
+			"backdrop": [{"img": "strato0_cielo", "parallax": 0.0}, {"img": "strato1_citta", "parallax": 0.15}, {"img": "strato2_tre_torri", "parallax": 0.3}],
+			"foreground": [],
+		},
+		"furniture": {},
+		"walls": [
+			{"sprite": "stendardo_solo_per_stanotte", "at": [10, 4]}, {"sprite": "stendardo_solo_per_stanotte", "at": [14, 4]},
+			{"sprite": "stendardo_edizione_buio", "at": C.edizione_buio, "scale": 2.0},
+		],
+		"chase": {"gates": P.inseguimento.varchi, "down": 2.5, "cycle": 4.0, "warn": 0.5, "penalty": 5.0,
+			"flying": ["Solo per stanotte!", "Ultimi posti!", "Edizione Buio!", "Nuovo! Stessa formula!"]},
+		"C": C,
+		"signora": {"at": P.signora.balcone, "talk_from": P.signora.si_parla_da, "elevation": float(P.signora.elevazione)},
+		"lanternaio": P.lanternaio,
+		"banditore": {"ronda": P.banditore.ronda},
+		# il momento di cuore: il cestino cala dal balcone a [12,14] e va portato a Toppa in [12,23]
+		"cestino": {"cala_a": [12, 14], "porta_a": [12, 23]},
+		"slide": P.scivolo,
+		"photo": P.foto_ufficiale,
+		# l'anello della Processione: le caselle p, in senso orario, a metà casella
+		"procession": {"ring": [[8.5, 16.5], [16.5, 16.5], [16.5, 22.5], [8.5, 22.5]], "length": 28.0, "lap": 20.0, "bow_at": 15.0, "bow": 2.0,
+			"bow_dist": 18.0, "grab": 1.5, "grab_long": 2.0},
+		"truth": "La Cittadella non è chiusa dai Banditori. È chiusa da qualcuno che sta provando a fare l'impossibile, da solo, perché lei gliel'ha chiesto.",
+	}
+	return _cache

@@ -1,0 +1,183 @@
+{
+ "casella": 32,
+ "file": {
+  "pietra_1.png": {
+   "dimensioni": [
+    32,
+    32
+   ]
+  },
+  "pietra_2.png": {
+   "dimensioni": [
+    32,
+    32
+   ]
+  },
+  "pietra_3.png": {
+   "dimensioni": [
+    32,
+    32
+   ]
+  },
+  "pietra_bordo_alto.png": {
+   "dimensioni": [
+    32,
+    4
+   ]
+  },
+  "pietra_ombra_sotto.png": {
+   "dimensioni": [
+    32,
+    3
+   ]
+  },
+  "pietra_profonda.png": {
+   "dimensioni": [
+    32,
+    32
+   ]
+  },
+  "fondo_muro.png": {
+   "dimensioni": [
+    64,
+    64
+   ]
+  },
+  "finestra.png": {
+   "dimensioni": [
+    64,
+    96
+   ]
+  },
+  "festone.png": {
+   "dimensioni": [
+    256,
+    14
+   ]
+  },
+  "slogan.png": {
+   "dimensioni": [
+    32,
+    32
+   ]
+  },
+  "slogan_riflesso.png": {
+   "dimensioni": [
+    192,
+    32
+   ]
+  },
+  "slogan_richiuso.png": {
+   "dimensioni": [
+    96,
+    32
+   ]
+  },
+  "gradino_lettere.png": {
+   "dimensioni": [
+    192,
+    32
+   ]
+  },
+  "processione.png": {
+   "dimensioni": [
+    256,
+    32
+   ]
+  },
+  "stella.png": {
+   "dimensioni": [
+    384,
+    48
+   ]
+  },
+  "porta_balcone.png": {
+   "dimensioni": [
+    48,
+    64
+   ]
+  },
+  "incanto.png": {
+   "dimensioni": [
+    128,
+    8
+   ]
+  },
+  "sibilla.png": {
+   "dimensioni": [
+    48,
+    48
+   ]
+  },
+  "ritratto_sibilla.png": {
+   "dimensioni": [
+    16,
+    20
+   ]
+  },
+  "toppa_carrello.png": {
+   "dimensioni": [
+    256,
+    32
+   ]
+  },
+  "sottomacchina.png": {
+   "dimensioni": [
+    64,
+    40
+   ]
+  }
+ },
+ "animazioni": {
+  "slogan_riflesso.png": {
+   "fotogrammi": 6,
+   "fps": 12,
+   "nota": "ogni tanto, sfasato per casella"
+  },
+  "slogan_richiuso.png": {
+   "fotogrammi": 3,
+   "fps": 12,
+   "nota": "quando Toppa richiude un buco: lampo, poi slogan.png"
+  },
+  "gradino_lettere.png": {
+   "fotogrammi": 6,
+   "nota": "non animato: una lettera per gradino, a rotazione"
+  },
+  "processione.png": {
+   "fotogrammi": 8,
+   "fps": 8,
+   "nota": "scorre verso sinistra"
+  },
+  "stella.png": {
+   "fotogrammi": 8,
+   "fps": 8,
+   "nota": "48x48 centrata sulla casella; luce calda del motore"
+  },
+  "festone.png": {
+   "fotogrammi": 2,
+   "fps": 2,
+   "nota": "sotto i soffitti, ogni 4 caselle"
+  },
+  "incanto.png": {
+   "fotogrammi": 4,
+   "fps": 6,
+   "nota": "a terra sulle caselle ~"
+  },
+  "sibilla.png": {
+   "fotogrammi": 2,
+   "fps": 1,
+   "nota": "24x48 dietro le caselle ~, piedi sul pavimento"
+  },
+  "toppa_carrello.png": {
+   "fotogrammi": 4,
+   "fps": 6,
+   "nota": "0-1 scivola (gambe), 2-3 ripara (chiave che batte); la chiave e la colonna x=24 del foglio"
+  }
+ },
+ "regole": [
+  "pietra_bordo_alto sopra la pietra con aria sopra",
+  "pietra_ombra_sotto sotto la pietra con aria sotto",
+  "pietra_profonda per la pietra circondata",
+  "finestra dove ci sono 2x3 caselle d aria, mai sopra gli slogan"
+ ]
+}

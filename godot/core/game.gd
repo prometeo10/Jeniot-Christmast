@@ -41,8 +41,23 @@ func start() -> void:
 	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search"))
 	var args := OS.get_cmdline_user_args()
 	if "selftest" in args:
-		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/caduta.gd", "res://screens/canto1.gd", "res://ui/bubbles.gd", "res://ui/riga.gd", "res://ui/name_entry.gd", "res://core/audio.gd"]:
+		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/caduta.gd", "res://screens/canto1.gd", "res://ui/bubbles.gd", "res://ui/riga.gd", "res://ui/name_entry.gd", "res://core/audio.gd",
+				"res://ui/gesto.gd", "res://ui/folla.gd", "res://core/folla_sim.gd", "res://core/levels/pianta.gd"]:
 			print("carico ", f, " -> ", load(f) != null)
+		get_tree().quit(); return
+	if "follatest" in args:
+		# il gioco deve dare gli stessi risultati di simulatore.py: stessi piani, stessi salvati, stessi passi
+		var lv: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/folla_livelli.json")).livelli
+		var plans := {"l1": [0, [[7, 4, "taglia"], [11, 4, "scava"], [14, 8, "blocca"]], "9 3 52"],
+			"l1b": [1, [[5, 5, "scala"]], "5 1 36"],
+			"l2low": [2, [[7, 4, "taglia"], [11, 7, "scava"], [8, 10, "blocca"]], "19 3 94"],
+			"l2high": [2, [[7, 4, "taglia"], [10, 4, "scala"], [21, 1, "scava"]], "20 3 84"],
+			"l3high": [3, [[7, 4, "taglia", 36], [12, 4, "scala"], [21, 1, "scava", 44]], "20 3 84"],
+			"l3low": [3, [[7, 4, "taglia"], [11, 7, "scava"], [8, 10, "blocca"]], "1 3 299"]}
+		for k in plans:
+			var r := FollaSim.run_plan(lv[plans[k][0]], true, plans[k][1])
+			var got := "%d %d %d" % r
+			print("folla ", k, ": ", got, "  atteso ", plans[k][2], "  ", "OK" if got == plans[k][2] else "DIVERSO")
 		get_tree().quit(); return
 	if q.contains("prova"): go("res://screens/prova_cittadella.gd")
 	elif q.contains("caduta") or "caduta" in args: go("res://screens/caduta.gd")
@@ -129,10 +144,14 @@ const SPEAKERS := {
 	"minimo": ["Minimo", "minimo"],
 	"toppa": ["Mastro Toppa", "mastro_toppa"],
 	"signora": ["La Signora dei Prodigi", "signora_dei_prodigi"],
-	"sibilla": ["Sibilla, la Voce della Piazza", "sibilla_voce_della_piazza"],
-	"banditore_magenta": ["Banditore", "banditore_magenta"],
-	"banditore_rosso": ["Banditore", "banditore_rosso"],
+	"sibilla": ["Sibilla, la Voce della Piazza", "ritratto_sibilla"],
+	"banditore": ["Banditore", "banditore"],
+	"banditore_magenta": ["Banditore", "banditore"],
+	"banditore_rosso": ["Banditore", "banditore"],
 	"quadra": ["Quadra", "quadra_bonus"],
+	"banditrice": ["La Banditrice del Curvo", "banditrice_del_curvo"],
+	"timido": ["Un passante", ""],
+	"portatore": ["Un portatore", "portatore_processione"],
 }
 
 func speaker_name(id: String) -> String:

@@ -1,0 +1,67 @@
+{
+ "frame": [
+  16,
+  24
+ ],
+ "ancora": "piedi al centro in basso (8,24); guardano a destra, specchiare per sinistra",
+ "varianti": [
+  "folla_0.png",
+  "folla_1.png",
+  "folla_2.png",
+  "folla_3.png"
+ ],
+ "righe": [
+  {
+   "stato": "walk",
+   "fotogrammi": 4,
+   "fps": 8
+  },
+  {
+   "stato": "fall",
+   "fotogrammi": 2,
+   "fps": 6
+  },
+  {
+   "stato": "blocca",
+   "fotogrammi": 2,
+   "fps": 3
+  },
+  {
+   "stato": "taglia",
+   "fotogrammi": 4,
+   "fps": 10
+  },
+  {
+   "stato": "scava",
+   "fotogrammi": 4,
+   "fps": 8
+  },
+  {
+   "stato": "scala",
+   "fotogrammi": 4,
+   "fps": 8
+  },
+  {
+   "stato": "incantato",
+   "fotogrammi": 2,
+   "fps": 3
+  },
+  {
+   "stato": "salvo",
+   "fotogrammi": 4,
+   "fps": 10
+  },
+  {
+   "stato": "scoraggiato",
+   "fotogrammi": 4,
+   "fps": 6
+  }
+ ],
+ "note": {
+  "walk": "un passo della griglia = 3 fotogrammi a velocita normale",
+  "scava": "il badile entra nella casella sotto",
+  "scala": "il gradino avorio compare nella casella davanti a fine ciclo",
+  "incantato": "aggiungere i cuoricini come effetto sopra la testa",
+  "salvo": "saltello, poi sparisce nella Stella"
+ }
+}

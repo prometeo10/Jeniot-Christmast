@@ -1,0 +1,531 @@
+{
+ "nome": "Canto I, la Cittadella delle Tre Torri: pianta simmetrica (v3.2, approvata da Marco il 16/12)",
+ "griglia": "25x31, coordinate [colonna, riga], asse di simmetria sulla colonna 12. Fa fede questo file; cittadella/cittadella.js e storico",
+ "legenda": {
+  "#": "muro",
+  "~": "vuoto",
+  ".": "pavimento",
+  "p": "anello della Processione (si cammina)",
+  "A": "Sibilla 3x3 (solida)",
+  "C": "il Congegno, tre piani (solido, righe 25-27)",
+  "K": "porta",
+  "D": "portone: chiuso (solido) finche il puzzle non e risolto, poi si apre",
+  "S": "la Stella caduta"
+ },
+ "mappa": [
+  "#####~~~~~~~~~~~~~~~#####",
+  "#....#~~.........~~#....#",
+  "#....#~~.........~~#....#",
+  "#....#~~....S....~~#....#",
+  "##.###~~.........~~###.##",
+  "##.#########.#########.##",
+  "##.#########.#########.##",
+  "##.#######.....#######.##",
+  "##.#######.###.#######.##",
+  "##.#######.###.#######.##",
+  "##.#######.....#######.##",
+  "##.#########.#########.##",
+  "##.#########.#########.##",
+  "##.######.......######.##",
+  "#....#.............#....#",
+  "#....#.............#....#",
+  "#....#..ppppppppp..#....#",
+  "#....#..p.......p..#....#",
+  "#....#..p..AAA..p..#....#",
+  "#....K..p..AAA..p..K....#",
+  "#....#..p..AAA..p..#....#",
+  "#....#..p.......p..#....#",
+  "#....#..ppppppppp..#....#",
+  "######.............######",
+  "######.............######",
+  "#######..CCCCCCC..#######",
+  "#.....#..CCCCCCC..#.....#",
+  "#.....K..CCCCCCC..K.....#",
+  "#.....#...........#.....#",
+  "############D############",
+  "#########################"
+ ],
+ "partenza": {
+  "apprendista": [
+   12,
+   4
+  ],
+  "nota": "dopo la caduta (scena a se, 30 s) si riparte sulla Terrazza, dove l'Apprendista ha preso la Stella"
+ },
+ "zone": [
+  {
+   "id": "terrazza",
+   "nome": "La Terrazza della Stella",
+   "rettangolo": [
+    [
+     8,
+     1
+    ],
+    [
+     16,
+     4
+    ]
+   ],
+   "muro": "muro_dritto",
+   "luce": "terrazza",
+   "musica": "terrazza"
+  },
+  {
+   "id": "vedetta",
+   "nome": "La Vedetta dello Storto",
+   "rettangolo": [
+    [
+     1,
+     1
+    ],
+    [
+     4,
+     3
+    ]
+   ],
+   "muro": "muro_storto",
+   "luce": "vedetta: luna e la luce lontana a sud-ovest",
+   "musica": "vento"
+  },
+  {
+   "id": "sala",
+   "nome": "La Sala della Lanterna",
+   "rettangolo": [
+    [
+     20,
+     1
+    ],
+    [
+     23,
+     3
+    ]
+   ],
+   "muro": "muro_sala",
+   "luce": "sala",
+   "musica": "carillon"
+  },
+  {
+   "id": "scala_storto",
+   "nome": "La scala dello Storto",
+   "rettangolo": [
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     13
+    ]
+   ],
+   "muro": "muro_storto",
+   "luce": "calda",
+   "musica": "storto"
+  },
+  {
+   "id": "scala_curvo",
+   "nome": "La scala del Curvo",
+   "rettangolo": [
+    [
+     22,
+     4
+    ],
+    [
+     22,
+     13
+    ]
+   ],
+   "muro": "muro_curvo",
+   "luce": "fredda",
+   "musica": "curvo",
+   "altezze": {
+    "curvo_basso": [
+     11,
+     13
+    ],
+    "curvo_medio": [
+     8,
+     10
+    ],
+    "curvo_alto": [
+     4,
+     7
+    ]
+   },
+   "nota_musica": "righe [da,a] della colonna 22; stesso tempo, crossfade con posizione condivisa"
+  },
+  {
+   "id": "dritto",
+   "nome": "Le scale del Dritto",
+   "rettangolo": [
+    [
+     9,
+     5
+    ],
+    [
+     15,
+     13
+    ]
+   ],
+   "muro": "muro_dritto",
+   "luce": "rumore",
+   "musica": "momento_inseguimento"
+  },
+  {
+   "id": "piazza",
+   "nome": "La Piazza di Sibilla",
+   "rettangolo": [
+    [
+     6,
+     14
+    ],
+    [
+     18,
+     24
+    ]
+   ],
+   "muro": "muro_dritto",
+   "luce": "rumore",
+   "musica": "piazza"
+  },
+  {
+   "id": "laboratorio",
+   "nome": "Lo Storto: il laboratorio",
+   "rettangolo": [
+    [
+     1,
+     14
+    ],
+    [
+     4,
+     22
+    ]
+   ],
+   "muro": "muro_storto",
+   "luce": "calda: braci, pavimento di legno",
+   "musica": "martelletti",
+   "ala": "ovest, il fare"
+  },
+  {
+   "id": "base_curvo",
+   "nome": "La base del Curvo",
+   "rettangolo": [
+    [
+     20,
+     14
+    ],
+    [
+     23,
+     22
+    ]
+   ],
+   "muro": "muro_curvo",
+   "luce": "fredda: luna, pietra chiara",
+   "musica": "eco_di_voci",
+   "ala": "est, il dire"
+  },
+  {
+   "id": "archivio",
+   "nome": "L'archivio delle Processioni",
+   "rettangolo": [
+    [
+     1,
+     26
+    ],
+    [
+     5,
+     28
+    ]
+   ],
+   "muro": "muro_dritto",
+   "luce": "archivi",
+   "musica": "ovattata"
+  },
+  {
+   "id": "deposito",
+   "nome": "Il deposito di Toppa",
+   "rettangolo": [
+    [
+     19,
+     26
+    ],
+    [
+     23,
+     28
+    ]
+   ],
+   "muro": "muro_storto",
+   "luce": "sotto",
+   "musica": "ovattata"
+  },
+  {
+   "id": "congegno",
+   "nome": "Il Congegno e il portone",
+   "rettangolo": [
+    [
+     7,
+     25
+    ],
+    [
+     17,
+     28
+    ]
+   ],
+   "muro": "muro_dritto",
+   "luce": "sotto",
+   "musica": "piazza"
+  }
+ ],
+ "porte": {
+  "laboratorio": {
+   "at": [
+    5,
+    19
+   ],
+   "colore": "rame",
+   "insegna": "chiave inglese"
+  },
+  "base_curvo": {
+   "at": [
+    19,
+    19
+   ],
+   "colore": "argento",
+   "insegna": "A incisa"
+  },
+  "archivio": {
+   "at": [
+    6,
+    27
+   ]
+  },
+  "deposito": {
+   "at": [
+    18,
+    27
+   ]
+  },
+  "portone": {
+   "at": [
+    12,
+    29
+   ]
+  }
+ },
+ "inseguimento": {
+  "varchi": [
+   [
+    12,
+    6
+   ],
+   [
+    10,
+    9
+   ],
+   [
+    14,
+    9
+   ],
+   [
+    12,
+    11
+   ]
+  ],
+  "sprite": "stendardo_cancello",
+  "ciclo": [
+   2.5,
+   1.5
+  ],
+  "avviso": "suono e segno a terra mezzo secondo prima"
+ },
+ "personaggi_e_cose": {
+  "stella": [
+   12,
+   3
+  ],
+  "lanternaio": [
+   2,
+   2
+  ],
+  "grazio": [
+   22,
+   2
+  ],
+  "stendardi_sala": [
+   22,
+   1
+  ],
+  "banditore": [
+   9,
+   14
+  ],
+  "signora": [
+   12,
+   13
+  ],
+  "sibilla": [
+   12,
+   19
+  ],
+  "processione": [
+   8,
+   16
+  ],
+  "registro": [
+   2,
+   16
+  ],
+  "tavola": [
+   3,
+   20
+  ],
+  "centrale": [
+   1,
+   15
+  ],
+  "quasi": [
+   1,
+   21
+  ],
+  "banditrice": [
+   21,
+   17
+  ],
+  "stendardo_vigilia": [
+   22,
+   14
+  ],
+  "minimo": [
+   2,
+   27
+  ],
+  "archivio": [
+   4,
+   26
+  ],
+  "carillon": [
+   22,
+   27
+  ],
+  "deposito": [
+   20,
+   26
+  ],
+  "toppa": [
+   12,
+   24
+  ],
+  "portone": [
+   12,
+   29
+  ],
+  "edizione_buio": [
+   10,
+   8
+  ],
+  "ruolino_processioni": [
+   3,
+   26
+  ],
+  "timido": [
+   8,
+   23
+  ],
+  "miccia": [
+   16,
+   23
+  ]
+ },
+ "signora": {
+  "balcone": [
+   12,
+   13
+  ],
+  "solida": false,
+  "elevazione": 3,
+  "si_parla_da": [
+   12,
+   14
+  ],
+  "nota": "il balcone sta sopra lo sbocco del Dritto: sotto si passa",
+  "momento_di_cuore": {
+   "dove": "asse, fra il balcone [12,13] e il Congegno [12,24]",
+   "quando": "tappa 4 (2:45), dentro la tappa, senza tempo in piu",
+   "cosa": "la Signora cala un cestino con una corda dal balcone fino a [12,14]; l'Apprendista lo prende e lo porta a Toppa sotto il Congegno [12,23]",
+   "gesto": "prendere e portare (circa 15 s, sostituisce la camminata gia prevista sull'asse)",
+   "battute": "in dialoghi/canto-1.md"
+  }
+ },
+ "lanternaio": {
+  "dopo_la_caduta": [
+   13,
+   3
+  ],
+  "leggenda_in_piazza": [
+   12,
+   15
+  ],
+  "se_lo_cerchi": [
+   2,
+   2
+  ],
+  "al_portone_finale": [
+   12,
+   28
+  ],
+  "nota": "sempre di spalle; dopo la leggenda sale sulla Vedetta e ci resta fino al puzzle"
+ },
+ "note": [
+  "Sibilla si parla dalle caselle accanto, dentro l'anello",
+  "Minimo compare solo se estratto per il Canto I; l'archivio ha sempre il ruolino delle Processioni (3,26), che allunga la finestra delle rotelle da 1,5 a 2 s",
+  "una sola salita obbligatoria: la scala del Curvo fino alla Sala; la scala dello Storto porta alla Vedetta ed e facoltativa",
+  "il deposito del carillon e solo qui, nell'angolo sud-est",
+  "dietro il Congegno, riga 28, un passaggio porta al portone dai due corridoi di servizio",
+  "gesti (meccaniche, 'Un videogioco, non un racconto'): il timido [8,23] e la miccia [16,23] sono la coppia del sagrato; la scorciatoia dietro il Congegno si chiude con un braccio nuovo finche il puzzle non e risolto",
+  "16/12 (ok di Marco): un solo Banditore al posto di Magenta e Rosso; la Signora ha il cestino sul percorso principale; Ser Grazio usa un tipometro, non un regolo"
+ ],
+ "nota_musica": "il campo musica e il nome esatto del file: sonoro/ogg/stato_<musica>.ogg; fa eccezione momento_inseguimento (one-shot, vedi sonoro/LEGGIMI-godot.md)",
+ "scivolo": {
+  "da": [
+   21,
+   3
+  ],
+  "a": [
+   18,
+   14
+  ],
+  "senso": "unico, dalla Sala alla piazza",
+  "gesto": "trascinare verso il basso",
+  "sblocco": "dopo che Ser Grazio si e unito",
+  "sprite": "stendardo_vigilia (lo stesso della Banditrice), appeso fuori dalla finestra della Sala lungo la torre del Curvo",
+  "durata_s": 3
+ },
+ "vedetta_ricompensa": {
+  "camera": "si apre sulla pianura e sulla luce di Riga uno (sud-ovest)",
+  "diario": "la mappa della Cittadella, ali colorate, tappe mancanti segnate",
+  "chi": "il Lanternaio"
+ },
+ "foto_ufficiale": {
+  "quando": "all'arrivo dello scivolo, una volta sola",
+  "banditori": {
+   "banditore": "arriva dal capo della ronda piu vicino allo scivolo [15,14], piu veloce dell'Apprendista (1,2x); la Banditrice del Curvo non partecipa"
+  },
+  "copertura": "dentro l'anello della Processione al suo passo si e invisibili",
+  "obiettivo": "porta del laboratorio [5,19]",
+  "presi": "flash, 5 s di posa, la foto va nel Diario; nessuna penalita"
+ },
+ "banditore": {
+  "ronda": [
+   [
+    9,
+    14
+   ],
+   [
+    15,
+    14
+   ]
+  ],
+  "passo": "lento, avanti e indietro lungo la riga 14 con lo stendardo; ogni volta che passa sotto il balcone [12,14] si ferma e alza lo sguardo alla Signora",
+  "nota": "uno solo (prima Magenta e Rosso): la simmetria la fa la ronda, i due capi sono specchiati sull'asse",
+  "si_parla": "dovunque lungo la ronda; battuta nuova a ogni passaggio"
+ }
+}

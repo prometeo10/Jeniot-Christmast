@@ -3,9 +3,12 @@
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
-uniform sampler2D tex : source_color, filter_nearest;
+uniform sampler2D tex : source_color, filter_nearest, repeat_enable;
 uniform bool use_tex = true;
 uniform vec4 tint : source_color = vec4(1.0);
+uniform vec2 uv_scale = vec2(1.0);
+uniform vec2 uv_offset = vec2(0.0);
+uniform float glow = 0.0;
 uniform vec3 hero_pos = vec3(-100.0);
 uniform float radius = 1.9;     // mezza larghezza del taglio, in caselle
 uniform float depth = 3.2;      // quante caselle davanti all'eroe (verso la camera)
@@ -23,7 +26,7 @@ float bayer4(ivec2 p) {
 }
 
 void fragment() {
-	vec4 c = use_tex ? texture(tex, UV) : tint;
+	vec4 c = use_tex ? texture(tex, UV * uv_scale + uv_offset) : tint;
 	if (c.a < 0.5) discard;
 	float dz = wpos.z - hero_pos.z;
 	float dx = abs(wpos.x - hero_pos.x);
@@ -35,4 +38,5 @@ void fragment() {
 	}
 	ALBEDO = c.rgb;
 	ROUGHNESS = 0.85;
+	EMISSION = c.rgb * glow;
 }

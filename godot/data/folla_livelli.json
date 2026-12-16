@@ -1,0 +1,189 @@
+{
+ "nome": "La Folla della Vigilia v2 (Canto I, omaggio a Lemmings)",
+ "cosa_cambia_rispetto_a_v1": "quattro livelli (1, 1b, 2, 3) invece di due; il quinto compito Una riga alla volta (scala di Ser Grazio); Con calma tolto (non serviva in nessun livello); Cittadella ridisegnata con la strada alta di Grazio",
+ "vista": "laterale, a caselle 24x12; y=0 in alto",
+ "legenda": {
+  "#": "pietra",
+  "=": "slogan: si taglia e si scava",
+  "r": "gradino di lettere incise (posato da Una riga alla volta): solido, Toppa non lo richiude",
+  "<": "Processione Bandiera: trascina a sinistra",
+  ".": "aria",
+  "E": "balcone dei Banditori (ingresso)",
+  "*": "la Stella (uscita); chi ci cade dentro e salvo: la Stella li prende al volo",
+  "~": "incanto di Sibilla: chi ci entra non riparte piu"
+ },
+ "regole": {
+  "caduta_massima": 4,
+  "oltre": "l'omino si scoraggia e torna a casa",
+  "camminata": "come v1: cade se sotto c'e aria; sulla Processione prende la sua direzione; scavalca gradini di una casella; altrimenti si gira",
+  "comandi": "prima si sceglie il compito nella barra, poi si tocca l'omino; pausa (si possono dare compiti in pausa), avanti veloce, ricomincia; l'omino che ricevera il compito e evidenziato",
+  "compiti": {
+   "basta_cosi": "si ferma a braccia larghe, gli altri tornano indietro; resta li (non si salva)",
+   "taglia_corto": "taglia in orizzontale gli slogan davanti a se",
+   "va_al_sodo": "scava in verticale gli slogan sotto di se (lo scavo non conta come caduta)",
+   "una_riga_alla_volta": "(di Ser Grazio) aggancio al bordo: si puo assegnare ovunque sul piano, l'omino cammina finche davanti manca il pavimento e li comincia; posa un gradino davanti ai piedi e ci sale, fino a 6; se davanti c'e un ostacolo o manca lo spazio smette e riprende a camminare"
+  },
+  "ordine_del_passo": "esce un omino ogni 3 passi; poi i tocchi; poi si muovono in ordine di uscita; poi Toppa (solo livello 3)",
+  "segnali_di_toppa": "sempre attivi, anche senza il registro: l'ombra delle gambe che scorre sul fondo, un clang a ogni casella richiusa, il buco richiuso lampeggia per mezzo secondo; chi ha letto il registro vede in piu la colonna di Toppa un passo in anticipo"
+ },
+ "livelli": [
+  {
+   "id": 1,
+   "nome": "Prima sera",
+   "scopo": "insegnare Taglia corto, Va al sodo e Basta cosi, uno per ostacolo",
+   "mappa": [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#.......=......#.......#",
+    "#.E.....=......#.......#",
+    "###########==###########",
+    "#......................#",
+    "#......................#",
+    "#...*.............~~...#",
+    "########################",
+    "########################",
+    "########################"
+   ],
+   "omini": 10,
+   "da_salvare": 7,
+   "passi_massimi": 120,
+   "compiti": {
+    "basta_cosi": 1,
+    "taglia_corto": 1,
+    "va_al_sodo": 1
+   },
+   "soluzione": [
+    "Taglia corto al primo omino davanti al muro di slogan (7,4)",
+    "Va al sodo nel pavimento di slogan (11,4)",
+    "Basta cosi al primo che atterra e va verso Sibilla (12-17,8)"
+   ],
+   "risultato": "9 su 10 in circa 50 passi (15 secondi)",
+   "verifiche": "servono tutti e tre i compiti: nessuna soluzione con due; 0 su 5.000 piani casuali",
+   "stelle": "1: almeno 7; 2: almeno 8; 3: 9"
+  },
+  {
+   "id": "1b",
+   "nome": "La riga di Grazio",
+   "scopo": "provare Una riga alla volta subito dopo averla imparata (circa 30 secondi)",
+   "mappa": [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#.............######...#",
+    "#.............#....#...#",
+    "#.E...........#....#.*.#",
+    "###########...##########",
+    "#..........#...#########",
+    "#..........#...#########",
+    "#..........#...#########",
+    "#..........#...#########",
+    "########################"
+   ],
+   "omini": 5,
+   "da_salvare": 4,
+   "passi_massimi": 90,
+   "compiti": {
+    "una_riga_alla_volta": 1
+   },
+   "soluzione": [
+    "Una riga alla volta a un omino qualsiasi: al bordo del baratro posa tre gradini e la folla sale sulla terrazza della Stella"
+   ],
+   "risultato": "5 su 5",
+   "verifiche": "senza la scala 0 (il baratro e alto 5 caselle); con la scala 5 da qualunque casella",
+   "stelle": "nessuna: e una prova"
+  },
+  {
+   "id": 2,
+   "nome": "La Cittadella sigillata",
+   "mappa": [
+    "########################",
+    "#......................#",
+    "#...............#####=##",
+    "#.......=..............#",
+    "#.E.....=..............#",
+    "#############..........#",
+    "#......................#",
+    "#.....~................#",
+    "#....######==#<<<<<<<.##",
+    "#..#...................#",
+    "#..#~~...............*.#",
+    "########################"
+   ],
+   "omini": 20,
+   "da_salvare": 16,
+   "passi_massimi": 170,
+   "compiti": {
+    "basta_cosi": 1,
+    "taglia_corto": 1,
+    "va_al_sodo": 1,
+    "una_riga_alla_volta": "1 se Ser Grazio e nella Compagnia, altrimenti 0"
+   },
+   "strada_bassa": [
+    "Taglia corto al muro del balcone (7,4)",
+    "Va al sodo nel pavimento di slogan del piano di mezzo (11-12,7), prima che la Processione li porti da Sibilla",
+    "Basta cosi al primo che atterra in piazza (6-10,10)"
+   ],
+   "strada_bassa_risultato": "19 su 20 (il Basta cosi resta in piazza)",
+   "strada_alta": [
+    "Taglia corto al muro del balcone (7,4)",
+    "Una riga alla volta a un omino qualsiasi sul balcone dopo il muro (colonne 9-12): cammina fino al bordo e posa tre gradini fino alla terrazza alta",
+    "Va al sodo nello slogan della terrazza (21,1): la folla cade dritta nella Stella"
+   ],
+   "strada_alta_risultato": "20 su 20, nessuno resta indietro; con l'aggancio al bordo basta assegnarla dopo il muro (prima del muro aspetta e non serve)",
+   "verifiche": "ricerca completa fino a 3 compiti con l'aggancio: 4 piani da 20 (tutti la strada alta), 12 da 19, nessuno con 2 compiti; 0 su 5.000 piani casuali",
+   "stelle": "1: almeno 16; 2: 19; 3: 20 (solo con la scala di Grazio)"
+  },
+  {
+   "id": 3,
+   "nome": "Un attimo. Ci sono.",
+   "mappa": [
+    "########################",
+    "#......................#",
+    "#...............#####=##",
+    "#.......=..............#",
+    "#.E.....=..............#",
+    "#############..........#",
+    "#......................#",
+    "#.....~................#",
+    "#....######==#<<<<<<<.##",
+    "#..#...................#",
+    "#..#~~...............*.#",
+    "########################"
+   ],
+   "omini": 20,
+   "da_salvare": 16,
+   "passi_massimi": 300,
+   "compiti": {
+    "basta_cosi": 2,
+    "taglia_corto": 2,
+    "va_al_sodo": 2,
+    "una_riga_alla_volta": "1 se Ser Grazio e nella Compagnia"
+   },
+   "toppa": {
+    "parte_al_passo": 4,
+    "passi_per_casella": 2,
+    "regola": "scivola sotto la macchina da sinistra a destra e ritorno; nella colonna in cui si trova richiude ogni slogan tagliato o scavato, se li non c'e nessuno. Non tocca i gradini di lettere: Le lettere incise non si rattoppano"
+   },
+   "soluzione_esempio": [
+    "aspettare che Toppa sia passato dalla colonna 8 (passo 18), poi Taglia corto (circa passo 36)",
+    "Una riga alla volta sul bordo (12,4)",
+    "Va al sodo sulla terrazza (21,1) dopo il passaggio di Toppa (circa passo 44)"
+   ],
+   "risultato": "20 su 20 con 3 compiti",
+   "verifiche": "rigiocando subito come nel livello 2 senza mai riscavare: 2-5 salvi. Giocatore che riscava quando Toppa richiude (giocatore_reattivo.py): strada bassa riuscita nel 64% dei tempi di partenza, massimo 19; strada alta 83%, massimo 20. Soglia di 1 stella 16",
+   "stelle": "1: almeno 16; 2: almeno 18; 3: 20",
+   "soluzione_strada_bassa": "Taglia corto, Va al sodo nel piano di mezzo, Basta cosi in piazza; quando Toppa richiude il muro o il pozzo si riscava subito con il secondo compito: 16-19 salvi"
+  }
+ ],
+ "durata_stimata": "livello 1 circa 1 minuto, 1b mezzo minuto, livello 2 circa 3, livello 3 circa 4: 8-9 minuti con i tentativi",
+ "simulatore_di_riferimento": "simulatore.py (il gioco deve dare gli stessi risultati, passo per passo); trig() descrive i piani come 'il primo omino che passa da (x,y) dopo il passo t riceve il compito'",
+ "schemi_animati": [
+  "livello1_prima_sera.gif",
+  "livello1b_la_riga_di_grazio.gif",
+  "livello2_senza_grazio.gif",
+  "livello2_con_scala.gif",
+  "livello3_toppa.gif",
+  "livello3_strada_bassa.gif"
+ ]
+}

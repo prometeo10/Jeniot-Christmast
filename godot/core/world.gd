@@ -49,6 +49,9 @@ var t := 0.0
 var rows := 0
 var cols := 0
 var solids := {}
+var congegno_front: ShaderMaterial
+var congegno_box := Rect2i()
+var portone: Sprite3D
 
 func _init(level: Dictionary) -> void:
 	L = level
@@ -94,6 +97,14 @@ func fit() -> void:
 # da un punto del mondo alle coordinate dell'interfaccia
 func to_ui(p: Vector3) -> Vector2:
 	return cam.unproject_position(p) * k * scale.x
+
+# dall'interfaccia al pavimento (y = 0): per il tocca per andare
+func from_ui(ui: Vector2) -> Vector3:
+	var vp := ui / (k * scale.x)
+	var o := cam.project_ray_origin(vp); var d := cam.project_ray_normal(vp)
+	if absf(d.y) < 0.0001: return Vector3(-99, 0, -99)
+	var tt := -o.y / d.y
+	return o + d * tt
 
 # ------------------------------------------------------------------ ambiente
 func build_environment() -> void:
@@ -170,8 +181,10 @@ func near_zone(c: int, r: int) -> Dictionary:
 			if not z.is_empty(): return z
 	return {"wall": "dritto"}
 
+var opened := {}
 func is_solid(c: int, r: int) -> bool:
-	return "#~SABTCD".contains(cell(c, r)) or solids.has(Vector2i(c, r))
+	if opened.has(Vector2i(c, r)): return false
+	return "#~SACD".contains(cell(c, r)) or solids.has(Vector2i(c, r))
 
 func pixel_mat(t2: Texture2D) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -199,7 +212,7 @@ func build_map() -> void:
 	root3d.add_child(fl)
 	# muri: facce solo dove si vedono, varianti per torre, cime scure
 	var tools := {}
-	var cap := SurfaceTool.new(); cap.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var caps := {}
 	var dirs := [[Vector2i(0, 1), Vector3(0, 0, 1)], [Vector2i(0, -1), Vector3(0, 0, -1)], [Vector2i(1, 0), Vector3(1, 0, 0)], [Vector2i(-1, 0), Vector3(-1, 0, 0)]]
 	for r in rows:
 		for c in cols:
@@ -217,35 +230,20 @@ func build_map() -> void:
 			for d in dirs:
 				if cell(c + d[0].x, r + d[0].y) == "#": continue
 				quad_face(tools[key], Vector3(c + 0.5, 0, r + 0.5), d[1])
-			quad_top(cap, c, r)
+			var ck := "cima_" + String(z.wall)
+			if not caps.has(ck):
+				var cs := SurfaceTool.new(); cs.begin(Mesh.PRIMITIVE_TRIANGLES); caps[ck] = cs
+			quad_top(caps[ck], c, r)
 	for key in tools:
 		var mi := MeshInstance3D.new(); var st: SurfaceTool = tools[key]; st.generate_normals(); mi.mesh = st.commit()
 		mi.material_override = wall_mat(Game.tex(key)); root3d.add_child(mi)
-	var capm := MeshInstance3D.new(); cap.generate_normals(); capm.mesh = cap.commit()
-	capm.material_override = wall_mat(null, Color("141d33")); root3d.add_child(capm)
-	# il Congegno, sopra le celle C
-	var cc: Array = []
-	for r in rows:
-		for c in cols:
-			if cell(c, r) == "C": cc.append(Vector2i(c, r))
-	if not cc.is_empty():
-		var mn: Vector2i = cc[0]; var mx: Vector2i = cc[0]
-		for p in cc: mn = Vector2i(min(mn.x, p.x), min(mn.y, p.y)); mx = Vector2i(max(mx.x, p.x), max(mx.y, p.y))
-		var w := mx.x - mn.x + 1; var d := mx.y - mn.y + 1
-		var cg := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(w, 3.0, d); cg.mesh = bm
-		var cmat := pixel_mat(Game.tex("congegno_modulo")); cmat.uv1_triplanar = true; cmat.uv1_world_triplanar = true
-		cmat.emission_enabled = true; cmat.emission = Color("3a2a08"); cg.material_override = cmat
-		cg.position = Vector3(mn.x + w / 2.0, 1.5, mn.y + d / 2.0); root3d.add_child(cg)
-		for i in 9:
-			var g := glow(Vector3(mn.x + 0.5 + randf() * (w - 1), 0.4 + randf() * 2.4, mx.y + 1.02), [Color("ff4a5a"), Color("ffd23f"), Color("5ae0ff")][i % 3], 0.45)
-			blinkers.append([g, randf() * 6.0])
-	# il portone
-	for r in rows:
-		for c in cols:
-			if cell(c, r) == "D":
-				var door := MeshInstance3D.new(); var db := BoxMesh.new(); db.size = Vector3(1.6, 1.5, 0.2); door.mesh = db
-				var dm := StandardMaterial3D.new(); dm.albedo_color = Color("0b0b10"); door.material_override = dm
-				door.position = Vector3(c + 0.5, 0.75, r + 0.1); root3d.add_child(door)
+	for key in caps:
+		var mi := MeshInstance3D.new(); var st: SurfaceTool = caps[key]; st.generate_normals(); mi.mesh = st.commit()
+		var ct := Game.tex(key)
+		mi.material_override = wall_mat(ct, Color("141d33")); root3d.add_child(mi)
+	build_congegno()
+	build_plinth()
+	build_doors()
 	# stendardi sui muri
 	for d in L.walls:
 		var sp := Sprite3D.new(); sp.texture = Game.tex(d.sprite); sp.pixel_size = d.get("scale", 2.0) / PX
@@ -255,8 +253,6 @@ func build_map() -> void:
 	for r in rows:
 		for c in cols:
 			var ch := cell(c, r)
-			if ch == "B": figure(L.furniture.get(zone_at(c, r).get("id", ""), "banco_da_lavoro"), Vector3(c + 0.5, 0, r + 0.5), 2.0)
-			if ch == "T": figure("tavolo_compagnia", Vector3(c + 0.5, 0, r + 0.5), 2.0)
 			if ch == "." and cell(c, r - 1) == "#" and randf() < zone_at(c, r).get("lanterns", 0.2): lantern(Vector3(c + 0.5, 1.0, r + 0.08))
 	# sfondo a strati dietro la prima zona, con parallasse
 	var i := 0
@@ -282,8 +278,9 @@ func quad_face(st: SurfaceTool, c: Vector3, n: Vector3) -> void:
 func quad_top(st: SurfaceTool, c: int, r: int) -> void:
 	var y := WALL_H
 	var v := [Vector3(c, y, r), Vector3(c + 1, y, r), Vector3(c + 1, y, r + 1), Vector3(c, y, r + 1)]
+	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
 	for idx in [0, 1, 2, 0, 2, 3]:
-		st.add_vertex(v[idx])
+		st.set_uv(uvs[idx]); st.add_vertex(v[idx])
 
 func glow(p: Vector3, col: Color, s: float, alpha := 0.6) -> Sprite3D:
 	var g := Sprite3D.new()
@@ -362,11 +359,96 @@ func remove(s: Node3D) -> void:
 		if g[0] == s: ghosts.erase(g)
 	s.queue_free()
 
+# il Congegno: un blocco di 7x3 caselle e tre piani (4,5 caselle), fronte animato verso la camera
+func build_congegno() -> void:
+	var cc: Array = []
+	for r in rows:
+		for c in cols:
+			if cell(c, r) == "C": cc.append(Vector2i(c, r))
+	if cc.is_empty(): return
+	var mn: Vector2i = cc[0]; var mx: Vector2i = cc[0]
+	for p in cc: mn = Vector2i(min(mn.x, p.x), min(mn.y, p.y)); mx = Vector2i(max(mx.x, p.x), max(mx.y, p.y))
+	congegno_box = Rect2i(mn, mx - mn + Vector2i.ONE)
+	# un piano solo a schermo (48 px): tre piani coprirebbero il sagrato e l'inchino della Processione
+	var w := float(congegno_box.size.x); var d := float(congegno_box.size.y); var h := WALL_H
+	var x0 := float(mn.x); var z0 := float(mn.y); var x1 := x0 + w; var z1 := z0 + d
+	var face := func(tex_name: String, verts: Array, frames := 1, vpart := 1.0) -> ShaderMaterial:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.set_uv(uvs[idx]); st.add_vertex(verts[idx])
+		st.generate_normals()
+		var mi := MeshInstance3D.new(); mi.mesh = st.commit()
+		var m := wall_mat(Game.tex(tex_name)); m.set_shader_parameter("glow", 0.12)
+		m.set_shader_parameter("uv_scale", Vector2(1.0 / frames, vpart)); m.set_shader_parameter("uv_offset", Vector2(0, 1.0 - vpart))
+		mi.material_override = m; root3d.add_child(mi)
+		return m
+	# fronte (verso sud, la camera), fianchi, tetto
+	congegno_front = face.call("congegno_fronte", [Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1)], 8, 1.0 / 3.0)
+	face.call("congegno_lato", [Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1)], 1, 1.0 / 3.0)
+	face.call("congegno_lato", [Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0)], 1, 1.0 / 3.0)
+	face.call("congegno_cima", [Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x0, h, z0)])
+	for i in 7:
+		var g := glow(Vector3(x0 + 0.5 + randf() * (w - 1), 0.6 + randf() * (h - 1.2), z1 + 0.05), [Color("ff4a5a"), Color("ffd23f"), Color("5ae0ff")][i % 3], 0.4)
+		blinkers.append([g, randf() * 6.0])
+
+# il piedistallo di Sibilla (A): un gradino di pietra chiara sotto il totem, al posto del buco nel pavimento
+var plinth_h := 0.0
+func build_plinth() -> void:
+	var cc: Array = []
+	for r in rows:
+		for c in cols:
+			if cell(c, r) == "A": cc.append(Vector2i(c, r))
+	if cc.is_empty(): return
+	var mn: Vector2i = cc[0]; var mx: Vector2i = cc[0]
+	for p in cc: mn = Vector2i(min(mn.x, p.x), min(mn.y, p.y)); mx = Vector2i(max(mx.x, p.x), max(mx.y, p.y))
+	var x0 := float(mn.x) + 0.08; var z0 := float(mn.y) + 0.08; var x1 := float(mx.x) + 0.92; var z1 := float(mx.y) + 0.92
+	var h := 0.32; plinth_h = h
+	var quads := [
+		["muro_storto_1", [Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1)], Vector2(3, h / WALL_H)],
+		["muro_storto_2", [Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1)], Vector2(3, h / WALL_H)],
+		["muro_storto_2", [Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0)], Vector2(3, h / WALL_H)],
+		["tiles/chiara_1", [Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x0, h, z0)], Vector2(3, 3)]]
+	for q in quads:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.set_uv(uvs[idx] * q[2]); st.add_vertex(q[1][idx])
+		st.generate_normals()
+		var mi := MeshInstance3D.new(); mi.mesh = st.commit()
+		var t2 := Game.tex(q[0])
+		mi.material_override = pixel_mat(t2) if q[0].begins_with("tiles") else wall_mat(t2)
+		root3d.add_child(mi)
+
+# porte di rame e d'argento con l'insegna, il portone
+func build_doors() -> void:
+	var D: Dictionary = L.get("doors", {})
+	for id in D:
+		var at: Array = D[id].at
+		var p := Vector3(at[0] + 0.5, 0, at[1] + 0.5)
+		match id:
+			"laboratorio":
+				figure("porta_rame", p + Vector3(0, 0, 0.45)).modulate = Color(1, 1, 1, 1)
+				figure("insegna_ovest_chiave", p + Vector3(0, 1.55, 0.45))
+				lantern(p + Vector3(0.62, 1.1, 0.5))
+			"base_curvo":
+				figure("porta_argento", p + Vector3(0, 0, 0.45))
+				figure("insegna_est_A", p + Vector3(0, 1.55, 0.45))
+				lantern(p + Vector3(-0.62, 1.1, 0.5))
+			"portone":
+				portone = figure("portone_chiuso", p + Vector3(0, 0, -0.3))
+
+func open_portone() -> void:
+	var at: Array = L.doors.portone.at
+	opened[Vector2i(at[0], at[1])] = true
+	if portone: portone.texture = Game.tex("portone_aperto")
+
 # ------------------------------------------------------------------ ciclo
 func tick(dt: float, hero: Vector3) -> void:
 	t += dt
 	for s in breathing: s.frame = (int(t * 2) + s.get_instance_id() % 2) % 2
 	for g in ghosts: g[1].frame = g[0].frame; g[1].flip_h = g[0].flip_h
+	if congegno_front: congegno_front.set_shader_parameter("uv_offset", Vector2(float(int(t * 8) % 8) / 8.0, 2.0 / 3.0))
 	for b in blinkers: b[0].material_override.albedo_color.a = 0.35 + max(0.0, sin(t * 3 + b[1])) * 0.6
 	apply_light(dt, hero)
 	for m in wall_mats: m.set_shader_parameter("hero_pos", hero)

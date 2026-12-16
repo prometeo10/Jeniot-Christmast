@@ -21,7 +21,7 @@ func _ready() -> void:
 	_make_bus("SFX", "Master")
 	for i in 2:
 		var p := AudioStreamPlayer.new(); p.bus = "Music"; p.volume_db = -80; add_child(p); players.append(p)
-	for i in 6:
+	for i in 10:
 		var s := AudioStreamPlayer.new(); s.bus = "SFX"; add_child(s); sfx_pool.append(s)
 	apply_settings()
 	if OS.has_feature("web"): _fetch_pack()
