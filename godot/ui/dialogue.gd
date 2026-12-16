@@ -1,13 +1,15 @@
 class_name DialogueBox
 extends Control
 # Riquadro di dialogo. say(lines, done): ogni riga è {who, text} oppure {choices: [{text, action, reply}]}.
-# who vuoto = voce narrante, in corsivo e senza medaglione. Tocca ovunque o premi Spazio per andare avanti.
-# Le scelte (fino a tre) compaiono sopra il riquadro, allineate a destra, come tasti del kit.
+# who vuoto = voce narrante, in corsivo e senza ritratto. Tocca ovunque o premi Spazio per andare avanti:
+# il primo tocco completa la riga, il secondo passa alla battuta dopo.
+# Le scelte (fino a tre) sono tasti d'oro dentro il riquadro, uno per riga.
 # Una scelta con "silent": true è il «resta in silenzio»: l'Apprendista non dice niente.
 #
-# Disegno (stile.json, voce dialogo): pannello brunito 560x112 a 14 pt dal fondo dell'area sicura,
-# medaglione 80x80 che sporge di 30 a sinistra e 34 sopra, targhetta col nome, testo EB Garamond 15 pt,
-# freccia d'oro che pulsa quando la battuta è finita.
+# Disegno (F3, Marco 16/12; La Grafica, stile.json voce dialogo_v2): riquadro grande in basso stile JRPG.
+# L'arte del riquadro sta a 2 pt per pixel; il ritratto 64x64 nella sua cornice a 3 pt per pixel sugli schermi
+# grandi, 2 sul telefono. Testo EB Garamond 30 pt (22 sul telefono), mai sotto 22.
+# Campo e controcampo: chi parla ha il ritratto a sinistra, l'Apprendista a destra.
 
 signal closed(action: String)
 signal spoke(who: String, text: String)
@@ -25,77 +27,142 @@ var is_open := false
 var who := ""
 var t := 0.0
 
-var shade: ColorRect
+var veil: TextureRect
 var box: NinePatchRect
-var medal: TextureRect
-var medal_pic: TextureRect     # per chi non ha un medaglione disegnato: lo sprite dentro la cornice
+var stud: TextureRect
+var frame_r: TextureRect
+var pic: TextureRect            # il ritratto: 2 fotogrammi 64x64 (fermo, parla)
+var pic_at: AtlasTexture
 var plate: NinePatchRect
 var name_lbl: Label
 var body: Label
-var arrow: TextureRect
+var cont: TextureRect           # «continua», 4 fotogrammi
+var cont_at: AtlasTexture
 var opts: Array = []
-var bx := 0.0; var by := 0.0; var bw := 560.0; var bh := 112.0
+var bx := 0.0; var by := 0.0; var bw := 0.0; var bh := 0.0
+var body_pt := 30.0
+var ps := 3.0                   # punti per pixel del ritratto
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
-	shade = ColorRect.new(); shade.color = Color(0, 0, 0, 0.3); shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(shade)
-	box = Kit.nine("pannello_brunito"); add_child(box)
-	medal_pic = TextureRect.new(); medal_pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; medal_pic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	medal_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(medal_pic)
-	medal = Kit.sheet("medaglioni/lanternaio", 2); add_child(medal)
-	plate = Kit.nine("targhetta", 8); add_child(plate)
-	name_lbl = Kit.text("", 12, Kit.TEXT, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# un velo scuro sul 45% basso dello schermo
+	veil = TextureRect.new()
+	var gt := GradientTexture2D.new(); gt.fill_from = Vector2(0.5, 0); gt.fill_to = Vector2(0.5, 1)
+	var gr := Gradient.new(); gr.set_color(0, Color(0, 0, 0, 0)); gr.set_color(1, Color(0, 0, 0, 150.0 / 255.0)); gt.gradient = gr
+	veil.texture = gt; veil.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; veil.stretch_mode = TextureRect.STRETCH_SCALE
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(veil)
+	box = Kit.nine("dialogo/pannello", 22); add_child(box)
+	stud = _tex("ui/dialogo/borchia"); add_child(stud)
+	pic = TextureRect.new(); pic_at = AtlasTexture.new(); pic.texture = pic_at
+	pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(pic)
+	frame_r = _tex("ui/dialogo/cornice_ritratto"); add_child(frame_r)
+	plate = Kit.nine("dialogo/targhetta_nome", 10); add_child(plate)
+	name_lbl = Kit.text("", 20, Kit.TEXT, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; add_child(name_lbl)
-	body = Kit.text("", 15, Kit.TEXT, Game.serif)
+	body = Kit.text("", 30, Kit.TEXT, Game.serif)
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(body)
-	arrow = TextureRect.new(); arrow.texture = Kit.arrow_tex(); arrow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(arrow)
+	cont = TextureRect.new(); cont_at = AtlasTexture.new(); cont_at.atlas = Game.tex("ui/dialogo/continua"); cont_at.region = Rect2(0, 0, 14, 12)
+	cont.texture = cont_at; cont.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; cont.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(cont)
 	for k in 3:
-		var b := Kit.button("", choose.bind(k), 150, 34, 14)
+		var b := Kit.button("", choose.bind(k), 200, 52, 20)
 		b.visible = false; add_child(b); opts.append(b)
 	resized.connect(_layout)
 
+func _tex(path: String) -> TextureRect:
+	var r := TextureRect.new(); r.texture = Game.tex(path); r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_SCALE; r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+# un pezzo d'arte a «a» punti per pixel: posizione e misura in punti dello schermo
+func _art(c: Control, x_pt: float, y_pt: float, w_px: float, h_px: float, a: float) -> void:
+	var P := Kit.pt(1.0)
+	c.scale = Vector2.ONE * Kit.s() * P * a
+	c.position = Kit.uv(x_pt * P, y_pt * P)
+	c.size = Vector2(w_px, h_px)
+
+func _put_pt(l: Control, x: float, y: float, w: float, h: float) -> void:
+	var P := Kit.pt(1.0)
+	Kit.put(l, x * P, y * P, w * P, h * P)
+
 func _layout() -> void:
 	Kit.measure(get_viewport()); Kit.refont(self)
-	var W := Kit.W(); var H := Kit.H()
-	var sl: float = Kit.safe[0]; var sr: float = Kit.safe[2]; var sb: float = Kit.safe[3]
+	var P := Kit.pt(1.0)
+	var Wp := Kit.W() / P; var Hp := Kit.H() / P             # lo schermo in punti
+	var sl: float = Kit.safe[0] / P; var sr: float = Kit.safe[2] / P; var sb: float = Kit.safe[3] / P
 	var narr := who == ""
-	# il medaglione sporge di 30 a sinistra: lasciamo spazio
-	bw = minf(560.0, W - sl - sr - 24.0 - (0.0 if narr else 30.0))
-	var tx := 22.0 if narr else 60.0
-	var tw := bw - tx - 22.0
-	# l'altezza cresce se il testo non sta in tre righe
+	var me := who == "tu"
+	var tall := Hp > Wp * 1.1
+	var small := minf(Wp, Hp) < 600.0                         # telefono
+	body_pt = 22.0 if small else 30.0
+	var line_h := 30.0 if small else 40.0
+	ps = 2.0 if small else 3.0
+	var fr := 72.0 * ps                                       # la cornice del ritratto, in punti
+	body.add_theme_font_size_override("font_size", Kit.fs(body_pt)); body.set_meta("pt", body_pt)
+	name_lbl.add_theme_font_size_override("font_size", Kit.fs(15.0 if small else 20.0)); name_lbl.set_meta("pt", 15.0 if small else 20.0)
+	var margin := 8.0 if small else 16.0
+	bw = minf(992.0, Wp - sl - sr - margin * 2.0)
+	bx = floorf((Wp - bw) / 2.0)
+	# dove va il testo
+	var tx: float; var ty: float; var tw: float
+	var px: float; var py: float
+	if tall:
+		tx = bx + 26.0; tw = bw - 52.0
+	else:
+		tx = bx + (40.0 if narr or me else fr + 52.0); tw = bw - (tx - bx) - (fr + 52.0 if me else 30.0)
 	body.text = full
-	body.size = Kit.uv(tw, 10)
+	body.size = Kit.uv(tw * P, 10)
 	var lines_n := maxi(1, body.get_line_count())
-	var line_h := Kit.pt(21.0)
-	bh = maxf(112.0, 22.0 + lines_n * line_h + 24.0)
-	bx = floorf((W - bw) / 2.0 + (0.0 if narr else 15.0))
-	by = floorf(H - sb - 14.0 - bh)
-	Kit.place(box, bx, by, bw, bh)
-	body.add_theme_constant_override("line_spacing", int(maxf(0.0, Kit.u(line_h) - Game.serif.get_height(Kit.fs(15)))))
-	Kit.put(body, bx + tx, by + 20, tw, bh - 30)
-	Kit.place(medal, bx - 30, by - 34, 80, 80)
-	Kit.place(medal_pic, bx - 30, by - 34, 80, 80)
-	Kit.place(plate, bx + 58, by - 12, 180, 20)
-	Kit.put(name_lbl, bx + 62, by - 12, 172, 20)
-	Kit.place(arrow, bx + bw - 26, by + bh - 18, 9, 6)
-	# le scelte: sopra il riquadro, a destra, una sotto l'altra
-	var y := by - 8.0
-	for k in range(choosing.size() - 1, -1, -1):
+	var choices_h := 0.0
+	for k in choosing.size(): choices_h += (52.0 if small else 56.0) + 8.0
+	if tall:
+		ty = 94.0 if not narr else 34.0
+		bh = ty + lines_n * line_h + 30.0 + choices_h
+		bh = maxf(bh, 200.0 if small else 268.0)
+	else:
+		ty = 70.0 if not narr else 34.0
+		bh = maxf(ty + lines_n * line_h + 30.0 + choices_h, (fr * 0.75 + 40.0) if not narr else 120.0)
+		bh = maxf(bh, 160.0 if small else 232.0)
+	by = floorf(Hp - sb - margin - bh)
+	_art(box, bx, by, bw / 2.0, bh / 2.0, 2.0)
+	_art(stud, bx + bw / 2.0 - 16.0, by - 6.0, 16, 8, 2.0)
+	# il ritratto: sporge in alto dal riquadro
+	if tall:
+		px = bx + 16.0 if not me else bx + bw - 16.0 - fr
+		py = by - fr + 70.0 * (ps / 3.0) if not small else by - 58.0 - fr + 72.0 * ps * 0.5
+		py = by - fr * 0.6
+	else:
+		px = bx + 28.0 if not me else bx + bw - 28.0 - fr
+		py = by - 20.0
+	_art(frame_r, px, py, 72, 72, ps)
+	_art(pic, px + 4.0 * ps, py + 4.0 * ps, 64, 64, ps)
+	frame_r.visible = not narr; pic.visible = not narr and pic_at.atlas != null
+	# la targhetta col nome
+	var nm := name_lbl.text
+	var nw := Game.cinzel.get_string_size(nm, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(name_lbl.get_meta("pt"))).x / P + 40.0
+	var plx: float = (px + fr + 16.0) if (tall and not me) else (tx - 4.0)
+	if tall and me: plx = bx + 26.0
+	var ply := by + 12.0
+	_art(plate, plx, ply, ceilf(nw / 2.0), 16, 2.0)
+	_put_pt(name_lbl, plx, ply, nw, 32.0)
+	plate.visible = not narr; name_lbl.visible = not narr
+	if tall and not narr: ty = maxf(ty, (py + fr) - by + 16.0)
+	body.add_theme_constant_override("line_spacing", int(maxf(0.0, Kit.u(line_h * P) - Game.serif.get_height(Kit.fs(body_pt)))))
+	_put_pt(body, tx, by + ty, tw, lines_n * line_h + 8.0)
+	_art(cont, bx + bw - 26.0 - 28.0, by + bh - 22.0 - 24.0, 14, 12, 2.0)
+	# le scelte: tasti d'oro dentro il riquadro, uno per riga, sotto il testo
+	var y := by + ty + (lines_n * line_h if full != "" else 0.0) + 8.0
+	for k in choosing.size():
 		var b: Button = opts[k]
 		var lbl: Label = b.get_node("lbl")
-		var font: Font = Game.cinzel
-		var wtxt := font.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(14)).x / Kit.s()
-		var w := clampf(ceilf(wtxt) + 32.0, 150.0, minf(380.0, bw))
-		var h := 34.0 if wtxt + 32.0 <= w else 50.0
-		y -= h
-		Kit.resize_button(b, w, h)
-		b.position = Kit.uv(bx + bw - w, y)
-		y -= 8.0
+		var wtxt := Game.cinzel.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(20)).x / P
+		var w := clampf(ceilf(wtxt) + 48.0, 200.0, tw)
+		var h := (52.0 if small else 56.0) if wtxt + 48.0 <= w else 84.0
+		Kit.resize_button(b, w * P, h * P)
+		b.position = Kit.uv(tx * P, y * P)
+		y += h + 8.0
+	_art(veil, 0, Hp * 0.55, Wp, Hp * 0.45, 1.0)
 
 var pending: Array = []   # dialoghi arrivati mentre un altro era aperto: in fila, nessuno si perde
 
@@ -121,51 +188,34 @@ func advance(first := false) -> void:
 	who = line.get("who", "")
 	full = line.text
 	body.visible_characters = 0; shown = 0.0; typing = true
-	arrow.visible = false
+	cont.visible = false
 	_show_speaker()
 	_layout()
 	spoke.emit(who, full)
 
 func _show_speaker() -> void:
 	var narr := who == ""
-	plate.visible = not narr; name_lbl.visible = not narr
-	medal.visible = false; medal_pic.visible = false
 	if narr:
 		body.add_theme_font_override("font", Game.serif_i); body.add_theme_color_override("font_color", Kit.BRASS)
+		pic_at.atlas = null
 		return
 	body.add_theme_font_override("font", Game.serif); body.add_theme_color_override("font_color", Kit.TEXT)
-	name_lbl.text = (Run.s.get("name", "") if who == "tu" and Run.s.get("name", "") != "" else ("Tu" if who == "tu" else Game.speaker_name(who)))
+	name_lbl.text = (Run.s.get("name", "") if who == "tu" and Run.s.get("name", "") != "" else ("Tu" if who == "tu" else Game.speaker_name(who))).to_upper()
 	var m := Kit.medal_name(who)
-	if m != "" and Game.tex("ui/medaglioni/" + m):
-		var at: AtlasTexture = medal.texture
-		at.atlas = Game.tex("ui/medaglioni/" + m); medal.set_meta("fw", 80)
-		Kit.frame(medal, 0); medal.visible = true
+	var tx: Texture2D = Game.tex("ui/ritratti/" + m + "_64") if m != "" else null
+	if tx:
+		pic_at.atlas = tx; pic_at.region = Rect2(0, 0, 64, 64)
 	else:
-		# nessun medaglione disegnato: lo sprite del personaggio dentro la cornice
+		# nessun ritratto disegnato: lo sprite del personaggio, ingrandito, dentro la cornice
 		var p := Game.portrait(who)
-		var img := Image.create(80, 80, false, Image.FORMAT_RGBA8)
 		if p:
 			var src := p.get_image(); src.decompress()
-			var sc := 2 if src.get_height() <= 32 else 1
-			if sc > 1: src.resize(src.get_width() * sc, src.get_height() * sc, Image.INTERPOLATE_NEAREST)
-			var bg := Image.create(80, 80, false, Image.FORMAT_RGBA8); bg.fill(Color("1a2a48"))
-			for yy in 80:
-				for xx in 80:
-					if Vector2(xx - 39.5, yy - 39.5).length() > 34: bg.set_pixel(xx, yy, Color(0, 0, 0, 0))
-			img.blend_rect(bg, Rect2i(0, 0, 80, 80), Vector2i.ZERO)
-			var ox := (80 - src.get_width()) / 2
-			var oy := 74 - src.get_height()
-			for yy in src.get_height():
-				for xx in src.get_width():
-					var c := src.get_pixel(xx, yy)
-					var px := ox + xx; var py := oy + yy
-					if c.a > 0.5 and px >= 0 and py >= 0 and px < 80 and py < 80 and Vector2(px - 39.5, py - 39.5).length() <= 34:
-						img.set_pixel(px, py, c)
-		var fr := Game.tex("ui/medaglione_cornice")
-		if fr:
-			var fi := fr.get_image(); fi.decompress(); img.blend_rect(fi, Rect2i(0, 0, 80, 80), Vector2i.ZERO)
-		medal_pic.texture = ImageTexture.create_from_image(img)
-		medal_pic.visible = true
+			var img := Image.create(128, 64, false, Image.FORMAT_RGBA8); img.fill(Color("1a2a48"))
+			var k := maxi(1, mini(64 / maxi(1, src.get_width()), 64 / maxi(1, src.get_height())))
+			src.resize(src.get_width() * k, src.get_height() * k, Image.INTERPOLATE_NEAREST)
+			for f in 2: img.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), Vector2i(f * 64 + (64 - src.get_width()) / 2, 64 - src.get_height()))
+			pic_at.atlas = ImageTexture.create_from_image(img); pic_at.region = Rect2(0, 0, 64, 64)
+		else: pic_at.atlas = null
 
 func _process(dt: float) -> void:
 	t += dt
@@ -173,11 +223,10 @@ func _process(dt: float) -> void:
 		shown += dt * 45.0
 		body.visible_characters = int(shown)
 		if shown >= full.length(): typing = false; body.visible_characters = -1
-	if medal.visible: Kit.frame(medal, (int(t * 6) % 2) if typing else 0)
-	arrow.visible = is_open and not typing and choosing.is_empty()
-	if arrow.visible:
-		arrow.modulate.a = 0.6 + 0.4 * sin(t * 5.0)
-		arrow.position.y = Kit.u(by + bh - 18 + roundf(sin(t * 5.0) * 1.5))
+	if pic_at.atlas and pic_at.atlas.get_width() >= 128:
+		pic_at.region = Rect2((64 if typing and int(t * 6) % 2 == 1 else 0), 0, 64, 64)
+	cont.visible = is_open and not typing and choosing.is_empty()
+	if cont.visible: cont_at.region = Rect2(14 * (int(t * 6) % 4), 0, 14, 12)
 
 func ask(ch: Array) -> void:
 	choosing = ch

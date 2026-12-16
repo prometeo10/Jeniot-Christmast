@@ -45,7 +45,7 @@ func start() -> void:
 	if OS.has_feature("web"): q = str(JavaScriptBridge.eval("location.search"))
 	var args := OS.get_cmdline_user_args()
 	if "selftest" in args:
-		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/caduta.gd", "res://screens/canto1.gd", "res://ui/bubbles.gd", "res://ui/riga.gd", "res://ui/name_entry.gd", "res://core/audio.gd",
+		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/apertura.gd", "res://screens/canto1.gd", "res://ui/bubbles.gd", "res://ui/riga.gd", "res://ui/name_entry.gd", "res://core/audio.gd",
 				"res://ui/gesto.gd", "res://ui/folla.gd", "res://core/folla_sim.gd", "res://core/levels/pianta.gd", "res://ui/kit.gd", "res://core/ritratti.gd"]:
 			print("carico ", f, " -> ", load(f) != null)
 		get_tree().quit(); return
@@ -64,7 +64,7 @@ func start() -> void:
 			print("folla ", k, ": ", got, "  atteso ", plans[k][2], "  ", "OK" if got == plans[k][2] else "DIVERSO")
 		get_tree().quit(); return
 	if q.contains("prova"): go("res://screens/prova_cittadella.gd")
-	elif q.contains("caduta") or "caduta" in args: go("res://screens/caduta.gd")
+	elif q.contains("apertura") or q.contains("caduta") or "apertura" in args: go("res://screens/apertura.gd")
 	elif q.contains("canto1") or "canto1" in args:
 		Run.new_game(0, "m"); go("res://screens/canto1.gd")
 	else: go("res://screens/title.gd")

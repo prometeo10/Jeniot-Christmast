@@ -34,6 +34,8 @@ static func data() -> Dictionary:
 		var zz := {"id": z.id, "name": z.nome, "cols": [r[0][0], r[1][0]], "rows": [r[0][1], r[1][1]], "wall": WALL.get(z.muro, "dritto"),
 			"light": light, "music": z.musica if String(z.musica).begins_with("momento") else "stato_" + z.musica}
 		if z.has("altezze"): zz["heights"] = z.altezze
+		var sc: Dictionary = z.get("a_schermo", {})
+		zz["title"] = sc.get("titolo", z.nome); zz["sub"] = sc.get("sottotitolo", "")
 		zones.append(zz)
 	var C: Dictionary = P.personaggi_e_cose
 	_cache = {
@@ -60,19 +62,22 @@ static func data() -> Dictionary:
 		},
 		"furniture": {},
 		"walls": [
-			{"sprite": "stendardo_solo_per_stanotte", "at": [10, 4]}, {"sprite": "stendardo_solo_per_stanotte", "at": [14, 4]},
+			# F5/F6 (Marco 16/12): via gli stendardi SOLO PER STANOTTE; i gonfaloni delle tre torri (32x96, a 1x)
+			{"sprite": "gonfalone_storto", "at": [1, 13], "scale": 1.0, "low": 0.35},
+			{"sprite": "gonfalone_curvo", "at": [23, 13], "scale": 1.0, "low": 0.35},
+			{"sprite": "gonfalone_dritto", "at": [8, 13], "scale": 1.0, "low": 0.35},
+			{"sprite": "gonfalone_dritto", "at": [16, 13], "scale": 1.0, "low": 0.35},
 			{"sprite": "stendardo_edizione_buio", "at": C.edizione_buio, "scale": 2.0},
 		],
-		"chase": {"gates": P.inseguimento.varchi, "down": 2.5, "cycle": 4.0, "warn": 0.5, "penalty": 5.0,
+		"chase": {"gates": [], "down": 2.5, "cycle": 4.0, "warn": 0.5, "penalty": 5.0,
 			"flying": ["Solo per stanotte!", "Ultimi posti!", "Edizione Buio!", "Nuovo! Stessa formula!"]},
 		"C": C,
 		"signora": {"at": P.signora.balcone, "talk_from": P.signora.si_parla_da, "elevation": float(P.signora.elevazione)},
 		"lanternaio": P.lanternaio,
-		"banditore": {"ronda": P.banditore.ronda},
 		# il momento di cuore: il cestino cala dal balcone a [12,14] e va portato a Toppa in [12,23]
 		"cestino": {"cala_a": [12, 14], "porta_a": [12, 23]},
 		"slide": P.scivolo,
-		"photo": P.foto_ufficiale,
+		"photo": {},
 		# l'anello della Processione: le caselle p, in senso orario, a metà casella
 		"procession": {"ring": [[8.5, 16.5], [16.5, 16.5], [16.5, 22.5], [8.5, 22.5]], "length": 28.0, "lap": 20.0, "bow_at": 15.0, "bow": 2.0,
 			"bow_dist": 18.0, "grab": 1.5, "grab_long": 2.0},

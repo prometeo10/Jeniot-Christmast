@@ -19,6 +19,7 @@ var followers: Array = []
 var trail: Array = []
 var lanternaio: Sprite3D
 var banditori: Array = []
+var edb: Sprite3D
 var banditrice: Sprite3D
 var gates: Array = []
 var gate_marks: Array = []
@@ -71,6 +72,7 @@ const STEP_MAT := {"terrazza": "neve", "vedetta": "neve", "sala": "pietra", "sca
 # interfaccia
 var hud: Control
 var area_lbl: Label
+var area_card: Cartiglio
 var clock_lbl: Label
 var objective: Label
 var bag_btn: Button
@@ -123,6 +125,9 @@ func w(who: String, text: String) -> Dictionary: return {"who": who, "text": tex
 func lei() -> bool: return Run.s.get("look", "m") == "f"
 func g(m: String, f: String) -> String: return f if lei() else m
 
+var args := {}
+func setup(d: Dictionary) -> void: args = d
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE   # i tocchi sul mondo arrivano al joystick
@@ -167,8 +172,8 @@ func _ready() -> void:
 	if q.contains("salta") or (mp and q.contains("banco")):
 		talked["intro"] = true; flags["piazza"] = true; flags["marsupio"] = true; flags["leggenda"] = true; chasing = false
 		place_lanternaio(); set_objective(objective_text()); refresh_bag(); return
-	if here.get("canto", 0) == 1: toast("Partita ripresa")
-	else: later(0.6, intro)
+	if here.get("canto", 0) == 1 and talked.has("intro"): toast("Partita ripresa")
+	else: later(0.3, intro.bind(bool(args.get("saltata", false))))
 
 # ------------------------------------------------------------------ popolare
 func populate(here: Dictionary) -> void:
@@ -177,28 +182,21 @@ func populate(here: Dictionary) -> void:
 	if here.get("canto", 0) == 1 and here.has("pos"): start = Vector3(here.pos[0], 0, here.pos[1])
 	hero = world.figure(look + "_sheet", start, 1.0, Vector2i(6, 3))
 	world.add_ghost(hero)
-	halo = world.glow(start + Vector3(0, 0.5, 0), Color("ffb45a"), 1.2, 0.5)
+	halo = world.glow(start + Vector3(0, 0.5, 0), Color("ffb45a"), 1.2, 0.5); halo.visible = false   # F2: niente alone sull'eroe
 	world.cam_look = start
 	sync_followers()
 	world.figure("stella_caduta", at(C.stella) + Vector3(0, 0, -0.1))
 	world.glow(at(C.stella) + Vector3(0, 0.4, 0), Color("ffd23f"), 1.4)
-	lanternaio = world.person("lanternaio", at(L.lanternaio.dopo_la_caduta))
+	lanternaio = world.person("lanternaio", at(L.lanternaio.se_lo_cerchi))
 	place_lanternaio()
 	var on_piazza := flags.has("piazza")
-	var ronda: Array = L.banditore.ronda
-	banditori = [
-		{"id": "banditore", "s": world.person("banditore", at(C.banditore) if on_piazza else at([10, 2])), "home": at(C.banditore),
-			"ronda": [at(ronda[0]), at(ronda[1])], "dir": 1, "pause": 0.0, "walking": false,
-			"talk": ["Senza di lui gli stendardi non si srotolano. Ma non dirglielo.",
-				"(sussurra) Ho finito la voce alle cinque. Il proclama delle sei l'ha fatto il congegno.",
-				"Ma quello delle sette lo faccio io. Il congegno sbaglia gli accenti.",
-				"Non passate vicino a Sibilla. Chi la guarda non riparte più."]},
-	]
-	for gt in L.chase.gates:
+	# F8 (Marco 16/12): il Banditore non c'è più nel Canto I: niente ronda, proclama, inseguimento né foto ufficiale
+	banditori = []
+	for gt in []:   # F8: niente cancelli del proclama sulle scale del Dritto
 		gates.append({"c": gt[0], "r": gt[1], "s": world.figure("stendardo_cancello", at(gt))})
 		var mk := world.glow(at(gt) + Vector3(0, 0.05, 0.3), Color("ff5ab4"), 0.9, 0.0); gate_marks.append(mk)
 	# l'Edizione Buio sul blocco in mezzo al Dritto, gli stendardi della Terrazza
-	world.figure("stendardo_edizione_buio", Vector3(12.5, 0.35, 10.04), 2.0)
+	edb = world.figure("stendardo_edizione_buio", Vector3(12.5, 0.35, 10.04), 2.0)
 	if not "grazio" in Run.party: grazio = world.person("ser_grazio", at(C.grazio))
 	banditrice = world.person("banditrice_del_curvo", at(C.banditrice))
 	world.figure("stendardo_vigilia", at(C.stendardo_vigilia) + Vector3(0, 0.2, -0.3))
@@ -238,10 +236,9 @@ func populate(here: Dictionary) -> void:
 func WALL_TOP() -> float: return World.WALL_H + 0.03
 
 func place_lanternaio() -> void:
-	var p: Array = L.lanternaio.dopo_la_caduta
+	# F7: la leggenda la racconta nell'apertura; poi sta sulla Vedetta fino al portone
+	var p: Array = L.lanternaio.se_lo_cerchi
 	if flags.has("finale"): p = L.lanternaio.al_portone_finale
-	elif flags.has("leggenda"): p = L.lanternaio.se_lo_cerchi
-	elif flags.has("piazza"): p = L.lanternaio.leggenda_in_piazza
 	lanternaio.position = at(p)
 
 func sync_followers() -> void:
@@ -291,34 +288,29 @@ func where(tg: Dictionary) -> Vector3:
 	if f != null and is_instance_valid(f): return f.position
 	return tg.get("pos", Vector3(-99, 0, -99))
 
-# ------------------------------------------------------------------ 3. il Lanternaio arriva tardi
-func intro() -> void:
+# ------------------------------------------------------------------ 3. dopo l'apertura (F1/F7)
+# Il Lanternaio ha già raccontato la leggenda e dato la missione nei primi piani: qui si parte, sulla Terrazza.
+func intro(saltata := false) -> void:
 	if talked.has("intro"): return
-	var t0 := Time.get_ticks_msec()
-	scripted = true
-	Audio.sfx("motivo_lanternaio")
-	say([w("lanternaio", "Cos'ho perso?"), n("Vede lo Scrigno."), w("lanternaio", "Ah. Il primo giorno. Bel tempismo."),
-		{"choices": [{"text": "Chi sei, tu?", "reply": [w("lanternaio", "Quello che racconta. Di solito dopo. Corri.")]},
-			{"text": "Hai perso la Stella.", "reply": [w("lanternaio", "L'ho vista. Da lontano. Ottima visuale. Corri.")]},
-			{"text": "(Stringi lo Scrigno)", "silent": true, "reply": [w("lanternaio", g("Bravo. Tienilo stretto e corri.", "Brava. Tienilo stretto e corri."))]}]}], func():
-		scripted = false
-		talked["intro"] = true
-		Run.note("Il primo giorno. Lo Scrigno della Vigilia ricorda ogni viaggio, e stanotte nessuno gliene ha dato uno da ricordare.")
-		set_objective(objective_text())
-		bubbles.pop(banditori[0].s, "Lo Scrigno! Ci serve per la foto ufficiale!", "banditore")
-		if Time.get_ticks_msec() - t0 < 5000: later(2.6, func(): bubbles.pop(lanternaio, "Va bene. Saltate pure. Non è che ci ho messo una vita.", "lanternaio"))
-		# il primo passo guidato: un cerchio d'oro a terra, sparisce al primo passo
-		circle = world.glow(at([12, 6]) + Vector3(0, 0.05, 0), Color("ffd23f"), 1.6, 0.8)
-		chasing = true
-		save())
+	talked["intro"] = true; flags["leggenda"] = true
+	Run.note("Il primo giorno. Lo Scrigno della Vigilia ricorda ogni viaggio, e stanotte nessuno gliene ha dato uno da ricordare.")
+	Run.note("La missione: riportare lo Scrigno a Pero entro mezzanotte. Cinque Canti: la Cittadella, il Vallo, la Fiera, la Piana della Nebbia, la Forgia di Pero.")
+	gain_xp(Party.XP.talk, "la leggenda")
+	place_lanternaio()
+	set_objective(objective_text())
+	if saltata: later(1.2, func(): bubbles.pop(lanternaio, "Va bene. Saltate pure. Non è che ci ho messo una vita.", "lanternaio"))
+	# il primo passo guidato: un cerchio d'oro a terra, sparisce al primo passo
+	circle = world.glow(at([12, 6]) + Vector3(0, 0.05, 0), Color("ffd23f"), 1.6, 0.8)
+	chasing = false
+	save()
 
 func enter_piazza() -> void:
 	flags["piazza"] = true
 	chasing = false
 	for b in banditori: b["walk_home"] = true
 	scripted = true
-	bubbles.pop(banditori[0].s, "Il Prodigio dell'anno! Uno a testa!", "banditore")
 	set_objective("")
+	bubbles.pop(signora, "Il Prodigio dell'anno. Uno a testa. Ve l'avevo detto che era utile.", "signora", 3.0)
 	later(1.6, func():
 		var gm := Gesto.new("marsupio"); overlay(gm)
 		gm.done.connect(func(_r):
@@ -333,22 +325,12 @@ func enter_piazza() -> void:
 				later(2.4, func():
 					Audio.sfx("motivo_toppa")
 					bubbles.pop(toppa, "Un attimo. Ci sono.", "toppa")
-					later(1.8, legend)))))
-
-func legend() -> void:
-	lanternaio.position = at(L.lanternaio.leggenda_in_piazza) + Vector3(-0.8, 0, -0.4)
-	Audio.sfx("motivo_lanternaio")
-	say([w("lanternaio", "Cos'ho perso? Niente, vedo. Quello è lo Scrigno della Vigilia: va riportato alla Forgia di Pero entro mezzanotte."),
-		w("lanternaio", "Cinque Canti. Facile."), n("Guarda il marsupio."), w("lanternaio", "Già che ci sei, ritrova la Compagnia. E togliti quel marsupio.")], func():
-		scripted = false
-		flags["leggenda"] = true
-		Run.note("La mappa dei Canti: la Cittadella, il Vallo, la Fiera, la Piana della Nebbia, la Forgia di Pero. Cinque ore, prima di mezzanotte.")
-		gain_xp(Party.XP.talk, "la leggenda")
-		place_lanternaio()
-		set_objective(objective_text()); save())
+					later(1.6, func():
+						scripted = false
+						set_objective(objective_text()); save())))))
 
 func objective_text() -> String:
-	if not flags.has("piazza"): return "Scendi le scale del Dritto"
+	if not flags.has("piazza"): return "Scendi in piazza"
 	if not talked.has("congegno"): return "Il portone è chiuso: da chi?"
 	if not "grazio" in Run.party: return "Qualcuno non è sceso dal Curvo"
 	if not flags.has("cuore"): return "Cosa fa Toppa di notte?"
@@ -376,7 +358,7 @@ func trace_done(id: String, why: String) -> void:
 # ------------------------------------------------------------------ 6. le tre tracce
 func edizione_buio() -> void:
 	# la traccia si conta da sola, passando sotto il balcone del Dritto
-	bubbles.pop(banditori[0].s, "Edizione Buio! La Vigilia come non l'avete mai vista!", "banditore")
+	bubbles.pop(edb, "Edizione Buio! La Vigilia come non l'avete mai vista!")
 	Run.note("L'Edizione Buio: nessuno vuole riaccendere la Stella. Spenta vende meglio.")
 	trace_done("edizione_buio", "traccia")
 
@@ -549,9 +531,9 @@ func update_slide(dt: float) -> void:
 		hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet"); hero.hframes = 6; hero.vframes = 3
 		hero.position = b
 		trail.clear(); path.clear()
-		if not flags.has("foto"): start_photo()
 
 func start_photo() -> void:
+	if banditori.is_empty(): return   # F8: niente foto ufficiale senza Banditore
 	flags["foto"] = true
 	photo_t = 0.0
 	var P: Dictionary = L.photo
@@ -847,7 +829,7 @@ func closing() -> void:
 	say(lines, func():
 		Audio.sfx("sfx_finale_proiezione")
 		Run.note("L'albo della notte, prima vignetta: due gambe sotto una macchina e una piazza piena.")
-		bubbles.pop(banditori[0].s, "Viaggio a Pero. Edizione limitata.", "banditore")
+		bubbles.pop(banditrice, "Viaggio a Pero. Edizione limitata.", "banditrice")
 		later(2.4, func():
 			var tail := func():
 				say([w("signora", "Il Prodigio dell'anno. Ve l'avevo detto che era utile."), w("sibilla", "Il consiglio di Sibilla: partite."),
@@ -924,6 +906,7 @@ func build_hud() -> void:
 	area_lbl = Kit.text("", 20, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); outline(area_lbl)
 	area_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); area_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	area_lbl.modulate.a = 0.0; hud.add_child(area_lbl)
+	area_card = Cartiglio.new(); hud.add_child(area_card)
 	# il segno sopra chi ti può parlare, e un solo tasto: verbo e cosa
 	segno = Kit.sheet("icone/segno_parla", 6); segno.visible = false; hud.add_child(segno)
 	prompt = Kit.text("", 12, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); prompt.visible = false
@@ -1383,7 +1366,12 @@ func update_zone() -> void:
 	var p := hero.position
 	var z := world.zone_at(int(p.x), int(p.z))
 	if not z.is_empty() and z.id != zone_id:
-		zone_id = z.id; show_area(String(z.name))
+		zone_id = z.id
+		# F6: il nome della zona nel cartiglio, solo al primo ingresso
+		var seen: Array = Run.s.get("zone_viste", [])
+		if not z.id in seen:
+			seen.append(z.id); Run.s["zone_viste"] = seen
+			if not scripted: area_card.show_name(String(z.get("title", z.name)), String(z.get("sub", "")))
 	if z.is_empty(): return
 	var light: String = z.get("light", "")
 	if z.id == "sala" and "grazio" in Run.party: light = "silenzio"
@@ -1393,13 +1381,11 @@ func update_zone() -> void:
 	var mus: String = z.get("music", "")
 	if t < music_hold: return
 	if z.id == "dritto":
-		if chasing: Audio.music("momento_inseguimento", false, fmod(t, 16.0))
-		else: Audio.music("stato_piazza")
+		Audio.music("stato_dritto")
 	elif z.has("heights"):
 		for hk in z.heights:
 			var rr: Array = z.heights[hk]
 			if p.z >= rr[0] and p.z < rr[1] + 1: Audio.music("stato_" + hk, true)
-	elif z.id == "piazza" and photo_t >= 0: Audio.music("momento_foto_ufficiale", false, fmod(t, L.procession.lap))
 	elif z.id == "piazza" and flags.has("leggenda") and not talked.has("giro_processione") and p.distance_to(procession[0].position) < 3.0:
 		Audio.music("momento_processione_finestra2s" if flags.has("ruolino") else "momento_processione", false, fmod(t, L.procession.lap))
 	elif mus != "" and not (mus == "stato_piazza" and flags.has("finale")): Audio.music(mus)
@@ -1541,7 +1527,7 @@ func update_cestino(dt: float) -> void:
 func caught() -> void:
 	frozen = L.chase.penalty
 	path.clear()
-	Audio.sfx("momento_inseguimento_proclama")
+	Audio.sfx("sfx_tocco")
 	toast("Un proclama intero", "Devi ascoltare un proclama intero. «%s»" % ["Solo per stanotte! E per le prossime tre settimane!", "Ultimi posti! Ce ne sono ancora quarantadue!", "Edizione Buio! Ora anche in formato tascabile!"].pick_random())
 	for i in banditori.size():
 		var idx: int = min(trail.size() - 1, 70 + i * 14)

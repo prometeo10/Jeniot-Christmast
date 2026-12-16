@@ -1,5 +1,5 @@
 {
- "nome": "Canto I, la Cittadella delle Tre Torri: pianta simmetrica (v3.2, approvata da Marco il 16/12)",
+ "nome": "Canto I, la Cittadella delle Tre Torri: pianta simmetrica (v3.3, approvata da Marco il 16/12)",
  "griglia": "25x31, coordinate [colonna, riga], asse di simmetria sulla colonna 12. Fa fede questo file; cittadella/cittadella.js e storico",
  "legenda": {
   "#": "muro",
@@ -50,7 +50,7 @@
    12,
    4
   ],
-  "nota": "dopo la caduta (scena a se, 30 s) si riparte sulla Terrazza, dove l'Apprendista ha preso la Stella"
+  "nota": "niente minigioco della caduta (F1): dopo la scelta lui/lei si apre la scena del Lanternaio sulla Terrazza e il controllo parte qui, con lo Scrigno gia in mano"
  },
  "zone": [
   {
@@ -68,7 +68,11 @@
    ],
    "muro": "muro_dritto",
    "luce": "terrazza",
-   "musica": "terrazza"
+   "musica": "terrazza",
+   "a_schermo": {
+    "titolo": "La Terrazza della Stella",
+    "sottotitolo": "in cima al Dritto"
+   }
   },
   {
    "id": "vedetta",
@@ -85,7 +89,11 @@
    ],
    "muro": "muro_storto",
    "luce": "vedetta: luna e la luce lontana a sud-ovest",
-   "musica": "vento"
+   "musica": "vento",
+   "a_schermo": {
+    "titolo": "La Vedetta",
+    "sottotitolo": "in cima allo Storto"
+   }
   },
   {
    "id": "sala",
@@ -102,7 +110,11 @@
    ],
    "muro": "muro_sala",
    "luce": "sala",
-   "musica": "carillon"
+   "musica": "carillon",
+   "a_schermo": {
+    "titolo": "La Sala della Lanterna",
+    "sottotitolo": "in cima al Curvo"
+   }
   },
   {
    "id": "scala_storto",
@@ -119,7 +131,11 @@
    ],
    "muro": "muro_storto",
    "luce": "calda",
-   "musica": "storto"
+   "musica": "storto",
+   "a_schermo": {
+    "titolo": "Lo Storto",
+    "sottotitolo": "la torre di chi fa"
+   }
   },
   {
    "id": "scala_curvo",
@@ -151,7 +167,11 @@
      7
     ]
    },
-   "nota_musica": "righe [da,a] della colonna 22; stesso tempo, crossfade con posizione condivisa"
+   "nota_musica": "righe [da,a] della colonna 22; stesso tempo, crossfade con posizione condivisa",
+   "a_schermo": {
+    "titolo": "Il Curvo",
+    "sottotitolo": "la torre di chi parla"
+   }
   },
   {
    "id": "dritto",
@@ -168,7 +188,11 @@
    ],
    "muro": "muro_dritto",
    "luce": "rumore",
-   "musica": "momento_inseguimento"
+   "musica": "dritto",
+   "a_schermo": {
+    "titolo": "Il Dritto",
+    "sottotitolo": "le scale verso la piazza"
+   }
   },
   {
    "id": "piazza",
@@ -185,7 +209,11 @@
    ],
    "muro": "muro_dritto",
    "luce": "rumore",
-   "musica": "piazza"
+   "musica": "piazza",
+   "a_schermo": {
+    "titolo": "La Piazza di Sibilla",
+    "sottotitolo": "il cuore della Cittadella"
+   }
   },
   {
    "id": "laboratorio",
@@ -203,7 +231,11 @@
    "muro": "muro_storto",
    "luce": "calda: braci, pavimento di legno",
    "musica": "martelletti",
-   "ala": "ovest, il fare"
+   "ala": "ovest, il fare",
+   "a_schermo": {
+    "titolo": "Il laboratorio",
+    "sottotitolo": "alla base dello Storto"
+   }
   },
   {
    "id": "base_curvo",
@@ -221,7 +253,11 @@
    "muro": "muro_curvo",
    "luce": "fredda: luna, pietra chiara",
    "musica": "eco_di_voci",
-   "ala": "est, il dire"
+   "ala": "est, il dire",
+   "a_schermo": {
+    "titolo": "La base del Curvo",
+    "sottotitolo": "dove si annuncia"
+   }
   },
   {
    "id": "archivio",
@@ -238,7 +274,11 @@
    ],
    "muro": "muro_dritto",
    "luce": "archivi",
-   "musica": "ovattata"
+   "musica": "ovattata",
+   "a_schermo": {
+    "titolo": "L'archivio delle Processioni",
+    "sottotitolo": ""
+   }
   },
   {
    "id": "deposito",
@@ -255,7 +295,11 @@
    ],
    "muro": "muro_storto",
    "luce": "sotto",
-   "musica": "ovattata"
+   "musica": "ovattata",
+   "a_schermo": {
+    "titolo": "Il deposito di Toppa",
+    "sottotitolo": ""
+   }
   },
   {
    "id": "congegno",
@@ -272,7 +316,11 @@
    ],
    "muro": "muro_dritto",
    "luce": "sotto",
-   "musica": "piazza"
+   "musica": "piazza",
+   "a_schermo": {
+    "titolo": "Il Congegno",
+    "sottotitolo": "e il portone verso il Vallo"
+   }
   }
  ],
  "porte": {
@@ -311,32 +359,6 @@
    ]
   }
  },
- "inseguimento": {
-  "varchi": [
-   [
-    12,
-    6
-   ],
-   [
-    10,
-    9
-   ],
-   [
-    14,
-    9
-   ],
-   [
-    12,
-    11
-   ]
-  ],
-  "sprite": "stendardo_cancello",
-  "ciclo": [
-   2.5,
-   1.5
-  ],
-  "avviso": "suono e segno a terra mezzo secondo prima"
- },
  "personaggi_e_cose": {
   "stella": [
    12,
@@ -353,10 +375,6 @@
   "stendardi_sala": [
    22,
    1
-  ],
-  "banditore": [
-   9,
-   14
   ],
   "signora": [
    12,
@@ -456,13 +474,9 @@
   }
  },
  "lanternaio": {
-  "dopo_la_caduta": [
+  "scena_di_apertura": [
    13,
    3
-  ],
-  "leggenda_in_piazza": [
-   12,
-   15
   ],
   "se_lo_cerchi": [
    2,
@@ -472,7 +486,7 @@
    12,
    28
   ],
-  "nota": "sempre di spalle; dopo la leggenda sale sulla Vedetta e ci resta fino al puzzle"
+  "nota": "sempre di spalle; apre il gioco sulla Terrazza (F7): arriva tardi, indica le Tre Torri, racconta la leggenda, consegna lanterna e missione, poi sale sulla Vedetta e ci resta fino al puzzle"
  },
  "note": [
   "Sibilla si parla dalle caselle accanto, dentro l'anello",
@@ -481,9 +495,9 @@
   "il deposito del carillon e solo qui, nell'angolo sud-est",
   "dietro il Congegno, riga 28, un passaggio porta al portone dai due corridoi di servizio",
   "gesti (meccaniche, 'Un videogioco, non un racconto'): il timido [8,23] e la miccia [16,23] sono la coppia del sagrato; la scorciatoia dietro il Congegno si chiude con un braccio nuovo finche il puzzle non e risolto",
-  "16/12 (ok di Marco): un solo Banditore al posto di Magenta e Rosso; la Signora ha il cestino sul percorso principale; Ser Grazio usa un tipometro, non un regolo"
+  "16/12 mattina (feedback di Marco F1, F7, F8): tolti il Banditore, la foto ufficiale, l'inseguimento sul Dritto e il minigioco della caduta. Il Dritto e una discesa libera. La Banditrice del Curvo resta (sta ferma alla base del Curvo)"
  ],
- "nota_musica": "il campo musica e il nome esatto del file: sonoro/ogg/stato_<musica>.ogg; fa eccezione momento_inseguimento (one-shot, vedi sonoro/LEGGIMI-godot.md)",
+ "nota_musica": "il campo musica e il nome esatto del file: sonoro/ogg/stato_<musica>.ogg, senza eccezioni",
  "scivolo": {
   "da": [
    21,
@@ -504,28 +518,12 @@
   "diario": "la mappa della Cittadella, ali colorate, tappe mancanti segnate",
   "chi": "il Lanternaio"
  },
- "foto_ufficiale": {
-  "quando": "all'arrivo dello scivolo, una volta sola",
-  "banditori": {
-   "banditore": "arriva dal capo della ronda piu vicino allo scivolo [15,14], piu veloce dell'Apprendista (1,2x); la Banditrice del Curvo non partecipa"
-  },
-  "copertura": "dentro l'anello della Processione al suo passo si e invisibili",
-  "obiettivo": "porta del laboratorio [5,19]",
-  "presi": "flash, 5 s di posa, la foto va nel Diario; nessuna penalita"
- },
- "banditore": {
-  "ronda": [
-   [
-    9,
-    14
-   ],
-   [
-    15,
-    14
-   ]
-  ],
-  "passo": "lento, avanti e indietro lungo la riga 14 con lo stendardo; ogni volta che passa sotto il balcone [12,14] si ferma e alza lo sguardo alla Signora",
-  "nota": "uno solo (prima Magenta e Rosso): la simmetria la fa la ronda, i due capi sono specchiati sull'asse",
-  "si_parla": "dovunque lungo la ronda; battuta nuova a ogni passaggio"
+ "nomi_di_zona_a_schermo": {
+  "regola": "F6: al primo ingresso in una zona compare il suo nome in un cartiglio per 2 s; ai ritorni non ricompare. Il nome e il campo 'nome' di ogni zona",
+  "torri": {
+   "lo Storto": "ovest, calda, insegna a chiave inglese (laboratorio, scala, Vedetta)",
+   "il Dritto": "centro, le scale dalla Terrazza alla piazza",
+   "il Curvo": "est, fredda, insegna A incisa (base, scala, Sala della Lanterna)"
+  }
  }
 }

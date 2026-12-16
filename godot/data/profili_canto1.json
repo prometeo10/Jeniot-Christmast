@@ -62,16 +62,6 @@
    "evento": "sibilla_3"
   },
   {
-   "id": "banditore",
-   "nome": "Il Banditore",
-   "epiteto": "la Voce delle Sette",
-   "presentazione": "Ha finito la voce alle cinque. Alle sette grida lo stesso. Che professionista.",
-   "frase": "Senza di lui gli stendardi non si srotolano. Ma non dirglielo.",
-   "segreto": "il proclama delle sette lo scrive a mano, la notte prima. Il congegno sbaglia gli accenti.",
-   "come": "Parlargli tre volte",
-   "evento": "banditore_3"
-  },
-  {
    "id": "banditrice_del_curvo",
    "nome": "La Banditrice del Curvo",
    "epiteto": "",

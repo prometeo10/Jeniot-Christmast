@@ -20,8 +20,8 @@ uniform sampler2D texture_albedo : filter_nearest;
 void fragment() {
 	vec4 c = texture(texture_albedo, UV);
 	if (c.a < 0.5) discard;
-	ALBEDO = vec3(0.91, 0.78, 0.45);
-	ALPHA = 0.6;
+	ALBEDO = vec3(0.91, 0.78, 0.45) * 0.85;
+	// sagoma piena, senza trasparenza (F2)
 }
 """
 
@@ -248,7 +248,10 @@ func build_map() -> void:
 	for d in L.walls:
 		var sp := Sprite3D.new(); sp.texture = Game.tex(d.sprite); sp.pixel_size = d.get("scale", 2.0) / PX
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		sp.position = Vector3(d.at[0] + 0.5, WALL_H * 0.55, d.at[1] + 1.02); root3d.add_child(sp)
+		sp.position = Vector3(d.at[0] + 0.5, WALL_H * 0.55, d.at[1] + 1.02)
+		# «low»: il bordo basso a quella altezza (i gonfaloni alti salgono oltre il muro, sulla torre)
+		if d.has("low") and sp.texture: sp.position.y = float(d.low) + sp.texture.get_height() * sp.pixel_size / 2.0
+		root3d.add_child(sp)
 	# arredi e lanterne
 	for r in rows:
 		for c in cols:
@@ -323,7 +326,7 @@ func build_atmos(art: Dictionary) -> void:
 	for n in root3d.get_children():
 		if n is Sprite3D and n.texture and n.hframes == 1:
 			var path: String = n.texture.resource_path
-			if path.ends_with(".png") and path.get_file().begins_with("stendardo_"):
+			if path.ends_with(".png") and (path.get_file().begins_with("stendardo_") or path.get_file().begins_with("gonfalone_")):
 				var vname := path.get_file().get_basename() + "_vento"
 				var vt := Game.tex(vname)
 				if vt:

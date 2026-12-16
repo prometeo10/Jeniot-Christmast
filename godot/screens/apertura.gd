@@ -1,0 +1,296 @@
+extends Control
+# L'apertura del gioco (F1 + F7, Marco 16/12): una scena non giocabile, tutta in primi piani.
+# (a) cartiglio «Vigilia, 17:59»; (b) la Stella brilla, sfarfalla, si spegne e cade, mentre la folla non alza
+# gli occhi; cartiglio «Una sola persona guardava in alto»; (c) «Chi sei, stasera?», lui o lei;
+# (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v3, 9 battute; Marco 8:11: niente
+# lanterna consegnata, lo Scrigno si illumina da dentro con la luce della Stella) in campo e controcampo,
+# con le inquadrature sulle Tre Torri e il loro nome nel cartiglio; Riga uno; (e) il Canto I, sulla Terrazza.
+# Si va avanti con un tocco (o Spazio); «Salta» porta alla scelta e, dopo la scelta, dritto al gioco.
+# I primi piani sono della Grafica (assets/intro/): ogni inquadratura in tre formati, 16:9, telefono in verticale
+# e quadrato; si prende quello più vicino alla forma dello schermo e lo si ingrandisce a scala intera finché copre.
+# Musica: momento_stella (20 s: brilla fino a 6,7, tremola fino a 10, si spegne verso 12, cade 13,3-16,7),
+# momento_scelta_eroe in attesa della scelta, momento_lanternaio (poi la sua coda) per la scena del Lanternaio.
+
+const CARD_1 := "Vigilia, 17:59. Nella Cittadella delle Tre Torri tutti corrono. Nessuno guarda in alto."
+const CARD_2 := "Una sola persona guardava in alto. Era il suo primo giorno."
+
+var slot := 0
+var phase := "storia"     # storia, stella, storia2, scelta, scrigno, lanternaio, via
+var t := 0.0              # tempo della fase
+var bg: ColorRect
+var shot_r: TextureRect   # il primo piano a pieno schermo
+var stage: Control        # cartigli, scelta, didascalie
+var bars: Array = []      # le bande nere della scena del Lanternaio
+var tower: Cartiglio      # il cartiglio col nome della torre
+var skip_btn: Button
+var shot := ""
+var dlg: DialogueBox
+var look := "m"
+var skipped := false
+
+func setup(d: Dictionary) -> void: slot = int(d.get("slot", 0))
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	Kit.measure(get_viewport())
+	bg = ColorRect.new(); bg.color = Color("05080f"); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bg)
+	shot_r = TextureRect.new(); shot_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shot_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; shot_r.stretch_mode = TextureRect.STRETCH_SCALE
+	shot_r.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(shot_r)
+	add_child(Snow.new()); move_child(shot_r, -1)   # Snow disegna anche il cielo: il primo piano va sopra
+	for k in 2:
+		var b := ColorRect.new(); b.color = Color.BLACK; b.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.visible = false
+		add_child(b); bars.append(b)
+	stage = Control.new(); stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(stage)
+	tower = Cartiglio.new(); add_child(tower)
+	dlg = DialogueBox.new(); add_child(dlg)
+	dlg.spoke.connect(_on_line)
+	skip_btn = Kit.button("Salta", skip, 110, 44, 15); add_child(skip_btn)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+	Audio.music("momento_scelta_eroe")   # l'attesa mentre si legge il primo cartiglio
+	show_card(CARD_1, true)
+
+func _layout() -> void:
+	Kit.measure(get_viewport())
+	skip_btn.position = Kit.uv(Kit.W() - Kit.safe[2] - 16 - 110, Kit.safe[1] + 12)
+	_fit_shot()
+	var vp := Kit.uv(Kit.W(), Kit.H())
+	var bh := floorf(vp.y * 0.09)
+	bars[0].position = Vector2.ZERO; bars[0].size = Vector2(vp.x, bh)
+	bars[1].position = Vector2(0, vp.y - bh); bars[1].size = Vector2(vp.x, bh)
+
+# ------------------------------------------------------------------ i primi piani
+# il formato più vicino alla forma dello schermo: 16:9, telefono in verticale o quadrato
+func _format() -> String:
+	var vp := Kit.uv(Kit.W(), Kit.H())
+	var a := vp.x / maxf(1.0, vp.y)
+	if a >= 1.4: return "169"
+	if a <= 0.75: return "tel"
+	return "320"
+
+func set_shot(s: String) -> void:
+	if s == shot: return
+	shot = s
+	if s == "":
+		shot_r.texture = null; bg.color = Color("05080f"); return
+	var tx := Game.tex("intro/%s_%s" % [s, _format()])
+	if tx == null: tx = Game.tex("intro/%s_169" % s)
+	shot_r.texture = tx
+	_fit_shot()
+	shot_r.modulate.a = 0.0
+	create_tween().tween_property(shot_r, "modulate:a", 1.0, 0.25)
+
+# scala intera, mai pixel stirati (regola della Grafica): se ingrandendo di un passo si taglia poco (fino al 12%
+# per lato) si copre tutto lo schermo, altrimenti si sta dentro e le bande prendono il colore del cielo del disegno
+func _fit_shot() -> void:
+	if shot_r == null or shot_r.texture == null: return
+	var vp := Kit.uv(Kit.W(), Kit.H())
+	var tw := float(shot_r.texture.get_width()); var th := float(shot_r.texture.get_height())
+	var k := maxf(1.0, floorf(minf(vp.x / tw, vp.y / th)))
+	if tw * (k + 1.0) <= vp.x * 1.24 and th * (k + 1.0) <= vp.y * 1.24: k += 1.0
+	shot_r.size = Vector2(tw, th) * k
+	shot_r.position = ((vp - shot_r.size) / 2.0).floor()
+	var img := shot_r.texture.get_image()
+	if img:
+		if img.is_compressed(): img.decompress()
+		bg.color = img.get_pixel(0, 0)
+
+# ------------------------------------------------------------------ cartigli di storia
+func show_card(text: String, hint: bool) -> void:
+	clear_stage()
+	var W := Kit.W(); var H := Kit.H()
+	var w := minf(Kit.pt(720), W - 32.0)
+	var l := Kit.text(text, 28, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stage.add_child(l)
+	l.size = Kit.uv(w - 64, 10)
+	var lines := maxi(1, l.get_line_count())
+	var h := 56.0 + Kit.pt(40) * lines
+	var x := floorf((W - w) / 2.0); var y := floorf((H - h) / 2.0)
+	var panel := Kit.nine("pannello_brunito"); stage.add_child(panel); stage.move_child(panel, 0)
+	Kit.place(panel, x, y, w, h)
+	Kit.put(l, x + 32, y + 28, w - 64, h - 56)
+	if hint:
+		var hl := Kit.text("tocca per andare avanti", 16, Kit.HINT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
+		stage.add_child(hl); Kit.put(hl, x, y + h + 14, w, Kit.pt(18))
+	stage.modulate.a = 0.0; create_tween().tween_property(stage, "modulate:a", 1.0, 0.4)
+	t = 0.0
+
+func clear_stage() -> void:
+	for c in stage.get_children(): c.queue_free()
+
+func caption(text: String) -> void:
+	clear_stage()
+	var W := Kit.W(); var H := Kit.H()
+	var l := Kit.text(text, 26, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_color_override("font_outline_color", Color("05080f")); l.add_theme_constant_override("outline_size", 6)
+	stage.add_child(l); Kit.put(l, 24, H - Kit.pt(120) - Kit.safe[3], W - 48, Kit.pt(80))
+	l.modulate.a = 0.0; create_tween().tween_property(l, "modulate:a", 1.0, 0.4)
+
+var last_tap := 0
+func next() -> void:
+	# un tocco arriva anche come clic emulato: uno solo ogni 300 ms
+	if Time.get_ticks_msec() - last_tap < 300: return
+	last_tap = Time.get_ticks_msec()
+	match phase:
+		"storia": start_star()
+		"stella":
+			# un tocco durante la Stella salta alla caduta, senza perdere la scena intera
+			if t < 13.3: t = 13.3; Audio.music("momento_stella", false, 13.3)
+			else: after_star()
+		"storia2": to_choice()
+		"scrigno": start_lanternaio()
+
+# ------------------------------------------------------------------ (b) la Stella, in primi piani
+func start_star() -> void:
+	clear_stage()
+	phase = "stella"; t = 0.0
+	Audio.music_once("momento_stella")
+
+func after_star() -> void:
+	if phase != "stella": return
+	phase = "storia2"
+	set_shot("")
+	show_card(CARD_2, false)
+
+func _process(dt: float) -> void:
+	t += dt
+	if phase == "stella":
+		# montaggio sui tempi della musica (sequenza della Grafica, leggimi.json intro_primi_piani):
+		# la Stella brilla, sfarfalla, la luce si stringe al centro, il guscio vuoto cade e incrina il vetro,
+		# lo Scrigno rotola con la fessura accesa, e intanto la folla non alza gli occhi
+		if t < 6.7: set_shot("01_stella_accesa")
+		elif t < 10.0: set_shot("01_stella_sfarfalla" if int(t * 2.4) % 2 == 0 else "01_stella_accesa")
+		elif t < 13.3: set_shot("01_stella_raccoglie")
+		elif t < 15.0: set_shot("02_caduta_0")
+		elif t < 16.7:
+			if shot != "02_caduta_1": Audio.sfx("sfx_tocco")
+			set_shot("02_caduta_1")
+		elif t < 19.5: set_shot("04_scrigno_rotola")
+		elif t < 22.5: set_shot("03_folla")
+		else: after_star()
+	elif phase == "storia2" and t > 4.0: to_choice()
+
+# ------------------------------------------------------------------ (c) lui o lei
+func to_choice() -> void:
+	if phase in ["scelta", "scrigno", "lanternaio", "via"]: return
+	phase = "scelta"
+	set_shot("")
+	Audio.music("momento_scelta_eroe")
+	clear_stage()
+	var W := Kit.W(); var H := Kit.H()
+	var title := Kit.text("Chi sei, stasera?", 30, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER)
+	stage.add_child(title)
+	var k := clampi(int(floor(minf(W / 2.0 - 40.0, H * 0.45) / 64.0)), 1, 4)
+	var cw := 64.0 * k + 32.0; var ch := 64.0 * k + Kit.pt(52) + 24.0
+	var gap := 32.0
+	var y0 := floorf((H - ch) / 2.0 + Kit.pt(20))
+	Kit.put(title, 0, y0 - Kit.pt(64), W, Kit.pt(44))
+	var x0 := floorf((W - cw * 2 - gap) / 2.0)
+	for i in 2:
+		var opt: Array = [["m", "apprendista_lui", "Lui"], ["f", "apprendista_lei", "Lei"]][i]
+		var b := Kit.button(opt[2], pick.bind(opt[0]), cw, ch, 20)
+		b.name = "scelta_" + opt[0]
+		stage.add_child(b); b.position = Kit.uv(x0 + i * (cw + gap), y0)
+		var lbl: Label = b.get_node("lbl"); lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		lbl.position = Kit.uv(0, ch - Kit.pt(48)); lbl.size = Kit.uv(cw, Kit.pt(40))
+		var at := AtlasTexture.new(); at.atlas = Game.tex("ui/ritratti/%s_64" % opt[1]); at.region = Rect2(0, 0, 64, 64)
+		var p := TextureRect.new(); p.texture = at; p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; p.stretch_mode = TextureRect.STRETCH_SCALE; p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(p); Kit.place(p, 16, 14, 64 * k, 64 * k)
+	stage.modulate.a = 0.0; create_tween().tween_property(stage, "modulate:a", 1.0, 0.4)
+
+func pick(lk: String) -> void:
+	if phase != "scelta": return
+	look = lk
+	Run.new_game(slot, look)
+	Run.s["luce"] = 4; Run.s["fiamma"] = 2
+	Run.save()
+	Audio.sfx("sfx_rintocco")
+	clear_stage()
+	if skipped: return go()
+	# (d) l'Apprendista raccoglie lo Scrigno: la fessura gli illumina il viso
+	phase = "scrigno"; t = 0.0
+	set_shot("05_apprendista_" + ("lei" if look == "f" else "lui"))
+	caption("Lo raccogli. È tiepido. Dentro, la luce della Stella.")
+
+# ------------------------------------------------------------------ (d) il Lanternaio, campo e controcampo
+func g(m: String, f: String) -> String: return f if look == "f" else m
+func L(text: String, s := "06_lanternaio", extra := {}) -> Dictionary:
+	var d := {"who": "lanternaio", "text": text, "shot": s}; d.merge(extra); return d
+
+func start_lanternaio() -> void:
+	if phase != "scrigno": return
+	phase = "lanternaio"
+	clear_stage()
+	for b in bars: b.visible = true
+	Audio.music_once("momento_lanternaio")
+	Audio.sfx("motivo_lanternaio")
+	set_shot("06_lanternaio")
+	var me := "05_apprendista_" + ("lei" if look == "f" else "lui")
+	dlg.say([
+		{"who": "", "text": "Arriva di corsa, il mantello storto.", "shot": "06_lanternaio"},
+		L("Cos'ho perso? Ah. Il primo giorno. Bel tempismo."),
+		{"choices": [
+			{"text": "Chi sei, tu?", "reply": [L("Quello che racconta. Di solito dopo. Adesso guarda giù.")]},
+			{"text": "Hai perso la Stella.", "reply": [L("L'ho vista cadere. Da lontano. Ottima visuale. Guarda giù.")]},
+			{"text": "(Stringi lo Scrigno)", "silent": true, "reply": [L(g("Bravo. Tienilo stretto. E guarda giù.", "Brava. Tienilo stretto. E guarda giù."))]}]},
+		L("Il Dritto. Qui si decide. Ogni sera un prodigio più grande, chiesto per ieri.", "07_torre_dritto", {"tower": ["Il Dritto", "la torre di chi decide"]}),
+		L("Lo Storto. Qui si fa. Di notte, da soli. Il giorno dopo era tutto previsto.", "07_torre_storto", {"tower": ["Lo Storto", "la torre di chi fa"]}),
+		L("Il Curvo. Qui si dice. Vince chi grida più forte. In grassetto.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]}),
+		L("Qui parlano tutti e non ascolta nessuno. Tu fai il contrario. Poi taglia corto.", "03_folla"),
+		{"who": "", "text": "Giri lo Scrigno fra le mani. Dalla fessura, la luce pulsa una volta.", "shot": "04_scrigno_rotola"},
+		L("Lo Scrigno annota ogni tuo passo. Dove vai, quanto corri, come freni. Tutto.", "04_scrigno_rotola"),
+		L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", me),
+		L("Si è spento: niente da annotare. Riportalo a Pero entro mezzanotte. Cinque Canti. Facile."),
+	], func():
+		var r := Riga.new(1); add_child(r)
+		move_child(skip_btn, -1)
+		r.finished.connect(func():
+			r.queue_free()
+			dlg.say([L("Io salgo a guardare quella. Già che ci sei, ritrova la Compagnia.")], go)))
+
+func _on_line(_who: String, _text: String) -> void:
+	if dlg.i < 0 or dlg.i >= dlg.lines.size(): return
+	var line: Dictionary = dlg.lines[dlg.i]
+	if line.has("shot"): set_shot(line.shot)
+	if line.has("sfx"): Audio.sfx(line.sfx)
+	if line.has("tower"): show_tower(line.tower[0], line.tower[1])
+	else: tower.hide_name()
+
+# il nome della torre nel cartiglio della Grafica, sotto la banda nera in alto
+func show_tower(title: String, sub: String) -> void:
+	tower.show_name(title, sub, 0.0, floorf(Kit.H() * 0.09 + Kit.safe[1] + Kit.pt(12)))
+
+# ------------------------------------------------------------------ (e) al gioco
+func skip() -> void:
+	match phase:
+		"storia", "stella", "storia2":
+			skipped = true; to_choice()
+		"scrigno", "lanternaio":
+			skipped = true; go()
+
+func go() -> void:
+	if phase == "via": return
+	phase = "via"
+	skip_btn.visible = false
+	var tw := create_tween(); tw.tween_property(self, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(func(): Game.go("res://screens/canto1.gd", {"apertura": true, "saltata": skipped}))
+
+# ------------------------------------------------------------------ comandi
+func _gui_input(e: InputEvent) -> void:
+	if phase in ["scelta", "lanternaio", "via"]: return
+	if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
+		next(); accept_event()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed and not e.echo:
+		if phase == "scelta":
+			if e.keycode == KEY_LEFT or e.keycode == KEY_1: pick("m")
+			elif e.keycode == KEY_RIGHT or e.keycode == KEY_2: pick("f")
+		elif phase == "lanternaio": return
+		elif e.keycode in [KEY_SPACE, KEY_ENTER]: next()
+		elif e.keycode == KEY_ESCAPE: skip()

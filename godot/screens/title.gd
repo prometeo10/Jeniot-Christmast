@@ -60,7 +60,7 @@ func _roman(n: int) -> String: return ["I", "II", "III", "IV", "V"][clamp(n - 1,
 # compare solo quando sono tutti occupati
 func _show_slots() -> void:
 	for i in Run.SLOTS:
-		if Run.slot_data(i).is_empty(): Game.go("res://screens/caduta.gd", {"slot": i}); return
+		if Run.slot_data(i).is_empty(): Game.go("res://screens/apertura.gd", {"slot": i}); return
 	main_box.visible = false; slots_box.visible = true; _fill_slots()
 
 func _fill_slots() -> void:
@@ -77,7 +77,7 @@ func _fill_slots() -> void:
 func _pick(i: int) -> void:
 	if not Run.slot_data(i).is_empty() and armed != i:
 		armed = i; _fill_slots(); return
-	Game.go("res://screens/caduta.gd", {"slot": i})
+	Game.go("res://screens/apertura.gd", {"slot": i})
 
 func _resume(i: int) -> void:
 	if Run.load_slot(i): Game.go("res://screens/canto1.gd")
