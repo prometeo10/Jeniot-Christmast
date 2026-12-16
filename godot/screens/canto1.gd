@@ -204,9 +204,9 @@ func populate(here: Dictionary) -> void:
 	toppa = world.person("mastro_toppa_sotto", gap, false)
 	lenti = world.figure("lenti_sotto_congegno", gap + Vector3(0, 0.2, 0.01), 1.0, Vector2i(2, 1))
 	# Sibilla, il suo sigillo a terra, la targa
-	sibilla = world.figure("sibilla_idle", at(C.sibilla) + Vector3(0, world.plinth_h, 0.9), 2.0, Vector2i(2, 1))
-	var seal := world.figure("sibilla_fermati_qui", at([12, 21]) + Vector3(0, 0.02, 0)); seal.rotation = Vector3(-PI / 2, 0, 0); seal.offset = Vector2.ZERO
-	world.glow(at(C.sibilla) + Vector3(0, 2.4, 1.0), Color("ffd9a0"), 3.0, 0.35)
+	# a 1x, piedi al centro del disco rosso del piedistallo (le impronte "fermati qui" sono già sul piano)
+	sibilla = world.figure("sibilla_idle", world.plinth_center + Vector3(0, 0.01, 0), 1.0, Vector2i(2, 1))
+	world.glow(world.plinth_center + Vector3(0, 1.2, 0.3), Color("ffd9a0"), 2.0, 0.3)
 	procession.append(world.figure("carro_senza_rotelle" if inv.has("rotelle") else "carro_processione", Vector3.ZERO))
 	for i in 4: procession.append(world.figure("portatore_cammina", Vector3.ZERO, 1.0, Vector2i(4, 1)))
 	world.figure("registro_delle_notti", at(C.registro) + Vector3(0, 0, -0.2), 2.0)

@@ -262,10 +262,25 @@ func build_map() -> void:
 		bg.position = Vector3(cols / 2.0, -9 + i * 0.5, -16 + i * 2); bg.rotation.x = -PITCH * 0.3; bg.render_priority = -10 + i
 		root3d.add_child(bg); layers.append([bg, b.parallax]); i += 1
 	build_atmos(art)
+	build_festoons(art.get("festoni", []))
 	for f in art.foreground:
 		var fg := Sprite3D.new(); fg.texture = Game.tex(f.img); fg.pixel_size = f.get("scale", 1.0) / PX
 		fg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; fg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		fg.position = Vector3(f.at[0] + 0.5, f.y, f.at[1] + 0.5); fg.rotation.x = -PITCH; root3d.add_child(fg)
+
+# festoni (Grafica, 16/12): [x0, x1, z, "muro"|"corto"]; appesi fra due ganci con il bordo basso
+# sopra i 48 px del muro, così non coprono mai l'Apprendista. 3 fotogrammi a 2 fps (lampadine a turno).
+func build_festoons(list: Array) -> void:
+	for f in list:
+		var name: String = "festone_muro" if f[3] == "muro" else "festone_corto"
+		var sp := Sprite3D.new(); sp.texture = Game.tex(name); sp.hframes = 3
+		if sp.texture == null: continue
+		sp.pixel_size = 1.0 / PX; sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD; sp.double_sided = true
+		var hgt := float(sp.texture.get_height()) / PX
+		sp.position = Vector3((f[0] + f[1]) / 2.0, WALL_H + 2.0 / PX + hgt / 2.0, f[2] + 0.02)
+		sp.frame = randi() % 3
+		root3d.add_child(sp); anims.append([sp, 3, 2.0])
 
 # ------------------------------------------------------------------ atmosfera
 var anims: Array = []      # [sprite, fotogrammi, fps]
@@ -468,6 +483,7 @@ func build_congegno() -> void:
 
 # il piedistallo di Sibilla (A): un gradino di pietra chiara sotto il totem, al posto del buco nel pavimento
 var plinth_h := 0.0
+var plinth_center := Vector3.ZERO
 func build_plinth() -> void:
 	var cc: Array = []
 	for r in rows:
@@ -476,13 +492,15 @@ func build_plinth() -> void:
 	if cc.is_empty(): return
 	var mn: Vector2i = cc[0]; var mx: Vector2i = cc[0]
 	for p in cc: mn = Vector2i(min(mn.x, p.x), min(mn.y, p.y)); mx = Vector2i(max(mx.x, p.x), max(mx.y, p.y))
-	var x0 := float(mn.x) + 0.08; var z0 := float(mn.y) + 0.08; var x1 := float(mx.x) + 0.92; var z1 := float(mx.y) + 0.92
+	# disegnato dalla Grafica: piano 96x96 (anello d'ottone, disco rosso, impronte) e fronte 96x10, a 1 px = 1 px
+	var x0 := float(mn.x); var z0 := float(mn.y); var x1 := float(mx.x) + 1.0; var z1 := float(mx.y) + 1.0
 	var h := 0.32; plinth_h = h
+	plinth_center = Vector3((x0 + x1) / 2.0, h, (z0 + z1) / 2.0)
 	var quads := [
-		["muro_storto_1", [Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1)], Vector2(3, h / WALL_H)],
-		["muro_storto_2", [Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1)], Vector2(3, h / WALL_H)],
-		["muro_storto_2", [Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0)], Vector2(3, h / WALL_H)],
-		["tiles/chiara_1", [Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x0, h, z0)], Vector2(3, 3)]]
+		["piedistallo_fronte", [Vector3(x0, 0, z1), Vector3(x1, 0, z1), Vector3(x1, h, z1), Vector3(x0, h, z1)], Vector2(1, 1)],
+		["piedistallo_fronte", [Vector3(x1, 0, z1), Vector3(x1, 0, z0), Vector3(x1, h, z0), Vector3(x1, h, z1)], Vector2(1, 1)],
+		["piedistallo_fronte", [Vector3(x0, 0, z0), Vector3(x0, 0, z1), Vector3(x0, h, z1), Vector3(x0, h, z0)], Vector2(1, 1)],
+		["piedistallo_piano", [Vector3(x0, h, z1), Vector3(x1, h, z1), Vector3(x1, h, z0), Vector3(x0, h, z0)], Vector2(1, 1)]]
 	for q in quads:
 		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var uvs := [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)]
@@ -491,7 +509,7 @@ func build_plinth() -> void:
 		st.generate_normals()
 		var mi := MeshInstance3D.new(); mi.mesh = st.commit()
 		var t2 := Game.tex(q[0])
-		mi.material_override = pixel_mat(t2) if q[0].begins_with("tiles") else wall_mat(t2)
+		mi.material_override = pixel_mat(t2)
 		root3d.add_child(mi)
 
 # porte di rame e d'argento con l'insegna, il portone
