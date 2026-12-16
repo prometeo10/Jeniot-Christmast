@@ -407,7 +407,7 @@ func talk_toppa() -> void:
 		"C'è una cosa nel deposito. Non guardarla. Non è pronta."])))
 	if not flags.has("dono"):
 		# la Folla si apre solo dopo i sei obiettivi (meccaniche.md): prima Toppa rimanda all'obiettivo
-		l2.append(w("toppa", "Non ancora. Manca qualcosa. Lo vedi anche tu, in alto."))
+		l2.append(w("toppa", "Domanda. Ti sembra finito? A me no. Manca un pezzo."))
 		say(l2); return
 	l2.append({"choices": [{"text": g("Sono pronto.", "Sono pronta."), "action": "puzzle", "reply": [w("toppa", "Ci sono.")]},
 		{"text": "Non ancora.", "reply": [w("toppa", "Un attimo, allora.")]},
@@ -1189,8 +1189,16 @@ func _process(dt: float) -> void:
 	if frozen > 0: frozen -= dt
 	var p := hero.position
 	var nx := p.x + v.x * SPEED * dt; var nz := p.z + v.y * SPEED * dt
-	if not blocked(nx, p.z): p.x = nx
-	if not blocked(p.x, nz): p.z = nz
+	if blocked(p.x, p.z) and v.length() > 0.05:
+		# incastrato contro uno spigolo (dopo lo scivolo, una spinta): si scivola verso il centro della casella, poi si riparte
+		var cc := Vector2(floor(p.x) + 0.5, floor(p.z) + 0.5)
+		var to := cc - Vector2(p.x, p.z)
+		if to.length() > 0.01 and not solid_cell(int(cc.x), int(cc.y)):
+			var st := to.normalized() * minf(to.length(), SPEED * dt)
+			p.x += st.x; p.z += st.y
+	else:
+		if not blocked(nx, p.z): p.x = nx
+		if not blocked(p.x, nz): p.z = nz
 	hero.position = p
 	halo.position = p + Vector3(0, 0.5, 0)
 	# fogli dell'Apprendista: righe giù, su, lato (a sinistra si specchia); colonne 0-1 respiro, 2-5 passo
