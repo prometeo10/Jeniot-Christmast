@@ -808,10 +808,17 @@ func finale() -> void:
 			lines = [n("Mastro Toppa si rimette sotto il Congegno senza dire niente.")]
 		lines.append_array([n("Toppa esce da sotto e si pulisce le lenti."), w("toppa", "Ci sono."), n("Guarda l'Apprendista."), w("toppa", "Domanda. Come ti chiami?")])
 		say(lines, ask_name)
-	if full:
-		var gm := Gesto.new("carrello"); overlay(gm)
-		gm.done.connect(func(_r): after_cart.call())
-	else: after_cart.call()
+	var cart := func():
+		if full:
+			var gm := Gesto.new("carrello"); overlay(gm)
+			gm.done.connect(func(_r): after_cart.call())
+		else: after_cart.call()
+	# il momento di cuore della Signora (copione §7): scende dal balcone e appoggia una mano sulla macchina
+	if is_instance_valid(signora):
+		var tw := create_tween(); tw.tween_property(signora, "position", at([13, 24]) + Vector3(0, 0, 0.3), 1.2)
+	later(1.3, func():
+		say([n("La Signora dei Prodigi scende dal balcone e appoggia una mano sulla macchina."), w("signora", "La gestiamo."),
+			n("Poi, piano, all'Apprendista:"), w("signora", "Io prevedo. Lui fa. Senza di lui non accendo niente. Non diteglielo.")], cart))
 
 func ask_name() -> void:
 	var ne := NameEntry.new("Domanda. Come ti chiami?"); overlay(ne)
@@ -1569,7 +1576,7 @@ func tap(ui: Vector2) -> void:
 	var goal: Vector3
 	if not best.is_empty():
 		if hero.position.distance_to(where(best)) < best.get("reach", REACH): best.act.call(); return
-		goal = where(best); path_target = best
+		goal = where(best); path_target = best; retargeted = false
 	else:
 		goal = world.from_ui(ui); path_target = {}
 	var tap_fx := world.glow(Vector3(goal.x, 0.05, goal.z), Color("ffd23f"), 0.8, 0.7)
@@ -1599,6 +1606,7 @@ func find_path(a: Vector2i, b: Vector2i) -> Array:
 	while c2 != a: out.push_front(Vector3(c2.x + 0.5, 0, c2.y + 0.5)); c2 = prev[c2]
 	return out
 
+var retargeted := false
 func follow_path() -> Vector2:
 	if path_target.size() > 0 and hero.position.distance_to(where(path_target)) < path_target.get("reach", REACH) - 0.1:
 		var tg: Dictionary = path_target; path.clear(); path_target = {}
@@ -1615,7 +1623,14 @@ func follow_path() -> Vector2:
 		nx = path[0]; d = Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
 	if d.length() < 0.12:
 		path.pop_front()
-		if path.is_empty(): path_target = {}; return Vector2.ZERO
+		if path.is_empty():
+			# chi cammina (il Banditore in ronda) si è spostato: si insegue la sua posizione di adesso, una volta sola
+			if path_target.size() > 0 and not retargeted:
+				var q := where(path_target)
+				retargeted = true
+				path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(floor(q.x)), int(floor(q.z))))
+				if not path.is_empty(): return follow_path()
+			path_target = {}; return Vector2.ZERO
 		nx = path[0]; d = Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
 	return d.normalized()
 
