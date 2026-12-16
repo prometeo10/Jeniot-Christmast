@@ -257,14 +257,88 @@ func build_map() -> void:
 	# sfondo a strati dietro la prima zona, con parallasse
 	var i := 0
 	for b in art.backdrop:
-		var bg := Sprite3D.new(); bg.texture = Game.tex(b.img); bg.pixel_size = 3.0 / PX; bg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		var bg := Sprite3D.new(); bg.texture = Game.tex(b.img); bg.pixel_size = 2.0 / PX; bg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		bg.shaded = false; bg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD if i > 0 else SpriteBase3D.ALPHA_CUT_DISABLED
 		bg.position = Vector3(cols / 2.0, -9 + i * 0.5, -16 + i * 2); bg.rotation.x = -PITCH * 0.3; bg.render_priority = -10 + i
 		root3d.add_child(bg); layers.append([bg, b.parallax]); i += 1
+	build_atmos(art)
 	for f in art.foreground:
 		var fg := Sprite3D.new(); fg.texture = Game.tex(f.img); fg.pixel_size = f.get("scale", 1.0) / PX
 		fg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; fg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		fg.position = Vector3(f.at[0] + 0.5, f.y, f.at[1] + 0.5); fg.rotation.x = -PITCH; root3d.add_child(fg)
+
+# ------------------------------------------------------------------ atmosfera
+var anims: Array = []      # [sprite, fotogrammi, fps]
+var fog_mat: StandardMaterial3D
+var sparks: Array = []
+
+func build_atmos(art: Dictionary) -> void:
+	# sotto la Cittadella: la città e la nebbia, al posto del vuoto
+	var below: Dictionary = art.get("below", {})
+	if below.has("city"):
+		var span := Vector2(cols + 90, rows + 90)
+		var c := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = span; c.mesh = pm
+		var m := StandardMaterial3D.new(); m.albedo_texture = Game.tex(below.city); m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.uv1_scale = Vector3(span.x * PX / 1024.0 / 1.6, span.y * PX / 1024.0 / 1.6, 1)
+		m.albedo_color = Color(0.75, 0.78, 0.9)
+		c.material_override = m; c.position = Vector3(cols / 2.0, -7.0, rows / 2.0); root3d.add_child(c)
+		var f := MeshInstance3D.new(); var fm := PlaneMesh.new(); fm.size = span; f.mesh = fm
+		fog_mat = StandardMaterial3D.new(); fog_mat.albedo_texture = Game.tex(below.fog); fog_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		fog_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; fog_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fog_mat.uv1_scale = Vector3(span.x * PX / 512.0 / 1.3, span.y * PX / 512.0 / 1.3, 1); fog_mat.albedo_color = Color(1, 1, 1, 0.7)
+		f.material_override = fog_mat; f.position = Vector3(cols / 2.0, -3.5, rows / 2.0); root3d.add_child(f)
+	# lampioni con la fiamma e la pozza di luce
+	for lp in art.get("lampioni", []):
+		var p := Vector3(lp[0] + 0.5, 0, lp[1] + 0.5)
+		var post := figure("lampione", p)
+		var fl := figure("fiamma_lampione", Vector3.ZERO, 1.0, Vector2i(4, 1))
+		fl.reparent(post, false); fl.offset = Vector2(0, 48); fl.position = Vector3(0, 0, 0.002); fl.rotation = Vector3.ZERO
+		anims.append([fl, 4, 8.0])
+		pool_of_light(p, lp[2] if lp.size() > 2 else "calda")
+		lanterns.append({"p": p + Vector3(0, 1.8, 0), "h": glow(p + Vector3(0, 1.8, 0.05), Color("ffb45a") if (lp.size() < 3 or lp[2] == "calda") else Color("a8c8ff"), 0.9, 0.5), "ph": randf() * 6.0})
+	# bracieri del laboratorio, con le scintille
+	for bp in art.get("bracieri", []):
+		var p := Vector3(bp[0] + 0.5, 0, bp[1] + 0.5)
+		var br := figure("braciere", p, 1.0, Vector2i(4, 1)); anims.append([br, 4, 7.0])
+		pool_of_light(p, "calda")
+		for i in 5:
+			var sp := figure("scintilla", p, 1.0, Vector2i(4, 1)); sp.visible = false
+			sparks.append({"s": sp, "o": p + Vector3(0, 0.75, 0), "life": -randf() * 1.5, "max": 1.0, "v": Vector2.ZERO})
+	# stendardi al vento: i fogli _vento hanno 4 fotogrammi, l'asta in alto al centro
+	for n in root3d.get_children():
+		if n is Sprite3D and n.texture and n.hframes == 1:
+			var path: String = n.texture.resource_path
+			if path.ends_with(".png") and path.get_file().begins_with("stendardo_"):
+				var vname := path.get_file().get_basename() + "_vento"
+				var vt := Game.tex(vname)
+				if vt:
+					n.texture = vt; n.hframes = 4; anims.append([n, 4, 3.0])
+
+func pool_of_light(p: Vector3, kind: String) -> void:
+	var s := Sprite3D.new(); s.texture = Game.tex("pozza_luce_" + kind); s.pixel_size = 1.0 / PX
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var m := StandardMaterial3D.new(); m.albedo_texture = s.texture; m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; m.albedo_color = Color(1, 1, 1, 0.55)
+	s.material_override = m
+	s.rotation = Vector3(-PI / 2, 0, 0); s.scale = Vector3(1, 0.8, 1)
+	s.position = p + Vector3(0, 0.012, 0); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root3d.add_child(s)
+
+func tick_atmos(dt: float) -> void:
+	for a in anims:
+		if is_instance_valid(a[0]): a[0].frame = (int(t * a[2]) + (a[0].get_instance_id() % 3)) % a[1]
+	if fog_mat: fog_mat.uv1_offset.x = fmod(t * 4.0 / 512.0, 1.0)
+	for sp in sparks:
+		sp.life += dt
+		var s: Sprite3D = sp.s
+		if sp.life < 0: s.visible = false; continue
+		if sp.life == dt or s.visible == false:
+			sp.max = randf_range(0.8, 1.4); sp.v = Vector2(randf_range(-8, 8), randf_range(20, 40)) / PX
+			s.position = sp.o + Vector3(randf_range(-10, 10) / PX, 0, randf_range(-3, 3) / PX); s.visible = true
+		s.position += Vector3(sp.v.x, sp.v.y, 0) * dt
+		s.frame = clampi(int(sp.life / sp.max * 4.0), 0, 3)
+		if sp.life >= sp.max: sp.life = -randf() * 0.6; s.visible = false
 
 func quad_face(st: SurfaceTool, c: Vector3, n: Vector3) -> void:
 	var right := Vector3(-n.z, 0, n.x)
@@ -451,6 +525,7 @@ func tick(dt: float, hero: Vector3) -> void:
 	if congegno_front: congegno_front.set_shader_parameter("uv_offset", Vector2(float(int(t * 8) % 8) / 8.0, 2.0 / 3.0))
 	for b in blinkers: b[0].material_override.albedo_color.a = 0.35 + max(0.0, sin(t * 3 + b[1])) * 0.6
 	apply_light(dt, hero)
+	tick_atmos(dt)
 	for m in wall_mats: m.set_shader_parameter("hero_pos", hero)
 	# lanterne: le più vicine accendono una luce vera (sul web 8 luci per oggetto)
 	lanterns.sort_custom(func(a, b): return a.p.distance_squared_to(hero) < b.p.distance_squared_to(hero))

@@ -2,7 +2,7 @@
 <html lang="it">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<title>$GODOT_PROJECT_NAME</title>
 		<style>
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
@@ -27,6 +27,7 @@ body { color: #e8edf4; background-color: #05080f; overflow: hidden; touch-action
 		$GODOT_HEAD_INCLUDE
 	</head>
 	<body>
+		<div id="safe" style="position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
 		<canvas id="canvas">
 			Il browser non supporta il gioco.
 		</canvas>

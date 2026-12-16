@@ -18,10 +18,13 @@ func _init(w: World) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 # true se il fumetto è partito (false se chi parla deve ancora aspettare il suo turno)
+signal said(who: String, text: String)
+
 func pop(s: Node3D, text: String, who := "", secs := SECS) -> bool:
 	var now := Time.get_ticks_msec() / 1000.0
 	if RATE.has(who) and now - float(last_said.get(who, -999.0)) < RATE[who]: return false
 	last_said[who] = now
+	said.emit(who, text)
 	if live.has(s): live[s].box.queue_free()
 	var pc := PanelContainer.new()
 	var sb := Game.panel_style(0.92, 0.55, 10); sb.content_margin_left = 12; sb.content_margin_right = 12

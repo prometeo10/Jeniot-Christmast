@@ -13,6 +13,8 @@ var cinzel6: FontFile
 var inter: FontFile
 var inter_i: FontFile
 var inter6: FontFile
+var serif: FontFile
+var serif_i: FontFile
 var settings := {"muted": false, "last_slot": -1, "minimo": false}
 var current: Node
 var fader: ColorRect
@@ -25,6 +27,8 @@ func _ready() -> void:
 	inter = load("res://fonts/inter-latin-400-normal.woff2")
 	inter_i = load("res://fonts/inter-latin-400-italic.woff2")
 	inter6 = load("res://fonts/inter-latin-600-normal.woff2")
+	serif = load("res://fonts/eb-garamond-latin-400-normal.woff2")
+	serif_i = load("res://fonts/eb-garamond-latin-400-italic.woff2")
 	if FileAccess.file_exists("user://settings.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("user://settings.json"))
 		if d is Dictionary: settings.merge(d, true)
@@ -42,7 +46,7 @@ func start() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "selftest" in args:
 		for f in ["res://core/world.gd", "res://ui/dialogue.gd", "res://ui/diary.gd", "res://screens/title.gd", "res://screens/caduta.gd", "res://screens/canto1.gd", "res://ui/bubbles.gd", "res://ui/riga.gd", "res://ui/name_entry.gd", "res://core/audio.gd",
-				"res://ui/gesto.gd", "res://ui/folla.gd", "res://core/folla_sim.gd", "res://core/levels/pianta.gd"]:
+				"res://ui/gesto.gd", "res://ui/folla.gd", "res://core/folla_sim.gd", "res://core/levels/pianta.gd", "res://ui/kit.gd", "res://core/ritratti.gd"]:
 			print("carico ", f, " -> ", load(f) != null)
 		get_tree().quit(); return
 	if "follatest" in args:

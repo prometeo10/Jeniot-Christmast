@@ -1,0 +1,105 @@
+{
+ "nota": "Profili del Diario, Canto I. Testi da dialoghi/profili-canto-1.md (thread Dialoghi). Solo nomi d arte.",
+ "profili": [
+  {
+   "id": "apprendista",
+   "nome": "L'Apprendista",
+   "epiteto": "Primo Giorno",
+   "presentazione": "Primo giorno, cartellino storto, la Stella in mano. Il resto lo scriviamo strada facendo.",
+   "frase": "Domanda. Come ti chiami?",
+   "segreto": "«Ore 18:58, {nome}. Arrivato.» Nel registro delle notti c'è una riga in più.",
+   "come": "Il gesso",
+   "evento": "nome"
+  },
+  {
+   "id": "lanternaio",
+   "nome": "Il Lanternaio",
+   "epiteto": "la Guida in Ritardo",
+   "presentazione": "Io. Racconto tutti, così nessuno racconta me. Arrivo dopo, ma con stile.",
+   "frase": "Il primo giorno. Bel tempismo.",
+   "segreto": "guarda la luce lontana più di quanto ammetta. Qualcuno deve farlo, e ha deciso lui.",
+   "come": "La Vedetta",
+   "evento": "mappa"
+  },
+  {
+   "id": "mastro_toppa",
+   "nome": "Mastro Toppa",
+   "epiteto": "l'Artefice",
+   "presentazione": "Per accendere una candela costruisce una centrale. E la candela, poi, si accende.",
+   "frase": "Un attimo. Ci sono.",
+   "segreto": "ogni notte, alle tre, aggiusta quello che la Cittadella rompe. Non firma mai.",
+   "come": "Il registro delle notti",
+   "evento": "cuore"
+  },
+  {
+   "id": "signora_dei_prodigi",
+   "nome": "La Signora dei Prodigi",
+   "epiteto": "",
+   "presentazione": "Chiede l'impossibile per domani. Il guaio è che domani, di solito, c'è.",
+   "frase": "Riaccendiamola qui. Stasera. E più grande di prima.",
+   "segreto": "prevede tutto, tranne una cosa. Il carillon lo tiene lei, e non lo dice a nessuno.",
+   "come": "Il carillon",
+   "evento": "carillon_dato"
+  },
+  {
+   "id": "ser_grazio",
+   "nome": "Ser Grazio",
+   "epiteto": "il Custode delle Grazie",
+   "presentazione": "Misura due volte, parla una. Se c'è uno spazio di troppo, l'ha già visto.",
+   "frase": "Hai guardato.",
+   "segreto": "l'ha inciso lui, anni fa. Non firma niente, tranne quello che merita.",
+   "come": "Il sigillo dello Scrigno",
+   "evento": "grazio_unito"
+  },
+  {
+   "id": "sibilla",
+   "nome": "Sibilla",
+   "epiteto": "la Voce della Piazza",
+   "presentazione": "Parla a tutti, con la musica sotto. Ha sempre ragione. Nessuno se ne accorge.",
+   "frase": "Il consiglio di Sibilla: non fermatevi davanti a Sibilla.",
+   "segreto": "stasera qualcuno ha seguito il suo consiglio. Lo racconterà a tutti, in nove lingue.",
+   "come": "Ascoltarla tre volte",
+   "evento": "sibilla_3"
+  },
+  {
+   "id": "banditore",
+   "nome": "Il Banditore",
+   "epiteto": "la Voce delle Sette",
+   "presentazione": "Ha finito la voce alle cinque. Alle sette grida lo stesso. Che professionista.",
+   "frase": "Senza di lui gli stendardi non si srotolano. Ma non dirglielo.",
+   "segreto": "il proclama delle sette lo scrive a mano, la notte prima. Il congegno sbaglia gli accenti.",
+   "come": "Parlargli tre volte",
+   "evento": "banditore_3"
+  },
+  {
+   "id": "banditrice_del_curvo",
+   "nome": "La Banditrice del Curvo",
+   "epiteto": "",
+   "presentazione": "Il suo stendardo dice una parola sola. È l'unico che si legge da lontano.",
+   "frase": "Una frase sola, quella giusta.",
+   "segreto": "ha prestato il suo stendardo per farci scivolare uno sconosciuto. Le pieghe le rifà all'alba.",
+   "come": "Lo scivolo",
+   "evento": "scivolato"
+  },
+  {
+   "id": "portatori",
+   "nome": "I Portatori della Processione",
+   "epiteto": "",
+   "presentazione": "Girano in tondo da sempre. Ogni anno aggiungono un tamburo.",
+   "frase": "Un altro giro? Sempre.",
+   "segreto": "a margine, a matita, qualcuno ha scritto dove rallenta il carro. Non ditelo ai tamburi.",
+   "come": "Il ruolino",
+   "evento": "ruolino"
+  },
+  {
+   "id": "minimo",
+   "nome": "Minimo",
+   "epiteto": "l'Eremita della Mezza Luna",
+   "presentazione": "Non so chi sia. Io, che so tutto. Lo segnalo.",
+   "frase": "Forse sbaglio, ma... è più semplice di così.",
+   "segreto": "la mezza luna è di carta. L'altra metà, dice, non serviva.",
+   "come": "Trovarlo",
+   "evento": "minimo"
+  }
+ ]
+}

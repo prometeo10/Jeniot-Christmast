@@ -74,13 +74,24 @@ var area_lbl: Label
 var clock_lbl: Label
 var objective: Label
 var bag_btn: Button
-var bag_panel: PanelContainer
+var bag_panel: Control
+var bag_lbl: Label
+var scrigno_bg: NinePatchRect
+var scrigno_lbl: Label
+var top_bar: TextureRect
+var lantern: TextureRect
+var flame: TextureRect
+var diary_btn: Button
+var diary_icon: TextureRect
+var diary_seal: TextureRect
+var segno: TextureRect
+var move_hint_lbl: Label
 var scrigno_icon: TextureRect
 var prompt: Label
 var act_btn: Button
-var party_bar: HBoxContainer
+var party_bar: Control
 var party_hint: Label
-var toast_box: PanelContainer
+var toast_box: Control
 var joy_base: Panel
 var keys_hint: Label
 var dlg: DialogueBox
@@ -94,6 +105,10 @@ var touch_id := -1
 var touch_from := Vector2.ZERO
 var touch_t := 0
 var touch_moved := false
+var notices := 0
+var was_moving := false
+var breath_t := 1.2
+var snow_front: SnowFront
 # il cestino della Signora (momento di cuore, tappa 4)
 var cestino: Sprite3D
 var corda: Sprite3D
@@ -122,10 +137,13 @@ func _ready() -> void:
 	world = World.new(L)
 	add_child(world)
 	populate(here)
+	snow_front = SnowFront.new(world); add_child(snow_front)
 	build_hud()
 	bubbles = Bubbles.new(world); add_child(bubbles)
 	dlg = DialogueBox.new(); add_child(dlg)
 	diary = Diary.new(); add_child(diary)
+	dlg.spoke.connect(heard)
+	bubbles.said.connect(heard)
 	diary.closed.connect(refresh_party)
 	diary.quit.connect(func(): leaving = true; Game.go("res://screens/title.gd"))
 	save()
@@ -136,7 +154,7 @@ func _ready() -> void:
 	if q.contains("banco"): _test_api()
 	if q.contains("salta"):
 		talked["intro"] = true; flags["piazza"] = true; flags["marsupio"] = true; flags["leggenda"] = true; chasing = false
-		place_lanternaio(); set_objective(objective_text()); return
+		place_lanternaio(); set_objective(objective_text()); refresh_bag(); return
 	if here.get("canto", 0) == 1: toast("Partita ripresa")
 	else: later(0.6, intro)
 
@@ -399,7 +417,7 @@ func give_carillon() -> void:
 	later(1.4, func():
 		var gm := Gesto.new("carillon"); overlay(gm)
 		gm.done.connect(func(_r):
-			flags["carillon_dato"] = true
+			flags["carillon_dato"] = true; ritratto("carillon_dato")
 			var lines := [w("signora", "Questo non l'ho chiesto."), w("toppa", "Appunto."), w("signora", "Questa non la gestisco.")]
 			if not flags.has("puzzle_fatto"):
 				flags["aiuto_signora"] = true
@@ -415,6 +433,8 @@ func talk_banditore(b: Dictionary) -> void:
 	var first := not talked.has(b.id)
 	talked[b.id] = true
 	var line: String = bubbles.next_line(b.id, b.talk)
+	counts["banditore_parla"] = int(counts.get("banditore_parla", 0)) + 1
+	if int(counts.banditore_parla) >= 3: ritratto("banditore_3")
 	if line.begins_with("Non passate"): flags["aiuto_banditore"] = true
 	say([w(b.id, line)], func(): if first: gain_xp(Party.XP.talk, "ascolto"))
 
@@ -436,6 +456,8 @@ func talk_sibilla() -> void:
 	var first := not talked.has("sibilla")
 	talked["sibilla"] = true
 	sib_talk = 3.0
+	counts["sibilla_parla"] = int(counts.get("sibilla_parla", 0)) + 1
+	if int(counts.sibilla_parla) >= 3: ritratto("sibilla_3")
 	var lines := []
 	if "grazio" in Run.party and Run.active == "grazio" and not talked.has("sibilla_grazio"):
 		talked["sibilla_grazio"] = true
@@ -473,7 +495,7 @@ func grazio_joins() -> void:
 		w("grazio", "Ma vengo. Le misure tornano."), n("Guarda il marsupio. Non dice niente."),
 		w("grazio", "Le scale si scendono una riga alla volta. Dal bordo, non prima.")], func():
 		scripted = false
-		Run.recruit("grazio")
+		Run.recruit("grazio"); ritratto("grazio_unito")
 		Audio.sfx("motivo_grazio")
 		world.remove(grazio); grazio = null
 		sync_followers()
@@ -488,6 +510,7 @@ func grazio_joins() -> void:
 func slide() -> void:
 	if busy() or sliding >= 0: return
 	sliding = 0.0
+	ritratto("scivolato")
 	hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_scivola"); hero.hframes = 2; hero.vframes = 1
 	path.clear()
 	Audio.sfx("sfx_scivolo")
@@ -571,7 +594,7 @@ func registro() -> void:
 	var gm := Gesto.new("lente", {"lines": ["«Ore 3:12, stendardo del Dritto, aggiustato.»", "«Ore 2:40, fuochi della piazza, aggiustati.»", "«Ore 4:05, quello per lei. Quasi.»"]})
 	overlay(gm)
 	gm.done.connect(func(_r):
-		flags["cuore"] = true
+		flags["cuore"] = true; ritratto("cuore")
 		# in piazza il martelletto si ferma: si sente
 		Audio.sfx("sfx_martelletto_si_ferma")
 		Audio.music("stato_silenzio"); music_hold = t + 6.0
@@ -612,7 +635,7 @@ func read_ruolino() -> void:
 	var lines := [n("«Giro 1: inchino a Sibilla. Giro 2: inchino a Sibilla.» Fino al giro 4.312."), n("A margine, a matita: «All'inchino il carro rallenta. Non ditelo ai tamburi.»")]
 	if Run.active == "grazio": lines.append(w("grazio", "Sempre nello stesso punto. Lì si prende."))
 	var first := not flags.has("ruolino")
-	flags["ruolino"] = true
+	flags["ruolino"] = true; ritratto("ruolino")
 	say(lines, func():
 		if first:
 			gain_xp(Party.XP.sign, "il ruolino")
@@ -651,7 +674,7 @@ func take_carillon() -> void:
 
 # ------------------------------------------------------------------ 14. Minimo, 15. il Lanternaio
 func talk_minimo() -> void:
-	flags["minimo"] = true
+	flags["minimo"] = true; ritratto("minimo")
 	say([n("Sui gradini dell'archivio è seduto un uomo anziano con una mezza luna di carta."),
 		w("minimo", "Forse sbaglio, ma... è più semplice di così."), n("Una piccola luce ti si posa sulla lanterna.")], func():
 		gain_xp(50, "un incontro")
@@ -668,7 +691,7 @@ func talk_lanternaio() -> void:
 	if flags.has("leggenda") and not flags.has("mappa"):
 		var gm := Gesto.new("vedetta"); overlay(gm)
 		gm.done.connect(func(_r):
-			flags["mappa"] = true; Run.s.albo["mappa"] = true
+			flags["mappa"] = true; Run.s.albo["mappa"] = true; ritratto("mappa")
 			Run.note("La mappa della Cittadella: tre torri, una piazza, un portone chiuso. A ovest si fa, a est si dice.")
 			gain_xp(Party.XP.sign, "la Vedetta"); save())
 		return
@@ -778,6 +801,7 @@ func ask_name() -> void:
 	ne.done.connect(func(nm: String):
 		var who := nm if nm != "" else "l'Apprendista"
 		Audio.sfx("sfx_gesso")
+		ritratto("nome")
 		say([n("Toppa lo scrive col gesso nel registro delle notti, nel suo stile: «Ore 18:58, %s. %s.»" % [who, g("Arrivato", "Arrivata")]), n("Non dice niente."),
 			n("Ti mette in mano il martelletto."), w("toppa", "Non ci si rialza finché non è aggiustato."),
 			n("Apre il portone con una delle chiavi che lascia sempre nella serratura.")], func():
@@ -851,74 +875,141 @@ func gain_xp(amount: int, why: String) -> void:
 # ------------------------------------------------------------------ interfaccia
 func build_hud() -> void:
 	hud = Control.new(); hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); hud.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(hud)
-	var bar := TextureRect.new()
-	var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color(0, Color(Game.INK, 0.85)); gr.set_color(1, Color(Game.INK, 0.0)); gt.gradient = gr
-	gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0, 1); bar.texture = gt; bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE); bar.offset_bottom = 150; bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bar)
-	area_lbl = Game.title("Canto I", 17); area_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	area_lbl.offset_left = 84; area_lbl.offset_right = -140; area_lbl.offset_top = 20; area_lbl.offset_bottom = 44   # fra l'orologio e il Diario
-	area_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; area_lbl.clip_text = true; hud.add_child(area_lbl)
-	clock_lbl = Game.label("18:00", 17, Game.MUTED, Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); clock_lbl.position = Vector2(20, 20); hud.add_child(clock_lbl)
-	objective = Game.label("", 16, Color("cfd8e3"), Game.inter_i); objective.set_anchors_preset(Control.PRESET_TOP_WIDE); objective.position.y = 54
-	objective.offset_left = 20; objective.offset_right = -20
-	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; hud.add_child(objective)
-	var dbtn := Game.button("Diario", open_diary, 112, 48, 16); dbtn.set_anchors_preset(Control.PRESET_TOP_RIGHT); dbtn.position = Vector2(-128, 12); hud.add_child(dbtn)
-	prompt = Game.title("", 16); prompt.visible = false; prompt.size = Vector2(160, 24); prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(prompt)
-	act_btn = Game.button("PARLA", interact, 112, 112, 16)
-	for st in ["normal", "hover", "pressed"]:
-		var sb := Game.panel_style(0.75, 1.0, 56); sb.set_border_width_all(2); act_btn.add_theme_stylebox_override(st, sb)
-	act_btn.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); act_btn.position = Vector2(-140, -230); act_btn.visible = false; hud.add_child(act_btn)
-	# il marsupio (l'inventario) e lo Scrigno con le sue cinque spie, in basso a sinistra
-	bag_btn = Button.new(); bag_btn.custom_minimum_size = Vector2(64, 64); bag_btn.size = Vector2(64, 64)
-	for st in ["normal", "hover", "pressed"]: bag_btn.add_theme_stylebox_override(st, Game.panel_style(0.8, 0.5, 32))
-	bag_btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var bi := TextureRect.new(); bi.texture = Game.tex("marsupio"); bi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	bi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; bi.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bi.offset_left = 9; bi.offset_right = -9
-	bi.mouse_filter = Control.MOUSE_FILTER_IGNORE; bag_btn.add_child(bi)
-	bag_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bag_btn.position = Vector2(20, -190); bag_btn.pressed.connect(toggle_bag); hud.add_child(bag_btn)
+	top_bar = TextureRect.new()
+	var gt := GradientTexture2D.new(); var gr := Gradient.new(); gr.set_color(0, Color(Kit.NIGHT, 0.8)); gr.set_color(1, Color(Kit.NIGHT, 0.0)); gt.gradient = gr
+	gt.fill_from = Vector2(0, 0); gt.fill_to = Vector2(0, 1); top_bar.texture = gt; top_bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(top_bar)
+	# in alto a sinistra l'ora dentro una lanterna, che si consuma verso mezzanotte
+	lantern = Kit.sheet("icone/lanterna_ora", 13); hud.add_child(lantern)
+	flame = Kit.sheet("icone/lanterna_ora_fiamma", 4); hud.add_child(flame)
+	clock_lbl = Kit.text("18:00", 13, Kit.BRASS, Game.cinzel); clock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; hud.add_child(clock_lbl)
+	# al centro l'obiettivo, su una riga
+	objective = Kit.text("", 15, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); objective.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	objective.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); objective.add_theme_constant_override("shadow_offset_y", 1)
+	hud.add_child(objective)
+	# a destra il Diario, un libro; il sigillo quando c'è una pagina nuova
+	diary_btn = Button.new(); diary_btn.flat = true
+	for st in ["normal", "hover", "pressed", "focus"]: diary_btn.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	diary_icon = Kit.sheet("icone/diario", 3); diary_btn.add_child(diary_icon)
+	diary_seal = TextureRect.new(); diary_seal.texture = Game.tex("ui/icone/sigillo_nuovo"); diary_seal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	diary_seal.mouse_filter = Control.MOUSE_FILTER_IGNORE; diary_seal.visible = false; diary_btn.add_child(diary_seal)
+	press_fx(diary_btn, func(on): Kit.frame(diary_icon, 1 if on else 0))
+	diary_btn.pressed.connect(open_diary); hud.add_child(diary_btn)
+	# il nome del luogo, in oro, solo quando ci entri
+	area_lbl = Kit.text("", 20, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER)
+	area_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); area_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	area_lbl.modulate.a = 0.0; hud.add_child(area_lbl)
+	# il segno sopra chi ti può parlare, e un solo tasto: verbo e cosa
+	segno = Kit.sheet("icone/segno_parla", 6); segno.visible = false; hud.add_child(segno)
+	prompt = Kit.text("", 12, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); prompt.visible = false
+	prompt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); prompt.add_theme_constant_override("shadow_offset_y", 1); hud.add_child(prompt)
+	act_btn = Kit.button("Parla", interact, 150, 44, 14); act_btn.visible = false; hud.add_child(act_btn)
+	# il marsupio (l'inventario) e lo Scrigno, in basso a sinistra, con il loro nome
+	bag_btn = Button.new(); bag_btn.flat = true
+	for st in ["normal", "hover", "pressed", "focus"]: bag_btn.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	var bbg := Kit.nine("tasto_normale"); bbg.name = "bg"; bag_btn.add_child(bbg)
+	var bi := TextureRect.new(); bi.name = "ic"; bi.texture = Game.tex("marsupio"); bi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; bi.mouse_filter = Control.MOUSE_FILTER_IGNORE; bag_btn.add_child(bi)
+	press_fx(bag_btn, func(on): bbg.texture = Game.tex("ui/tasto_premuto" if on else "ui/tasto_normale"))
+	bag_btn.pressed.connect(toggle_bag); hud.add_child(bag_btn)
+	bag_lbl = Kit.text("MARSUPIO", 11, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); hud.add_child(bag_lbl)
+	scrigno_bg = Kit.nine("pannello_brunito"); hud.add_child(scrigno_bg)
 	scrigno_icon = TextureRect.new(); scrigno_icon.texture = Game.tex("scrigno"); scrigno_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	scrigno_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; scrigno_icon.size = Vector2(48, 36); scrigno_icon.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	scrigno_icon.position = Vector2(96, -176); scrigno_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(scrigno_icon)
-	bag_panel = PanelContainer.new(); bag_panel.add_theme_stylebox_override("panel", Game.panel_style(0.92, 0.6)); bag_panel.visible = false
-	bag_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); bag_panel.position = Vector2(20, -290); hud.add_child(bag_panel)
-	party_bar = HBoxContainer.new(); party_bar.set_anchors_preset(Control.PRESET_BOTTOM_LEFT); party_bar.position = Vector2(20, -100)
-	party_bar.add_theme_constant_override("separation", 12); hud.add_child(party_bar)
-	party_hint = Game.label("", 13, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_LEFT); party_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	party_hint.position = Vector2(20, -124); hud.add_child(party_hint)
+	scrigno_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(scrigno_icon)
+	scrigno_lbl = Kit.text("SCRIGNO", 11, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); hud.add_child(scrigno_lbl)
+	bag_panel = Control.new(); bag_panel.visible = false; bag_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(bag_panel)
+	party_bar = Control.new(); party_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(party_bar)
+	party_hint = Kit.text("", 11, Kit.BRASS, Game.cinzel); party_hint.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	party_hint.add_theme_constant_override("shadow_offset_y", 1); hud.add_child(party_hint)
 	joy_base = Panel.new(); var jb := StyleBoxFlat.new(); jb.bg_color = Color(1, 1, 1, 0.06); jb.border_color = Color(1, 1, 1, 0.25); jb.set_border_width_all(1); jb.set_corner_radius_all(54)
 	joy_base.add_theme_stylebox_override("panel", jb); joy_base.size = Vector2(108, 108); joy_base.visible = false; joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(joy_base)
-	# suggerimento del joystick: un cerchio fantasma con il dito che trascina, finché non ci si muove la prima volta
+	# suggerimento del primo passo: un cerchio con il dito che trascina, finché non ci si muove la prima volta
 	move_hint = Control.new(); move_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	move_hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); move_hint.position = Vector2(-54, -250); move_hint.size = Vector2(108, 150)
-	var ring := Panel.new(); var rs := StyleBoxFlat.new(); rs.bg_color = Color(1, 1, 1, 0.05); rs.border_color = Color(Game.GOLD, 0.5)
+	var ring := Panel.new(); var rs := StyleBoxFlat.new(); rs.bg_color = Color(1, 1, 1, 0.05); rs.border_color = Color(Kit.GOLD, 0.5)
 	rs.set_border_width_all(2); rs.set_corner_radius_all(54); ring.add_theme_stylebox_override("panel", rs); ring.size = Vector2(108, 108)
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(ring)
-	hint_dot = Panel.new(); var ds := StyleBoxFlat.new(); ds.bg_color = Color(Game.GOLD, 0.85); ds.set_corner_radius_all(14)
+	hint_dot = Panel.new(); var ds := StyleBoxFlat.new(); ds.bg_color = Color(Kit.GOLD, 0.85); ds.set_corner_radius_all(14)
 	hint_dot.add_theme_stylebox_override("panel", ds); hint_dot.size = Vector2(28, 28); hint_dot.position = Vector2(40, 40)
 	hint_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(hint_dot)
 	var touch := DisplayServer.is_touchscreen_available()
-	var hl := Game.label("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 15, Game.TEXT, Game.inter6)
-	hl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); hl.add_theme_constant_override("shadow_offset_y", 2)
-	hl.position = Vector2(-146, 118); hl.size = Vector2(400, 24); move_hint.add_child(hl)
+	move_hint_lbl = Kit.text("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 15, Kit.TEXT, Game.serif, HORIZONTAL_ALIGNMENT_CENTER)
+	move_hint_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); move_hint_lbl.add_theme_constant_override("shadow_offset_y", 2)
+	move_hint.add_child(move_hint_lbl)
 	move_hint.visible = false; hud.add_child(move_hint)
 	# tastiera su Mac e PC: un promemoria nell'angolo per dieci secondi
-	keys_hint = Game.label("Frecce o WASD per camminare · Spazio per parlare · Q cambia guida · Tab il Diario", 13, Color("cfd8e3"), Game.inter6, HORIZONTAL_ALIGNMENT_RIGHT)
-	keys_hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT); keys_hint.position = Vector2(-560, -36); keys_hint.size = Vector2(540, 20)
+	keys_hint = Kit.text("Frecce o WASD per camminare · Spazio per parlare · Q cambia guida · Tab il Diario", 12, Kit.BRASS, Game.serif, HORIZONTAL_ALIGNMENT_RIGHT)
 	keys_hint.visible = not touch; hud.add_child(keys_hint)
 	if not touch: later(10.0, func(): create_tween().tween_property(keys_hint, "modulate:a", 0.0, 1.0))
+	hud.resized.connect(layout_hud)
+	layout_hud()
 	refresh_bag(); refresh_party()
 	set_objective(objective_text() if talked.has("intro") else "")
 
+# ogni tocco risponde: il tasto si stringe a 0,96 e suona
+func press_fx(b: BaseButton, look: Callable) -> void:
+	b.button_down.connect(func():
+		look.call(true); b.pivot_offset = b.size / 2
+		create_tween().tween_property(b, "scale", Vector2.ONE * 0.96, 0.06); Audio.sfx("sfx_tasto"))
+	b.button_up.connect(func():
+		look.call(false); create_tween().tween_property(b, "scale", Vector2.ONE, 0.12))
+
+func layout_hud() -> void:
+	Kit.measure(get_viewport()); Kit.refont(hud)
+	var W := Kit.W(); var H := Kit.H()
+	var sl: float = Kit.safe[0]; var st: float = Kit.safe[1]; var sr: float = Kit.safe[2]; var sb: float = Kit.safe[3]
+	top_bar.position = Vector2.ZERO; top_bar.size = Kit.uv(W, st + 96)
+	Kit.place(lantern, sl + 12, st + 10, 48, 48)
+	Kit.place(flame, sl + 12 + 20, st + 10 + 17, 8, 12)
+	Kit.put(clock_lbl, sl + 64, st + 10, 70, 48)
+	Kit.place(diary_icon, 0, 0, 48, 48); diary_icon.position = Vector2.ZERO
+	diary_btn.position = Kit.uv(W - sr - 12 - 48, st + 10); diary_btn.size = Kit.uv(48, 48)
+	Kit.place(diary_seal, 34, 6, 12, 12)
+	var ox := sl + 64 + Kit.pt(48)
+	var ow := W - sr - 72 - ox
+	Kit.put(objective, ox, st + 10, ow, 48)
+	Kit.put(area_lbl, sl + 12, st + 64, W - sl - sr - 24, Kit.pt(30))
+	# in basso a sinistra: marsupio e Scrigno
+	var by := H - sb - 16 - Kit.pt(16) - 56
+	bag_btn.position = Kit.uv(sl + 16, by); bag_btn.size = Kit.uv(56, 56)
+	Kit.place(bag_btn.get_node("bg"), 0, 0, 56, 56); bag_btn.get_node("bg").position = Vector2.ZERO
+	var bi: TextureRect = bag_btn.get_node("ic"); bi.scale = Vector2.ONE * 2.0 * Kit.s(); bi.position = Kit.uv(6, 14); bi.size = Vector2(22, 14)
+	var lw := maxf(76.0, Kit.pt(72))   # le etichette in punti veri: sul telefono in verticale sono più larghe
+	Kit.put(bag_lbl, sl + 44 - lw / 2.0, by + 58, lw, Kit.pt(16))
+	var sx := sl + 16 + maxf(68.0, lw + 6.0)
+	Kit.place(scrigno_bg, sx, by, 56, 56)
+	scrigno_icon.scale = Vector2.ONE * 2.0 * Kit.s(); scrigno_icon.size = Vector2(24, 18); scrigno_icon.position = Kit.uv(sx + 4, by + 10)
+	scrigno_icon.pivot_offset = Vector2(12, 9)
+	Kit.put(scrigno_lbl, sx + 28 - lw / 2.0, by + 58, lw, Kit.pt(16))
+	party_bar.position = Kit.uv(sl + 16, by - 12 - party_px()); party_bar.size = Kit.uv(200, party_px())
+	Kit.put(party_hint, sl + 16, by - 12 - party_px() - Kit.pt(18), 300, Kit.pt(16))
+	move_hint.position = Kit.uv(W / 2.0, H - sb - 130 - Kit.pt(60)) - Vector2(54, 0); move_hint.size = Vector2(108, 150)
+	move_hint_lbl.position = Vector2(54, 118) - Kit.uv(160, 0); move_hint_lbl.size = Kit.uv(320, Kit.pt(22))
+	Kit.put(keys_hint, W - sr - 16 - 560, H - sb - 12 - Kit.pt(16), 560, Kit.pt(16))
+	if act_btn.visible: place_act_btn()
+	if bag_panel.visible: layout_bag()
+
+# i medaglioni della Compagnia: grandi almeno 44 punti, a scala intera
+func party_scale() -> float: return maxf(1.0, roundf(48.0 * Kit.dpr / 80.0)) / Kit.ft
+func party_px() -> float: return 80.0 * party_scale() / Kit.s()
+
+func place_act_btn() -> void:
+	var W := Kit.W(); var H := Kit.H()
+	var lbl: Label = act_btn.get_node("lbl")
+	var w := clampf(ceilf(Game.cinzel.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(14)).x / Kit.s()) + 36.0, 120.0, 300.0)
+	Kit.resize_button(act_btn, w, 44)
+	act_btn.position = Kit.uv(W - Kit.safe[2] - 16 - w, H - Kit.safe[3] - 16 - Kit.pt(16) - 44 - 72)
+
 const BAG := [["scrigno", "Lo Scrigno della Vigilia"], ["tavola_di_legno", "La tavola di legno"], ["nome_inciso", "Il nome inciso"], ["rotelle", "Le rotelle"],
-	["carrello_con_nome", "Il carrello da meccanico"], ["carillon", "Il carillon"]]
+	["carrello_con_nome", "Il carrello da meccanico"], ["carillon", "Il carillon"], ["cestino", "Il cestino della Signora"]]
 
 func refresh_bag() -> void:
-	bag_btn.visible = flags.has("marsupio")
-	scrigno_icon.visible = flags.has("marsupio")
+	var on := flags.has("marsupio")
+	bag_btn.visible = on; bag_lbl.visible = on; scrigno_icon.visible = on; scrigno_bg.visible = on; scrigno_lbl.visible = on
 	scrigno_icon.texture = Game.tex("scrigno_spia1" if int(Run.s.get("spie", 0)) > 0 else "scrigno")
-	for c in bag_panel.get_children(): c.queue_free()
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 8); bag_panel.add_child(v)
-	v.add_child(Game.title("Il marsupio", 15))
+	if bag_panel.visible: layout_bag()
+
+func bag_items() -> Array:
+	var out := []
 	var done := flags.has("dono")
 	for it in BAG:
 		var id: String = it[0]
@@ -927,19 +1018,34 @@ func refresh_bag() -> void:
 			"scrigno": have = true
 			"carrello_con_nome": have = done
 			"carillon": have = flags.has("carillon") and not flags.has("carillon_dato")
+			"cestino": have = flags.has("cestino_preso")
 			_: have = inv.has(id) and not done
-		if not have: continue
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10)
-		var ic := TextureRect.new(); ic.texture = Game.tex({"carillon": "carillon_aperto", "nome_inciso": "bulino_nome", "rotelle": "chiave_proiettile"}.get(id, id))
-		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ic.custom_minimum_size = Vector2(44, 36); row.add_child(ic)
-		row.add_child(Game.label(it[1], 15, Game.TEXT, Game.inter, HORIZONTAL_ALIGNMENT_LEFT)); v.add_child(row)
+		if have: out.append(it)
+	return out
+
+func layout_bag() -> void:
+	for c in bag_panel.get_children(): c.queue_free()
+	var items := bag_items()
+	var row_h := maxf(30.0, Kit.pt(24))
+	var w := 260.0; var h := 40.0 + Kit.pt(20) + items.size() * row_h
+	var by := (bag_btn.position.y / Kit.s()) - 8 - h
+	var x: float = Kit.safe[0] + 16
+	bag_panel.position = Vector2.ZERO; bag_panel.size = Kit.uv(Kit.W(), Kit.H())
+	var bg := Kit.nine("pannello_brunito"); bag_panel.add_child(bg); Kit.place(bg, x, by, w, h)
+	var ttl := Kit.text("Il marsupio", 14, Kit.GOLD, Game.cinzel); bag_panel.add_child(ttl); Kit.put(ttl, x + 16, by + 12, w - 32, Kit.pt(20))
+	var y := by + 20 + Kit.pt(20)
+	for it in items:
+		var id: String = it[0]
+		var ic := TextureRect.new(); ic.texture = Game.tex({"carillon": "carillon_aperto", "nome_inciso": "bulino_nome", "rotelle": "chiave_proiettile", "cestino": "cestino_in_mano"}.get(id, id))
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE; ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		bag_panel.add_child(ic); Kit.place(ic, x + 14, y, 32, row_h)
+		var l := Kit.text(it[1], 15, Kit.TEXT, Game.serif); l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		bag_panel.add_child(l); Kit.put(l, x + 54, y, w - 70, row_h)
+		y += row_h
 
 func toggle_bag() -> void:
 	bag_panel.visible = not bag_panel.visible
-	if bag_panel.visible:
-		refresh_bag(); await get_tree().process_frame
-		bag_panel.position.y = bag_btn.position.y - bag_panel.size.y - 12
+	if bag_panel.visible: layout_bag()
 
 func set_objective(s: String) -> void:
 	objective.text = s
@@ -949,21 +1055,28 @@ func refresh_party() -> void:
 	for c in party_bar.get_children(): c.queue_free()
 	party_hint.text = ""
 	if Run.party.size() < 2: return
+	var sc := party_scale()
+	var x := 0.0
 	for id in Run.party:
 		var lead: bool = id == Run.active
-		var b := Button.new(); b.custom_minimum_size = Vector2(60, 60)
-		for st in ["normal", "hover", "pressed"]:
-			var sb := Game.panel_style(0.8, 1.0 if lead else 0.35, 30); sb.set_border_width_all(3 if lead else 1); b.add_theme_stylebox_override(st, sb)
-		b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-		var pic := TextureRect.new(); pic.texture = Game.portrait(id); pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); pic.offset_left = 8; pic.offset_top = 6; pic.offset_right = -8; pic.offset_bottom = -6
-		pic.modulate.a = 1.0 if lead else 0.6; pic.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(pic)
+		var b := Button.new(); b.flat = true
+		for st in ["normal", "hover", "pressed", "focus"]: b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		b.size = Vector2(80, 80) * sc; b.position = Vector2(x, 0)
+		var m := Kit.medal_name(id)
+		var pic: TextureRect
+		if m != "" and Game.tex("ui/medaglioni/" + m):
+			pic = Kit.sheet("medaglioni/" + m, 2)
+		else:
+			pic = TextureRect.new(); pic.texture = Game.portrait(id); pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.scale = Vector2.ONE * sc; pic.size = Vector2(80, 80); pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pic.modulate = Color.WHITE if lead else Color(0.6, 0.6, 0.65, 0.85)
+		b.add_child(pic)
+		press_fx(b, func(_on): pass)
 		b.pressed.connect(lead_with.bind(id))
 		party_bar.add_child(b)
+		x += 84.0 * sc
 	var h: Dictionary = Party.HEROES[Run.active]
-	party_hint.text = ("TECNICA: LANTERNA" if Run.active == "tu" else "TECNICA DI %s · %s" % [h.short.to_upper(), h.field.name.to_upper()])
-	bag_btn.position.y = -190 if Run.party.size() < 2 else -200
+	party_hint.text = ("Guidi tu" if Run.active == "tu" else "Guida %s · %s" % [h.short, h.field.name]).to_upper()
 
 func lead_with(id: String) -> void:
 	if busy() or id == Run.active: return
@@ -974,22 +1087,64 @@ func lead_with(id: String) -> void:
 
 func open_diary() -> void:
 	if busy(): return
-	save(); diary.show_diary()
+	diary_seal.visible = false
+	save(); diary.show_diary(String(zone_at_hero_name()))
 
 func toast(head: String, sub := "") -> void:
 	if toast_box: toast_box.queue_free()
-	var pc := PanelContainer.new(); pc.add_theme_stylebox_override("panel", Game.panel_style(0.88, 0.6)); pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 6); pc.add_child(v)
-	v.add_child(Game.title(head, 16))
-	if sub != "":
-		var s := Game.label(sub, 13, Color("cfd8e3"), Game.inter_i); s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; s.custom_minimum_size.x = 420; v.add_child(s)
-	pc.custom_minimum_size.x = 460
-	hud.add_child(pc)
-	pc.position = Vector2((size.x - 460) / 2, 190)
-	toast_box = pc
-	pc.modulate.a = 0
-	var tw := create_tween(); tw.tween_property(pc, "modulate:a", 1.0, 0.25); tw.tween_interval(3.2 if sub != "" else 1.8)
-	tw.tween_property(pc, "modulate:a", 0.0, 0.4); tw.tween_callback(func(): if is_instance_valid(pc): pc.queue_free())
+	var W := Kit.W()
+	var w: float = minf(340.0, W - Kit.safe[0] - Kit.safe[2] - 24)
+	var c := Control.new(); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.size = Kit.uv(W, 200)
+	var hl := Kit.text(head, 15, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var sl := Kit.text(sub, 14, Kit.TEXT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER); sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	c.add_child(hl); c.add_child(sl)
+	hl.size = Kit.uv(w - 32, 10); sl.size = Kit.uv(w - 32, 10)
+	var hh := Kit.pt(22) * maxi(1, hl.get_line_count())
+	var sh := (Kit.pt(19) * maxi(1, sl.get_line_count())) if sub != "" else 0.0
+	sl.visible = sub != ""
+	var h := 28.0 + hh + sh + (6.0 if sub != "" else 0.0)
+	var x := floorf((W - w) / 2.0); var y: float = Kit.safe[1] + 100.0
+	var bg := Kit.nine("pannello_brunito"); c.add_child(bg); c.move_child(bg, 0); Kit.place(bg, x, y, w, h)
+	Kit.put(hl, x + 16, y + 14, w - 32, hh)
+	Kit.put(sl, x + 16, y + 14 + hh + 6, w - 32, sh)
+	hud.add_child(c)
+	toast_box = c
+	c.modulate.a = 0
+	var tw := create_tween(); tw.tween_property(c, "modulate:a", 1.0, 0.2); tw.tween_interval(3.2 if sub != "" else 1.8)
+	tw.tween_property(c, "modulate:a", 0.0, 0.4); tw.tween_callback(func(): if is_instance_valid(c): c.queue_free())
+
+# i Ritratti del Diario: chi incontri apre il suo profilo, gli eventi aprono i segreti
+func heard(who: String, text: String) -> void:
+	for nm in Ritratti.heard(who, text): new_portrait("Nuovo ritratto: " + nm)
+
+func ritratto(ev: String) -> void:
+	for nm in Ritratti.event(ev): new_portrait("Un segreto nel Diario: " + nm)
+
+func new_portrait(text: String) -> void:
+	diary_seal.visible = true
+	Audio.sfx("sfx_pagina")
+	Kit.frame(diary_icon, 0)
+	var l := Kit.text(text, 12, Kit.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_RIGHT)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); l.add_theme_constant_override("shadow_offset_y", 1)
+	hud.add_child(l)
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	Kit.put(l, Kit.safe[0] + 12, Kit.safe[1] + 62 + notices * Kit.pt(21), Kit.W() - Kit.safe[0] - Kit.safe[2] - 24, Kit.pt(18))
+	notices += 1
+	l.modulate.a = 0.0
+	var tw := create_tween(); tw.tween_property(l, "modulate:a", 1.0, 0.3); tw.tween_interval(2.8); tw.tween_property(l, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(func(): l.queue_free(); notices = maxi(0, notices - 1))
+	# lo Scrigno lampeggia
+	var tw2 := create_tween(); tw2.tween_property(scrigno_icon, "modulate", Color(1.6, 1.4, 0.9), 0.15); tw2.tween_property(scrigno_icon, "modulate", Color.WHITE, 0.4)
+
+func zone_at_hero_name() -> String:
+	for z in L.zones:
+		if z.id == zone_id: return String(z.name)
+	return ""
+
+# il nome del luogo: in oro quando ci entri, poi sfuma
+func show_area(name: String) -> void:
+	area_lbl.text = name
+	var tw := create_tween(); tw.tween_property(area_lbl, "modulate:a", 1.0, 0.35); tw.tween_interval(2.4); tw.tween_property(area_lbl, "modulate:a", 0.0, 0.8)
 
 # ------------------------------------------------------------------ ciclo
 func _process(dt: float) -> void:
@@ -1013,6 +1168,19 @@ func _process(dt: float) -> void:
 	halo.position = p + Vector3(0, 0.5, 0)
 	# fogli dell'Apprendista: righe giù, su, lato (a sinistra si specchia); colonne 0-1 respiro, 2-5 passo
 	var moving := v.length() > 0.05
+	# fermarsi: un piccolo rimbalzo e uno sbuffo di neve o di polvere ai piedi
+	if was_moving and not moving and not b:
+		var tw := create_tween(); tw.tween_property(hero, "scale", Vector3(1.06, 0.92, 1), 0.06); tw.tween_property(hero, "scale", Vector3.ONE, 0.12)
+		puff(p + Vector3(0, 0.02, 0.05), STEP_MAT.get(zone_id, "cotto"))
+	was_moving = moving
+	# il fiato, quando sei fermo all'aperto
+	if not moving and not b and zone_id in ["terrazza", "piazza", "vedetta"]:
+		breath_t -= dt
+		if breath_t <= 0:
+			breath_t = 2.5
+			var side := -1.0 if hero.flip_h else 1.0
+			puff(p + Vector3(0.22 * side, 0.78, 0.06), "fiato", hero.flip_h)
+	else: breath_t = 1.2
 	if moving and not has_moved:
 		has_moved = true
 		if circle: world.remove(circle); circle = null
@@ -1054,6 +1222,7 @@ func _process(dt: float) -> void:
 		if clock_t >= 60 * MINUTE: time_up()
 	var mins: int = min(60, int(clock_t / MINUTE))
 	clock_lbl.text = "19:00" if mins >= 60 else "18:%02d" % mins
+	Kit.frame(lantern, mins / 30); Kit.frame(flame, int(t * 8) % 4)
 	update_zone()
 	update_chase(dt, b)
 	update_procession(dt, b)
@@ -1063,6 +1232,15 @@ func _process(dt: float) -> void:
 	update_cestino(dt)
 	world.tick(dt, p)
 	update_prompt()
+
+# uno sbuffo: il fiato (bianco) o la polvere dei passi (neve chiara, cotto e legno scuri)
+func puff(p: Vector3, kind: String, flip := false) -> void:
+	var s := world.figure("fiato", p, 1.0, Vector2i(5, 1)); s.flip_h = flip
+	s.modulate = {"fiato": Color(1, 1, 1, 0.8), "neve": Color(1, 1, 1, 0.7), "pietra": Color(0.75, 0.78, 0.85, 0.45), "cotto": Color(0.8, 0.6, 0.5, 0.45), "legno": Color(0.7, 0.55, 0.4, 0.45)}.get(kind, Color(1, 1, 1, 0.5))
+	if kind != "fiato": s.scale = Vector3(1.2, 0.7, 1)
+	var tw := create_tween()
+	tw.tween_method(func(f: float): if is_instance_valid(s): s.frame = mini(4, int(f)), 0.0, 4.99, 0.5)
+	tw.tween_callback(func(): world.remove(s))
 
 func update_figures(dt: float) -> void:
 	sib_talk = maxf(0.0, sib_talk - dt)
@@ -1134,8 +1312,7 @@ func update_zone() -> void:
 	var p := hero.position
 	var z := world.zone_at(int(p.x), int(p.z))
 	if not z.is_empty() and z.id != zone_id:
-		zone_id = z.id; area_lbl.text = String(z.name).to_upper()
-		area_lbl.modulate.a = 0; create_tween().tween_property(area_lbl, "modulate:a", 1.0, 0.6)
+		zone_id = z.id; show_area(String(z.name))
 	if z.is_empty(): return
 	var light: String = z.get("light", "")
 	if z.id == "sala" and "grazio" in Run.party: light = "silenzio"
@@ -1412,23 +1589,41 @@ func nearest() -> Dictionary:
 		if d < tg.get("reach", REACH) and score < bd: bd = score; best = tg
 	return best
 
+# un solo invito all'azione: il segno sopra chi ti parla, il tasto con verbo e cosa («Parla con Toppa»)
+const OBJ := {"lanternaio": "con il Lanternaio", "banditore": "con il Banditore", "banditrice": "con la Banditrice", "stella": "la Stella",
+	"targa": "la targa", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
+	"toppa": "con Toppa", "grazio": "con Ser Grazio", "finestra": "gli stendardi", "scivolo": "sullo stendardo", "registro": "il registro",
+	"tavola": "la tavola", "carillon": "sotto il telo", "signora": "con la Signora", "carro": "le rotelle", "minimo": "con Minimo",
+	"timido": "con il passante", "miccia": "la miccia", "cestino": "il cestino"}
+
 func update_prompt() -> void:
 	var tg: Dictionary = {} if busy() else nearest()
+	var had := act_btn.visible
 	act_btn.visible = not tg.is_empty()
-	prompt.visible = not tg.is_empty()
+	segno.visible = not tg.is_empty()
+	prompt.visible = false
 	if tg.is_empty():
 		if not busy() and not talked.has("giro_processione") and ring_progress > 0.5 and zone_id == "piazza":
 			prompt.visible = true; prompt.text = "IL GIRO %d%%" % int(ring_progress / L.procession.length * 100)
-			prompt.position = world.to_ui(procession[0].position + Vector3(0, 1.8, 0)) - Vector2(80, 0)
+			Kit.put(prompt, 0, 0, 120, Kit.pt(16))
+			prompt.position = world.to_ui(procession[0].position + Vector3(0, 1.8, 0)) - Vector2(prompt.size.x / 2, 0)
 		return
 	var lb = tg.label
 	var label: String = lb.call() if lb is Callable else lb
-	prompt.text = label.to_upper(); act_btn.text = label.to_upper()
+	var what: String = OBJ.get(tg.id, "")
+	if label == "Dona": what = "il carillon"
+	if label != "Parla": what = what.trim_prefix("con ")
+	var full_lbl := (label + " " + what).strip_edges()
+	var lbl: Label = act_btn.get_node("lbl")
+	if lbl.text != full_lbl or not had:
+		Kit.set_button_text(act_btn, full_lbl); place_act_btn()
 	var q := where(tg)
 	var top := 1.6
 	if tg.id == "signora": q = signora.position; top = 1.4
 	elif tg.id in ["toppa", "sibilla", "scivolo"]: q = hero.position; top = 1.5
-	prompt.position = world.to_ui(q + Vector3(0, top, 0)) - Vector2(80, 0)
+	Kit.frame(segno, int(t * 6) % 6)
+	segno.scale = Vector2.ONE * Kit.s(); segno.size = Vector2(16, 18)
+	segno.position = (world.to_ui(q + Vector3(0, top, 0)) - Kit.uv(8, 22)).round()
 
 func interact() -> void:
 	if busy() or frozen > 0: return
@@ -1472,6 +1667,13 @@ func _test_cmd(args: Array) -> void:
 		"act": interact()
 		"pick": dlg.choose(int(c[1]))
 		"next": dlg.advance()
+		"diary":
+			if not diary.is_open: open_diary()
+			if c.size() > 1: diary._go(c[1])
+		"diaryclose": diary.hide_diary()
+		"sel": diary.sel = c[1]; diary.rebuild()
+		"ev": ritratto(c[1])
+		"bag": toggle_bag()
 		"gesto":   # chiude il gesto aperto come se fosse riuscito
 			for ch in get_children(): if ch is Gesto: ch._finish(true)
 			for ch in get_children(): if ch is NameEntry: ch._confirm()

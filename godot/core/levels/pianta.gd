@@ -45,7 +45,13 @@ static func data() -> Dictionary:
 		"doors": P.porte,
 		"art": {
 			"floor": "pavimento_canto1",
-			"backdrop": [{"img": "strato0_cielo", "parallax": 0.0}, {"img": "strato1_citta", "parallax": 0.15}, {"img": "strato2_tre_torri", "parallax": 0.3}],
+			# atmosfera della Grafica (godot32/atmosfera.json): orizzonte a tre strati a nord, città e nebbia sotto
+			"backdrop": [{"img": "fondale/orizzonte_1_cielo", "parallax": 0.1}, {"img": "fondale/orizzonte_2_torri", "parallax": 0.25}, {"img": "fondale/orizzonte_3_tetti", "parallax": 0.45}],
+			"below": {"city": "fondale/citta_sotto", "fog": "fondale/nebbia"},
+			# lampioni (calda/fredda = pozza di luce a terra), bracieri del laboratorio con le scintille.
+			# Niente sull'asse colonna 12 né sul passo dell'anello della Processione.
+			"lampioni": [[8, 2, "calda"], [16, 2, "calda"], [6, 15, "calda"], [18, 15, "fredda"], [6, 24, "calda"], [18, 24, "fredda"], [23, 18, "fredda"], [1, 2, "fredda"]],
+			"bracieri": [[4, 14], [1, 18]],
 			"foreground": [],
 		},
 		"furniture": {},
