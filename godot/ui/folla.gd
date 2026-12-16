@@ -52,7 +52,6 @@ var layer: AudioStreamPlayer
 
 func _init(o := {}) -> void:
 	opts = o
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	levels = JSON.parse_string(FileAccess.get_file_as_string("res://data/folla_livelli.json")).livelli
 	order = [0, 1, 2, 3] if opts.get("grazio", false) else [0, 2, 3]
@@ -83,28 +82,51 @@ func _ready() -> void:
 	line_who = Game.label("", 12, Game.GOLD, Game.cinzel, HORIZONTAL_ALIGNMENT_LEFT); add_child(line_who)
 	line_txt = Game.label("", 18, Game.TEXT, Game.inter_i, HORIZONTAL_ALIGNMENT_LEFT); line_txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(line_txt)
 	resized.connect(_layout)
+	get_viewport().size_changed.connect(_fit); _fit()
 	_start_level(0)
 	say("toppa", "Un attimo. Ci sono.")
 
+# 1 unità della Folla = 1 punto CSS: sul web la tela è in pixel fisici, e senza questo
+# sul telefono i testi uscivano a 5-7 px e in orizzontale il pannello usciva dallo schermo (bloccante, 16/12)
+func _fit() -> void:
+	var vp := get_viewport_rect().size
+	var f := 1.0
+	if OS.has_feature("web"): f = maxf(1.0, vp.x / maxf(1.0, float(JavaScriptBridge.eval("window.innerWidth", true))))
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	scale = Vector2.ONE * f; position = Vector2.ZERO; size = vp / f
+
 func _layout() -> void:
 	var land := size.x > size.y * 1.15
-	var m := 20.0
+	var m := 16.0 if size.y < 500 else 20.0
+	var grid: GridContainer = skill_btns.values()[0].get_parent()
+	grid.columns = 1 if land else 2
 	top.position = Vector2(m, 14); top.size = Vector2(size.x - 2 * m, 24)
 	var bw: float
 	if land:
-		bw = minf(size.x - 2 * m - 230, (size.y - 130) * 2.0)
-		board.position = Vector2(m, 48); board.size = Vector2(bw, bw / 2.0)
-		panel.position = Vector2(board.position.x + bw + 16, 48); panel.size = Vector2(size.x - panel.position.x - m, board.size.y)
-		for b in skill_btns.values(): b.custom_minimum_size = Vector2(maxf(160, panel.size.x / 2 - 8), 52)
-		line_who.position = Vector2(m, board.position.y + board.size.y + 10)
+		# i compiti in una colonna a destra; se non c'è spazio si rimpicciolisce la mappa, non il pannello
+		var pw := 240.0
+		var bh := 44.0 if size.y < 500 else 52.0
+		bw = minf(size.x - 2 * m - pw - 16, (size.y - 48 - 70) * 2.0)
+		board.position = Vector2(m, 44); board.size = Vector2(bw, bw / 2.0)
+		panel.position = Vector2(board.position.x + bw + 16, 40); panel.size = Vector2(pw, size.y - 40 - m)
+		for b in skill_btns.values(): b.custom_minimum_size = Vector2(pw, bh); b.clip_text = true
+		var cw := [68.0, 68.0, 92.0]
+		for i in ctrl_row.get_child_count(): ctrl_row.get_child(i).custom_minimum_size = Vector2(cw[i], 44)
+		ctrl_row.add_theme_constant_override("separation", 6)
+		count_big.add_theme_font_size_override("font_size", 40 if size.y < 500 else 52)
+		line_who.position = Vector2(m, board.position.y + board.size.y + 8)
 	else:
 		bw = size.x - 2 * m
 		board.position = Vector2(m, 64); board.size = Vector2(bw, bw / 2.0)
 		panel.position = Vector2(m, board.position.y + board.size.y + 14); panel.size = Vector2(bw, 300)
 		for b in skill_btns.values(): b.custom_minimum_size = Vector2(bw / 2 - 4, 56)
+		for b in skill_btns.values(): b.clip_text = true
+		var cw2 := [minf(108.0, (bw - 20) * 0.3), minf(108.0, (bw - 20) * 0.3), minf(140.0, (bw - 20) * 0.4)]
+		for i in ctrl_row.get_child_count(): ctrl_row.get_child(i).custom_minimum_size = Vector2(cw2[i], 48)
+		count_big.add_theme_font_size_override("font_size", 52)
 		line_who.position = Vector2(m, panel.position.y + 290)
-	line_who.size = Vector2(size.x - 2 * m, 16)
-	line_txt.position = line_who.position + Vector2(0, 18); line_txt.size = Vector2(size.x - 2 * m, 60)
+	line_who.size = Vector2((bw if land else size.x - 2 * m), 16)
+	line_txt.position = line_who.position + Vector2(0, 18); line_txt.size = Vector2((bw if land else size.x - 2 * m), 60)
 	if endcard: endcard.position = (size - endcard.size) / 2
 	board.queue_redraw()
 
