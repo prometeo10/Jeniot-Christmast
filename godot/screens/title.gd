@@ -70,7 +70,7 @@ func _fill_slots() -> void:
 		var d := Run.slot_data(i)
 		var t := "Slot %d · vuoto" % (i + 1)
 		if not d.is_empty(): t = "Slot %d · Canto %s, livello %d" % [i + 1, _roman(int(d.get("chapter", 1))), Party.level_for(int(d.get("xp", 0)))]
-		if armed == i: t = "Tocca di nuovo per sovrascrivere"
+		if armed == i: t = "Clicca di nuovo per sovrascrivere"
 		slots_box.add_child(_center(Game.button(t, func(): _pick(i), 360, 58, 15, d.is_empty() == false and armed != i)))
 	slots_box.add_child(_center(Game.button("Indietro", func(): slots_box.visible = false; main_box.visible = true; armed = -1, 200, 50, 16, true)))
 

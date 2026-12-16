@@ -21,6 +21,18 @@ body { color: #e8edf4; background-color: #05080f; overflow: hidden; touch-action
 #riga { font-family: 'Inter', Georgia, serif; font-style: italic; font-size: 15px; color: #9aa8b8; min-height: 20px; }
 #barra { width: min(60vw, 260px); height: 2px; background: rgba(232,200,114,.18); border-radius: 1px; overflow: hidden; }
 #barra > div { height: 100%; width: 0; background: #e8c872; transition: width .25s; }
+/* telefono e tablet: il gioco è solo per computer (Marco, 16/12 16:51); grafica in ui/pc della Grafica */
+@font-face { font-family: 'Garamond'; src: url('shell/eb-garamond-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+#avviso { display: none; position: fixed; inset: 0; z-index: 3; background: #05080f url('shell/avviso_sfondo_780x1688.png') center bottom / cover no-repeat;
+  image-rendering: pixelated; flex-direction: column; align-items: center; justify-content: flex-start; padding: 18vh 28px 0; text-align: center; box-sizing: border-box; }
+#avviso.on { display: flex; }
+#avviso h1 { margin: 0; font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1.1; letter-spacing: .04em; color: #e8c872; text-shadow: 0 2px 6px #000; }
+#avviso .uno, #avviso .due { text-shadow: 0 1px 2px #05080f, 0 0 10px #05080f; }
+#avviso .uno { margin: 18px 0 0; font-family: 'Garamond', Georgia, serif; font-size: 26px; color: #eee4cc; }
+#avviso .due { margin: 12px 0 0; max-width: 320px; font-family: 'Garamond', Georgia, serif; font-size: 19px; line-height: 1.35; color: #d6ccb4; }
+#avviso button { margin-top: 26px; font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 15px; letter-spacing: .06em; color: #fff0ba;
+  background: #1a1612; border: 2px solid #e8c872; border-radius: 8px; padding: 12px 22px; cursor: pointer; }
+#avviso .fatto { margin-top: 10px; min-height: 20px; font-family: 'Garamond', Georgia, serif; font-size: 16px; color: #a89878; }
 #status-notice { display: none; max-width: 80vw; text-align: center; font-family: Georgia, serif; color: #e8edf4;
   border: 1px solid rgba(232,200,114,.6); padding: 14px 18px; background: rgba(5,8,15,.9); line-height: 1.4; }
 		</style>
@@ -35,6 +47,14 @@ body { color: #e8edf4; background-color: #05080f; overflow: hidden; touch-action
 		<noscript>
 			Serve JavaScript per giocare.
 		</noscript>
+
+		<div id="avviso">
+			<h1>MISSIONE<br>VIGILIA</h1>
+			<p class="uno">si gioca da computer</p>
+			<p class="due">Apri questo link su un computer, con tastiera e mouse.</p>
+			<button type="button" id="copia">COPIA IL LINK</button>
+			<div class="fatto" id="fatto"></div>
+		</div>
 
 		<div id="status">
 			<img id="stella" src="shell/stella_caduta.png" alt="">
@@ -162,6 +182,16 @@ const engine = new Engine(GODOT_CONFIG);
 			const missingMsg = 'Questo browser non riesce ad aprire il gioco. Prova con Safari, Chrome o Firefox aggiornati.\nManca:\n';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
+	} else if (soloComputer()) {
+		// telefono o tablet: niente motore (non si scaricano nemmeno i 37 MB), solo l'avviso
+		statusOverlay.remove();
+		document.getElementById('avviso').classList.add('on');
+		document.getElementById('copia').addEventListener('click', () => {
+			const url = location.href.split('#')[0];
+			const ok = () => { document.getElementById('fatto').textContent = 'Link copiato.'; };
+			if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, () => fallbackCopy(url, ok));
+			else fallbackCopy(url, ok);
+		});
 	} else {
 		setStatusMode('progress');
 		engine.startGame({
@@ -175,6 +205,22 @@ const engine = new Engine(GODOT_CONFIG);
 		}, displayFailureNotice);
 	}
 }());
+
+// Telefono o tablet: iPhone, iPad (anche quando si presenta come Mac), Android; oppure uno schermo solo touch.
+// Con ?computer si gioca comunque (prove e casi dubbi).
+function soloComputer() {
+	if (/[?&]computer\b/.test(location.search)) return false;
+	const ua = navigator.userAgent || '';
+	if (/iPhone|iPad|iPod|Android|Mobile/i.test(ua)) return true;
+	if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;   // iPad con Safari "da computer"
+	return window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches;
+}
+function fallbackCopy(text, ok) {
+	const t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+	document.body.appendChild(t); t.select();
+	try { document.execCommand('copy'); ok(); } catch (e) {}
+	t.remove();
+}
 		</script>
 	</body>
 </html>

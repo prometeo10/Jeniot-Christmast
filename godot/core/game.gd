@@ -23,7 +23,11 @@ var busy := false
 
 func _ready() -> void:
 	# nessun tasto tiene il focus: altrimenti dopo un clic sul Diario ogni Spazio o Invio lo riapre
-	get_tree().node_added.connect(func(n: Node): if n is BaseButton: (n as BaseButton).focus_mode = Control.FOCUS_NONE)
+	get_tree().node_added.connect(func(n: Node): if n is BaseButton:
+		(n as BaseButton).focus_mode = Control.FOCUS_NONE
+		(n as BaseButton).mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND)
+	set_cursors.call_deferred()
+	if OS.has_feature("web") and String(JavaScriptBridge.eval("location.search", true)).contains("fps"): add_fps_counter.call_deferred()
 	cinzel = load("res://fonts/cinzel-latin-700-normal.woff2")
 	cinzel6 = load("res://fonts/cinzel-latin-600-normal.woff2")
 	inter = load("res://fonts/inter-latin-400-normal.woff2")
@@ -162,3 +166,25 @@ const SPEAKERS := {
 
 func speaker_name(id: String) -> String:
 	return SPEAKERS.get(id, ["", ""])[0]
+
+# cursori della Grafica (ui/pc): freccia d'oro sempre, mano sui tasti, losanga su chi o cosa si può usare.
+# A 1920x1080 e oltre si usano quelli da 48.
+const CURSORS := {"freccia": [Input.CURSOR_ARROW, Vector2(0, 0)], "mano": [Input.CURSOR_POINTING_HAND, Vector2(10, 0)], "losanga": [Input.CURSOR_CROSS, Vector2(14, 14)]}
+func set_cursors() -> void:
+	var big := DisplayServer.window_get_size().y >= 1000
+	for k in CURSORS:
+		var t: Texture2D = load("res://assets/ui/pc/cursore_%s_%d.png" % [k, 48 if big else 32])
+		if t == null: continue
+		Input.set_custom_mouse_cursor(t, CURSORS[k][0], CURSORS[k][1] * (1.5 if big else 1.0))
+
+
+
+# ?fps: contatore dei fotogrammi in alto a destra (prove di fluidità)
+func add_fps_counter() -> void:
+	var cl := CanvasLayer.new(); cl.layer = 100; get_tree().root.add_child(cl)
+	var l := Label.new(); l.add_theme_color_override("font_color", Color("e8c872")); l.add_theme_font_size_override("font_size", 14)
+	l.add_theme_color_override("font_shadow_color", Color.BLACK); l.add_theme_constant_override("shadow_offset_y", 1)
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); l.offset_left = -90; l.offset_top = 70; l.offset_right = -8
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.add_child(l)
+	var tm := Timer.new(); tm.wait_time = 0.5; tm.autostart = true; cl.add_child(tm)
+	tm.timeout.connect(func(): l.text = "%d fps" % Engine.get_frames_per_second())

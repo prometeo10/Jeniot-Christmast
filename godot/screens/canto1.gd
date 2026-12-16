@@ -183,7 +183,7 @@ func populate(here: Dictionary) -> void:
 	var start := at(L.start)
 	if here.get("canto", 0) == 1 and here.has("pos"): start = Vector3(here.pos[0], 0, here.pos[1])
 	hero = world.figure(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet", start, 1.0, Vector2i(6, 3))
-	hero.texture = hero_sheet()
+	hero.texture = hero_sheet(); hero.hframes = hero_cols
 	world.add_ghost(hero)
 	halo = world.glow(start + Vector3(0, 0.5, 0), Color("ffb45a"), 1.2, 0.5); halo.visible = false   # F2: niente alone sull'eroe
 	world.cam_look = start
@@ -218,6 +218,8 @@ func populate(here: Dictionary) -> void:
 	var gap := Vector3(12.5, 0, float(world.congegno_box.end.y) + 0.06)
 	toppa = world.person("mastro_toppa_sotto", gap, true)   # con la sagoma: dietro il muro del portone si vede lo stesso
 	lenti = world.figure("lenti_sotto_congegno", gap + Vector3(0, 0.2, 0.01), 1.0, Vector2i(2, 1))
+	# il cartello di Toppa sul Congegno, lato portone (Grafica, tabella_congegno): leggibile da [12,28]
+	world.figure("tabella_congegno", Vector3(12.5, 1.55, float(world.congegno_box.end.y) + 0.04))
 	# Sibilla, il suo sigillo a terra, la targa
 	# a 1x, piedi al centro del disco rosso del piedistallo (le impronte "fermati qui" sono già sul piano)
 	sibilla = world.figure("sibilla_idle", world.plinth_center + Vector3(0, 0.01, 0), 1.0, Vector2i(2, 1))
@@ -259,8 +261,14 @@ func sync_followers() -> void:
 # il foglio 6x3 (giù, su, lato; 2 respiro + 4 passi) di chi guida.
 # Per chi non ha ancora un foglio suo lo si ricava dal respiro: stessa posa, passo a sobbalzi.
 var sheets := {}
+# fogli a 12 colonne della Grafica (anim_12.json): idle 4 fotogrammi a 3 fps, camminata 8 a 12 fps;
+# quelli vecchi hanno 6 colonne (idle 2, camminata 4)
+var hero_cols := 6
 func hero_sheet() -> Texture2D:
+	hero_cols = 6
 	var id: String = Run.active
+	var nm12: String = (("apprendista_lei" if lei() else "apprendista_lui") + "_sheet_scrigno_12") if id == "tu" else (Party.HEROES[id].sprite + "_sheet_12")
+	if ResourceLoader.exists("res://assets/%s.png" % nm12): hero_cols = 12; return Game.tex(nm12)
 	if id == "tu": return Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet")
 	var name: String = Party.HEROES[id].sprite
 	if ResourceLoader.exists("res://assets/%s_sheet.png" % name): return Game.tex(name + "_sheet")
@@ -282,9 +290,9 @@ func hero_sheet() -> Texture2D:
 # cambia chi guida: il personaggio sotto il dito diventa chi si è scelto, gli altri seguono
 func apply_leader() -> void:
 	if hero == null: return
-	hero.texture = hero_sheet(); hero.hframes = 6; hero.vframes = 3
+	hero.texture = hero_sheet(); hero.hframes = hero_cols; hero.vframes = 3
 	for g in world.ghosts:
-		if g[0] == hero: g[1].texture = hero.texture; g[1].hframes = 6; g[1].vframes = 3; g[1].material_override.set_shader_parameter("texture_albedo", hero.texture)
+		if g[0] == hero: g[1].texture = hero.texture; g[1].hframes = hero_cols; g[1].vframes = 3; g[1].material_override.set_shader_parameter("texture_albedo", hero.texture)
 	sync_followers()
 
 # tutto ciò con cui si può interagire
@@ -296,6 +304,7 @@ func make_targets() -> void:
 	add.call({"id": "stella", "pos": at(C.stella) + Vector3(0, 0, 0.6), "label": "Guarda", "act": look_at.bind("stella")})
 	add.call({"id": "targa", "pos": at([12, 17]), "label": "Leggi", "act": look_at.bind("targa")})
 	add.call({"id": "cartellone", "pos": Vector3(11.0, 0, 8.0), "label": "Leggi", "act": look_at.bind("cartellone")})
+	add.call({"id": "tabella_congegno", "pos": Vector3(12.5, 1.2, float(world.congegno_box.end.y) + 0.3), "label": "Leggi", "reach": 2.0, "act": read_tabella})   # in alto: il clic sul cartello non ruba quello su Toppa
 	add.call({"id": "cartello_sibilla", "pos": at([14, 21]) + Vector3(0, 0, 0.4), "label": "Leggi", "act": look_at.bind("cartello_sibilla")})
 	add.call({"id": "stendardo_intero", "pos": Vector3(22.0, 0, 26.5), "label": "Leggi", "act": look_at.bind("stendardo_intero")})
 	add.call({"id": "centrale", "pos": at(C.centrale), "label": "Guarda", "act": look_at.bind("centrale")})
@@ -660,8 +669,8 @@ func grazio_joins() -> void:
 		sync_followers()
 		gain_xp(Party.XP.recruit, "Ser Grazio")
 		Run.note("Ser Grazio, Maestro delle Lettere, si è unito. Non firma niente, ma ha misurato il foglio: le misure tornano.")
-		toast("Ser Grazio si unisce", "Ser Grazio ti insegna Guarda meglio e Una riga alla volta: tocca il suo ritratto, o premi Q.")
-		later(4.2, func(): toast("Lo stendardo Vigilia", "Dalla finestra della Sala si scende in piazza scivolando. Tocca Scivola."))
+		toast("Ser Grazio si unisce", "Ser Grazio ti insegna Guarda meglio e Una riga alla volta: clicca il suo ritratto, o premi Q.")
+		later(4.2, func(): toast("Lo stendardo Vigilia", "Dalla finestra della Sala si scende in piazza scivolando. Clicca Scivola, o premi E."))
 		refresh_party(); set_objective(objective_text()); save())
 
 # ------------------------------------------------------------------ lo scivolo e la foto ufficiale
@@ -688,7 +697,7 @@ func update_slide(dt: float) -> void:
 	for f in followers: f.position = p + Vector3(0, 0, -0.6)
 	if u >= 1.0:
 		sliding = -1.0
-		hero.texture = hero_sheet(); hero.hframes = 6; hero.vframes = 3
+		hero.texture = hero_sheet(); hero.hframes = hero_cols; hero.vframes = 3
 		hero.position = b
 		trail.clear(); path.clear()
 
@@ -754,7 +763,7 @@ func lens_auto() -> void:
 func registro() -> void:
 	lens_auto()
 	if not lens():
-		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida: tocca il suo ritratto, o premi Q." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
+		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida: clicca il suo ritratto, o premi Q." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
 	if flags.has("cuore"):
 		say([n("«Ore 4:05, quello per lei. Quasi.»"), w("grazio", "«Quello per lei. Quasi.» Alle quattro e cinque. Sta nel deposito, accanto al Congegno.")]); return
 	var gm := Gesto.new("lente", {"lines": ["«Ore 3:12, stendardo del Dritto, aggiustato.»", "«Ore 2:40, fuochi della piazza, aggiustati.»", "«Ore 4:05, quello per lei. Quasi.»"]})
@@ -792,6 +801,36 @@ const LOOKS := {
 	"quasi": ["Una dozzina di congegni a metà. Ognuno ha un cartellino: «quasi».", "La calligrafia migliora di cartellino in cartellino. I congegni no."],
 	"archivio": ["Gonfaloni arrotolati, mai usati: «Processione straordinaria».", "Etichette a mano. Le uniche cose in ordine qui sotto."],
 }
+
+# il cartello del Congegno: il primo piano scritto a mano dalla Grafica, poi una riga
+func read_tabella() -> void:
+	var first := not talked.has("tabella_congegno")
+	talked["tabella_congegno"] = true
+	show_picture("zoom_tabella_congegno_960", func():
+		say([n("«Congegno per riaccendere la Stella. Lavori in corso. Non toccare. T.» La T è ripassata tre volte.")], func():
+			if first: gain_xp(Party.XP.sign, "sguardo"); Run.note("Il Congegno di Toppa: una macchina per riaccendere la Stella qui, senza andare a Pero.")))
+
+func show_picture(name: String, then := Callable()) -> void:
+	var c := Control.new(); c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); c.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new(); dim.color = Color(0.02, 0.03, 0.06, 0.82); dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(dim)
+	var r := TextureRect.new(); r.texture = Game.tex(name); r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); r.offset_left = 40; r.offset_right = -40; r.offset_top = 40; r.offset_bottom = -60
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.add_child(r)
+	var h := Kit.text("clicca o premi E per chiudere", 14, Kit.HINT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
+	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); h.offset_top = -44; h.offset_bottom = -16; c.add_child(h)
+	var t0 := Time.get_ticks_msec()
+	var close := func():
+		if Time.get_ticks_msec() - t0 < 300 or not is_instance_valid(c) or c.is_queued_for_deletion(): return
+		c.queue_free()
+		if then.is_valid(): then.call_deferred()
+	c.gui_input.connect(func(e: InputEvent):
+		if Kit.emulated(e): return
+		if (e is InputEventMouseButton and not e.pressed) or (e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_ESCAPE]): close.call())
+	c.modulate.a = 0.0; create_tween().tween_property(c, "modulate:a", 1.0, 0.2)
+	overlay(c); c.grab_focus.call_deferred()
+	c.focus_mode = Control.FOCUS_ALL
 
 func look_at(id: String) -> void:
 	var first := not talked.has(id)
@@ -1027,7 +1066,7 @@ func closing() -> void:
 			var tail := func():
 				say([w("signora", "Il Prodigio dell'anno. Ve l'avevo detto che era utile."), w("sibilla", "Il consiglio di Sibilla: partite."),
 					w("lanternaio", "Un Canto. Facile. Il prossimo è il Vallo: lì gridano tutti, e nessuno risponde.")], func():
-					var rg := Riga.new(2); overlay(rg)
+					var rg := Capitolo.new("II", "Il Vallo dell'Eco", "Lunedì.", "capitolo2"); overlay(rg)
 					rg.finished.connect(func():
 						say([w("lanternaio", "Il Vallo apre lunedì. Io arrivo un po' dopo.")], func():
 							Run.s.chapter = 2; Run.s.here = {}; Run.save()
@@ -1106,10 +1145,13 @@ func build_hud() -> void:
 	area_lbl.modulate.a = 0.0; hud.add_child(area_lbl)
 	area_card = Cartiglio.new(); hud.add_child(area_card)
 	# il segno sopra chi ti può parlare, e un solo tasto: verbo e cosa
-	segno = Kit.sheet("icone/segno_parla", 6); segno.visible = false; hud.add_child(segno)
+	segno = Kit.sheet("azione/losanga_accesa", 4); segno.visible = false; hud.add_child(segno)
 	prompt = Kit.text("", 12, Kit.BRASS, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); prompt.visible = false
 	prompt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9)); prompt.add_theme_constant_override("shadow_offset_y", 1); hud.add_child(prompt)
 	act_btn = Kit.button("Parla", interact, 150, 44, 14); act_btn.visible = false; hud.add_child(act_btn)
+	# il vecchio box in basso a destra resta solo come stato (banco); si vede l'etichetta sull'oggetto
+	act_btn.modulate.a = 0.0; act_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	build_act_tag()
 	# il marsupio (l'inventario) e lo Scrigno, in basso a sinistra, con il loro nome
 	bag_btn = Button.new(); bag_btn.flat = true
 	for st in ["normal", "hover", "pressed", "focus"]: bag_btn.add_theme_stylebox_override(st, StyleBoxEmpty.new())
@@ -1136,13 +1178,14 @@ func build_hud() -> void:
 	hint_dot = Panel.new(); var ds := StyleBoxFlat.new(); ds.bg_color = Color(Kit.GOLD, 0.85); ds.set_corner_radius_all(14)
 	hint_dot.add_theme_stylebox_override("panel", ds); hint_dot.size = Vector2(28, 28); hint_dot.position = Vector2(40, 40)
 	hint_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE; move_hint.add_child(hint_dot)
-	var touch := DisplayServer.is_touchscreen_available()
-	move_hint_lbl = Kit.text("Tocca dove vuoi andare, o trascina il dito" if touch else "Clicca dove vuoi andare, o usa le frecce", 16, Kit.TEXT, Game.serif, HORIZONTAL_ALIGNMENT_CENTER)
+	ring.visible = false; hint_dot.visible = false   # solo PC: niente joystick da mostrare, resta la riga
+	var touch := false   # solo PC (Marco, 16/12 16:51): i comandi da tastiera si mostrano sempre
+	move_hint_lbl = Kit.text("Clicca dove vuoi andare, o usa WASD o le frecce", 16, Kit.TEXT, Game.serif, HORIZONTAL_ALIGNMENT_CENTER)
 	move_hint_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8)); move_hint_lbl.add_theme_constant_override("shadow_offset_y", 2)
 	move_hint.add_child(move_hint_lbl)
 	move_hint.visible = false; hud.add_child(move_hint)
 	# tastiera su Mac e PC: un promemoria nell'angolo per dieci secondi
-	keys_hint = Kit.text("Frecce o WASD per camminare · Spazio per parlare · Q cambia guida · Tab il Diario", 12, Kit.BRASS, Game.serif, HORIZONTAL_ALIGNMENT_RIGHT)
+	keys_hint = Kit.text("Frecce o WASD per camminare · E o Spazio per parlare · Q cambia guida · I il Diario", 12, Kit.BRASS, Game.serif, HORIZONTAL_ALIGNMENT_RIGHT)
 	keys_hint.visible = not touch; hud.add_child(keys_hint)
 	if not touch: later(10.0, func(): create_tween().tween_property(keys_hint, "modulate:a", 0.0, 1.0))
 	hud.resized.connect(layout_hud)
@@ -1224,6 +1267,68 @@ func layout_hud() -> void:
 # i medaglioni della Compagnia: grandi almeno 44 punti, a scala intera
 func party_scale() -> float: return maxf(1.0, roundf(48.0 * Kit.dpr / 80.0)) / Kit.ft
 func party_px() -> float: return 80.0 * party_scale() / Kit.s()
+
+# ------------------------------------------------------------------ etichetta d'azione (Grafica: ui/azione, ui/pc)
+# Sta sopra l'oggetto o la persona a portata: icona del verbo, verbo, tasto E e clic sinistro. Si clicca anche lei.
+var act_tag: Button
+var act_tag_for := ""
+const VERB_ICON := {"Parla": "parla", "Leggi": "leggi", "Prendi": "prendi", "Afferra": "prendi", "Guarda": "guarda", "Guarda meglio": "guarda",
+	"Dona": "consegna", "Consegna": "consegna", "Porta": "consegna", "Regala": "consegna"}
+
+func _nine(path: String, m: int) -> NinePatchRect:
+	var r := NinePatchRect.new(); r.texture = Game.tex(path); r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.patch_margin_left = m; r.patch_margin_right = m; r.patch_margin_top = m; r.patch_margin_bottom = m
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
+
+func _pix(path: String) -> TextureRect:
+	var r := TextureRect.new(); r.texture = Game.tex(path); r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE; return r
+
+func build_act_tag() -> void:
+	act_tag = Button.new(); act_tag.flat = true; act_tag.visible = false
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]: act_tag.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	act_tag.pressed.connect(interact)
+	var bg := _nine("ui/azione/etichetta", 10); bg.name = "bg"; act_tag.add_child(bg)
+	var bk := _pix("ui/azione/etichetta_becco"); bk.name = "becco"; act_tag.add_child(bk)
+	var ic := _pix("ui/azione/icona_parla"); ic.name = "icona"; act_tag.add_child(ic)
+	var vl := Kit.text("", 13, Kit.TEXT, Game.cinzel); vl.name = "verbo"; vl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; act_tag.add_child(vl)
+	var key := _nine("ui/pc/tasto_tastiera", 6); key.name = "tasto"; act_tag.add_child(key)
+	var kl := Kit.text("E", 10, Kit.GOLD_HI, Game.cinzel, HORIZONTAL_ALIGNMENT_CENTER); kl.name = "lettera"; kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; act_tag.add_child(kl)
+	var ms := _pix("ui/pc/icona_mouse_sinistro_16"); ms.name = "mouse"; act_tag.add_child(ms)
+	hud.add_child(act_tag)
+
+func set_act_tag(verb: String, text: String) -> void:
+	var key := verb + "|" + text
+	if key == act_tag_for: return
+	act_tag_for = key
+	var vl: Label = act_tag.get_node("verbo"); vl.text = text
+	var ic: TextureRect = act_tag.get_node("icona"); ic.texture = Game.tex("ui/azione/icona_" + VERB_ICON.get(verb, "guarda"))
+	var tw := ceilf(Game.cinzel.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(13)).x / Kit.s())
+	var h := 26.0
+	var x := 8.0
+	Kit.place(ic, x, 5, 16, 16); x += 16 + 6
+	vl.position = Kit.uv(x, 0); vl.size = Kit.uv(tw + 2, h); x += tw + 8
+	var k: NinePatchRect = act_tag.get_node("tasto"); k.scale = Vector2.ONE * Kit.s(); k.position = Kit.uv(x, 4); k.size = Vector2(18, 18)
+	var kl: Label = act_tag.get_node("lettera"); kl.position = Kit.uv(x, 4); kl.size = Kit.uv(18, 18); x += 18 + 4
+	Kit.place(act_tag.get_node("mouse"), x, 5, 16, 16); x += 16 + 8
+	var bg: NinePatchRect = act_tag.get_node("bg"); bg.scale = Vector2.ONE * Kit.s(); bg.position = Vector2.ZERO; bg.size = Vector2(x, h)
+	act_tag.size = Kit.uv(x, h + 6); act_tag.custom_minimum_size = act_tag.size
+	act_tag.modulate.a = 0.0; act_tag.set_meta("y_in", 4.0)
+	var tw2 := create_tween(); tw2.tween_property(act_tag, "modulate:a", 1.0, 0.15)
+	tw2.parallel().tween_method(func(v: float): act_tag.set_meta("y_in", v), 4.0, 0.0, 0.15)
+
+# l'etichetta sta sopra la losanga; mai fuori schermo, il becco resta sull'oggetto
+func place_act_tag(anchor: Vector2) -> void:
+	var w := act_tag.size.x; var hh := Kit.u(26)
+	var x := clampf(anchor.x - w / 2.0, Kit.u(8), Kit.u(Kit.W()) - w - Kit.u(8))
+	var y := anchor.y - hh - Kit.u(8)
+	var below := y < Kit.u(84)   # sotto la riga dell'obiettivo non si va: allora l'etichetta scende sotto la losanga
+	if below: y = anchor.y + Kit.u(30)
+	y += Kit.u(float(act_tag.get_meta("y_in", 0.0)))
+	act_tag.position = Vector2(x, y).round()
+	var bk: TextureRect = act_tag.get_node("becco")
+	bk.visible = not below
+	Kit.place(bk, clampf((anchor.x - x) / Kit.s() - 5.0, 6.0, w / Kit.s() - 16.0), 24, 10, 6)
 
 func place_act_btn() -> void:
 	var W := Kit.W(); var H := Kit.H()
@@ -1419,6 +1524,7 @@ func _process(dt: float) -> void:
 	t += dt
 	var b := busy()
 	update_obj_arrow()
+	update_cursor(dt)
 	if sliding >= 0:
 		update_slide(dt); world.tick(dt, hero.position); return
 	var v := move
@@ -1478,9 +1584,9 @@ func _process(dt: float) -> void:
 		if absf(v.x) > absf(v.y): hero_row = 2; hero.flip_h = v.x < 0
 		else: hero_row = 0 if v.y > 0 else 1; hero.flip_h = false
 		hero_walk += dt
-		hero.frame = hero_row * 6 + 2 + int(hero_walk * 8) % 4
+		hero.frame = (hero_row * 12 + 4 + int(hero_walk * 12) % 8) if hero_cols == 12 else (hero_row * 6 + 2 + int(hero_walk * 8) % 4)
 	else:
-		hero_walk = 0; hero.frame = hero_row * 6 + int(t * 2) % 2
+		hero_walk = 0; hero.frame = (hero_row * 12 + int(t * 3) % 4) if hero_cols == 12 else (hero_row * 6 + int(t * 2) % 2)
 	# la Compagnia segue sulla scia; il timido pure, un po' più indietro
 	if trail.is_empty() or Vector2(trail[0].x - p.x, trail[0].z - p.z).length() > 0.08:
 		trail.push_front(p)
@@ -1809,6 +1915,27 @@ func update_procession(dt: float, b: bool) -> void:
 				trace_done("giro_processione", "traccia"))
 
 # ------------------------------------------------------------------ tocca per andare
+func pick_target(ui: Vector2) -> Dictionary:
+	var best := {}; var bd := 56.0
+	for tg in targets:
+		var on = tg.get("on")
+		if on is Callable and not on.call(): continue
+		var q := where(tg)
+		var sp := world.to_ui(q + Vector3(0, 0.6, 0))
+		var d := sp.distance_to(ui)
+		if d < bd: bd = d; best = tg
+	return best
+
+# col mouse sopra chi o cosa si può usare (o sulla freccia d'oro) il cursore diventa la losanga della Grafica
+var _cur_t := 0.0
+func update_cursor(dt: float) -> void:
+	_cur_t -= dt
+	if _cur_t > 0.0: return
+	_cur_t = 0.1
+	var m := get_viewport().get_mouse_position()
+	var on := not busy() and frozen <= 0 and ((obj_arrow.visible and m.distance_to(obj_arrow.position) < Kit.u(36.0)) or not pick_target(m).is_empty())
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS if on else Input.CURSOR_ARROW)
+
 func tap(ui: Vector2) -> void:
 	if busy() or frozen > 0: return
 	# un tocco sulla freccia d'oro: si va verso l'obiettivo lungo la strada vera
@@ -1823,14 +1950,7 @@ func tap(ui: Vector2) -> void:
 				var tw := create_tween(); tw.tween_property(fx, "scale", Vector3(0.2, 0.2, 0.2), 0.5); tw.tween_callback(func(): world.remove(fx))
 				return
 	# un tocco su un personaggio o un oggetto: ci si va e si parla
-	var best := {}; var bd := 56.0
-	for tg in targets:
-		var on = tg.get("on")
-		if on is Callable and not on.call(): continue
-		var q := where(tg)
-		var sp := world.to_ui(q + Vector3(0, 0.6, 0))
-		var d := sp.distance_to(ui)
-		if d < bd: bd = d; best = tg
+	var best := pick_target(ui)
 	var goal: Vector3
 	if not best.is_empty():
 		if hero.position.distance_to(where(best)) < best.get("reach", REACH): best.act.call(); return
@@ -1918,7 +2038,7 @@ func nearest() -> Dictionary:
 
 # un solo invito all'azione: il segno sopra chi ti parla, il tasto con verbo e cosa («Parla con Toppa»)
 const OBJ := {"lanternaio": "con il Lanternaio", "banditore": "con il Banditore", "banditrice": "con la Banditrice", "stella": "la Stella",
-	"targa": "la targa", "cartellone": "il cartellone", "cartello_sibilla": "il cartello", "stendardo_intero": "lo stendardo", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
+	"targa": "la targa", "cartellone": "il cartellone", "cartello_sibilla": "il cartello", "tabella_congegno": "il cartello del Congegno", "stendardo_intero": "lo stendardo", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
 	"toppa": "con Toppa", "grazio": "con Ser Grazio", "finestra": "gli stendardi", "scivolo": "sullo stendardo", "registro": "il registro",
 	"tavola": "la tavola", "carillon": "sotto il telo", "signora": "con la Signora", "carro": "le rotelle", "minimo": "con Minimo",
 	"timido": "con il passante", "miccia": "la miccia", "cestino": "il cestino", "braccio": "il braccio"}
@@ -1928,6 +2048,8 @@ func update_prompt() -> void:
 	var had := act_btn.visible
 	act_btn.visible = not tg.is_empty()
 	segno.visible = not tg.is_empty()
+	act_tag.visible = not tg.is_empty()
+	if tg.is_empty(): act_tag_for = ""
 	prompt.visible = false
 	if tg.is_empty():
 		if not busy() and not talked.has("giro_processione") and ring_progress > 0.5 and zone_id == "piazza":
@@ -1948,9 +2070,11 @@ func update_prompt() -> void:
 	var top := 1.6
 	if tg.id == "signora": q = signora.position; top = 1.4
 	elif tg.id in ["toppa", "sibilla", "scivolo"]: q = hero.position; top = 1.5
-	Kit.frame(segno, int(t * 6) % 6)
-	segno.scale = Vector2.ONE * Kit.s(); segno.size = Vector2(16, 18)
-	segno.position = (world.to_ui(q + Vector3(0, top, 0)) - Kit.uv(8, 22)).round()
+	Kit.frame(segno, int(t * 8) % 4)
+	segno.scale = Vector2.ONE * Kit.s(); segno.size = Vector2(20, 24)
+	segno.position = (world.to_ui(q + Vector3(0, top, 0)) - Kit.uv(10, 24) - Kit.uv(0, Kit.pt(6))).round()
+	set_act_tag(label, full_lbl)
+	place_act_tag(segno.position + Kit.uv(10, -2))
 
 func interact() -> void:
 	if busy() or frozen > 0: return
@@ -2050,3 +2174,6 @@ func later(sec: float, cb: Callable) -> void:
 func _notification(what: int) -> void:
 	# il browser può chiudere la scheda in qualsiasi momento: si salva quando la pagina perde il fuoco
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_APPLICATION_PAUSED] and hero and not leaving: save()
+
+func _exit_tree() -> void:
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)

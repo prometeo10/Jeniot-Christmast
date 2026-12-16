@@ -155,10 +155,10 @@ func _start_level(i: int) -> void:
 	top.text = "CANTO I  ·  LIVELLO %s  ·  %s" % [lid(lv).to_upper(), String(lv.nome).to_upper()]
 	match lid(lv):
 		"1":
-			say("lanternaio", "Prima scegli il compito, poi tocca l'omino. Un compito per ostacolo.")
+			say("lanternaio", "Prima scegli il compito, poi clicca un omino. Un compito per ostacolo.")
 			if opts.get("aiuto_banditore", false): later(4.0, func(): say("portatore", "Non passate vicino a Sibilla. Chi la guarda non riparte più."))
 		"1b": say("grazio", "Questa scala la fai tu. Io guardo la spaziatura.")
-		"2": say("lanternaio", "Due strade. Una la vedono tutti. L'altra, solo chi guarda in alto." if opts.get("grazio", false) else "Il balcone, il piano di mezzo, la piazza. Prima che la Processione li porti da Sibilla.")
+		"2": (say("grazio", "C'è anche una strada alta, con la scala. Lassù non si perde nessuno.") if opts.get("grazio", false) else say("lanternaio", "Il balcone, il piano di mezzo, la piazza. Prima che la Processione li porti da Sibilla."))
 		"3":
 			say("toppa", "Un attimo. Ci sono.")
 			if opts.get("aiuto_signora", false): later(3.5, func(): say("signora", "Rimetterà un pezzo. Lo fa sempre. Aspetta che passi."))

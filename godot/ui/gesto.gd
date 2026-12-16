@@ -95,7 +95,7 @@ func _pick_banner(p: Vector2) -> int:
 
 # ------------------------------------------------------------------ lente
 func _build_lente() -> void:
-	hint.text = "Passa il dito sulla pagina."
+	hint.text = "Trascina col mouse sulla pagina."
 	var page := Panel.new(); var sb := StyleBoxFlat.new(); sb.bg_color = Color("e9dcc0"); sb.set_corner_radius_all(6)
 	sb.border_color = Color("8a6a3a"); sb.set_border_width_all(3); page.add_theme_stylebox_override("panel", sb)
 	page.mouse_filter = Control.MOUSE_FILTER_IGNORE; card.add_child(page); nodes.page = page
@@ -119,7 +119,7 @@ func _lay_lente() -> void:
 
 # ------------------------------------------------------------------ carillon
 func _build_carillon() -> void:
-	hint.text = "Gira il dito attorno al carillon per caricarlo."
+	hint.text = "Gira col mouse attorno al carillon, tenendo premuto, per caricarlo."
 	nodes.box = pic("carillon_aperto", 12)
 	nodes.ring = Panel.new(); var rs := StyleBoxFlat.new(); rs.bg_color = Color(0, 0, 0, 0); rs.border_color = Color(Game.GOLD, 0.35)
 	rs.set_border_width_all(2); rs.set_corner_radius_all(170); nodes.ring.add_theme_stylebox_override("panel", rs); nodes.ring.size = Vector2(340, 340)
@@ -171,7 +171,7 @@ func _process(dt: float) -> void:
 		"vedetta":
 			nodes.line.modulate.a = clampf(t - 0.8, 0.0, 1.0)
 			nodes.map.modulate.a = clampf(t - 2.4, 0.0, 1.0)
-			if t > 2.4 and hint.text == "": hint.text = "Il Lanternaio ti mette in mano la mappa della Cittadella. Tocca per chiudere."
+			if t > 2.4 and hint.text == "": hint.text = "Il Lanternaio ti mette in mano la mappa della Cittadella. Clicca per chiudere."
 		"lente":
 			if nodes.seen >= nodes.lines.size() and not finished:
 				var last_l: Label = nodes.lines[-1]

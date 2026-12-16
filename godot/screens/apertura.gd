@@ -1,7 +1,7 @@
 extends Control
 # L'apertura del gioco (F1 + F7, Marco 16/12): una scena non giocabile, tutta in primi piani.
 # (a) cartiglio «Vigilia, 17:59»; (b) la Stella brilla, sfarfalla, si spegne e cade, mentre la folla non alza
-# gli occhi; cartiglio «Avevano tutti le mani piene»; (c) «Chi sei, stasera?», lui o lei;
+# gli occhi; lo Scrigno rotola fra la folla e si ferma davanti all'Apprendista; (c) «Chi sei, stasera?», lui o lei;
 # (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v15, dialoghi/intro-canto-1-motore.md): lo affida all'Apprendista, poi un menu
 # di domande; la lanterna resta sua, lo Scrigno si illumina da dentro con la luce della Stella in campo e controcampo,
 # con le inquadrature sulle Tre Torri e il loro nome nel cartiglio; Riga uno; (e) il Canto I, sulla Terrazza.
@@ -11,8 +11,7 @@ extends Control
 # Musica: momento_stella (20 s: brilla fino a 6,7, tremola fino a 10, si spegne verso 12, cade 13,3-16,7),
 # momento_scelta_eroe in attesa della scelta, momento_lanternaio (poi la sua coda) per la scena del Lanternaio.
 
-const CARD_1 := "Vigilia, 17:59. Nella Cittadella delle Tre Torri tutti corrono. Nessuno guarda in alto."
-const CARD_2 := "Avevano tutti le mani piene. Tranne una persona, al suo primo giorno."
+const CARD_1 := "Vigilia, 17:59. Nella Cittadella delle Tre Torri tutti corrono."
 
 var slot := 0
 var phase := "storia"     # storia, stella, storia2, scelta, scrigno, lanternaio, via
@@ -71,7 +70,7 @@ func _format() -> String:
 	if a <= 0.75: return "tel"
 	return "320"
 
-func set_shot(s: String) -> void:
+func set_shot(s: String, fade := true) -> void:
 	if s == shot: return
 	shot = s
 	if s == "":
@@ -80,8 +79,10 @@ func set_shot(s: String) -> void:
 	if tx == null: tx = Game.tex("intro/%s_169" % s)
 	shot_r.texture = tx
 	_fit_shot()
-	shot_r.modulate.a = 0.0
-	create_tween().tween_property(shot_r, "modulate:a", 1.0, 0.25)
+	if fade:
+		shot_r.modulate.a = 0.0
+		create_tween().tween_property(shot_r, "modulate:a", 1.0, 0.25)
+	else: shot_r.modulate.a = 1.0
 
 # scala intera, mai pixel stirati (regola della Grafica): se ingrandendo di un passo si taglia poco (fino al 12%
 # per lato) si copre tutto lo schermo, altrimenti si sta dentro e le bande prendono il colore del cielo del disegno
@@ -114,7 +115,7 @@ func show_card(text: String, hint: bool) -> void:
 	Kit.place(panel, x, y, w, h)
 	Kit.put(l, x + 32, y + 28, w - 64, h - 56)
 	if hint:
-		var hl := Kit.text("tocca per andare avanti", 16, Kit.HINT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
+		var hl := Kit.text("clicca per andare avanti", 16, Kit.HINT, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
 		stage.add_child(hl); Kit.put(hl, x, y + h + 14, w, Kit.pt(18))
 	stage.modulate.a = 0.0; create_tween().tween_property(stage, "modulate:a", 1.0, 0.4)
 	t = 0.0
@@ -142,6 +143,7 @@ func next() -> void:
 			if t < 13.3: t = 13.3; Audio.music("momento_stella", false, 13.3)
 			else: after_star()
 		"storia2": to_choice()
+		"rotola": to_scrigno()
 		"scrigno": start_lanternaio()
 
 # ------------------------------------------------------------------ (b) la Stella, in primi piani
@@ -161,8 +163,7 @@ func start_star() -> void:
 func after_star() -> void:
 	if phase != "stella": return
 	phase = "storia2"
-	set_shot("")
-	show_card(CARD_2, false)
+	to_choice()   # niente più cartiglio delle mani piene (Marco, 16/12 16:54)
 
 func _process(dt: float) -> void:
 	t += dt
@@ -170,7 +171,7 @@ func _process(dt: float) -> void:
 	if phase == "stella":
 		# montaggio sui tempi della musica (sequenza della Grafica, leggimi.json intro_primi_piani):
 		# la Stella brilla, sfarfalla, la luce si stringe al centro, il guscio vuoto cade e incrina il vetro,
-		# Terrazza in festa, la Stella sfarfalla e si spegne, il guscio cade, lo Scrigno fra le schegge, poi scivola dalle mani piene
+		# Terrazza in festa, la Stella sfarfalla e si spegne, il guscio cade, lo Scrigno fra le schegge, poi rotola fra la folla
 		# racconto in 6 quadri (storia, approvato da Marco 16/12 12:09; leggimi.json intro_primi_piani_2026_12_16)
 		if t < 4.0: set_shot("a1_terrazza_festa")
 		elif t < 8.0: set_shot("01_stella_accesa")
@@ -182,13 +183,17 @@ func _process(dt: float) -> void:
 			if shot != "02_caduta_1": Audio.sfx("sfx_tocco")
 			set_shot("02_caduta_1")
 		elif t < 18.7: set_shot("04_scrigno")
-		elif t < 21.5: set_shot("a4_mani_piene_%d" % (mini(2, int((t - 18.7) / 0.25)) if t < 19.45 else 2))   # una mano ogni 0,25 s, poi resta l'ultima
 		else: after_star()
+	elif phase == "rotola":
+		# lo Scrigno rotola fra i piedi di chi corre e si ferma davanti all'Apprendista (Grafica, scrigno_fra_i_piedi)
+		if t < 2.4: set_shot("a7_piedi_%d" % (int(t / 0.6) % 2), false)
+		elif t < 3.6: set_shot("a8_si_ferma_" + me_lk())
+		else: to_scrigno()
 	elif phase == "storia2" and t > 4.0: to_choice()
 
 # ------------------------------------------------------------------ (c) lui o lei
 func to_choice() -> void:
-	if phase in ["scelta", "scrigno", "lanternaio", "via"]: return
+	if phase in ["scelta", "rotola", "scrigno", "lanternaio", "via"]: return
 	phase = "scelta"
 	set_shot("")
 	Audio.music("momento_scelta_eroe")
@@ -224,10 +229,16 @@ func pick(lk: String) -> void:
 	Audio.sfx("sfx_rintocco")
 	clear_stage()
 	if skipped: return go()
-	# (d) l'Apprendista raccoglie lo Scrigno: la fessura gli illumina il viso
+	# (d) lo Scrigno rotola fra i piedi e si ferma davanti all'Apprendista, che lo raccoglie col clic
+	phase = "rotola"; t = 0.0
+
+func me_lk() -> String: return "lei" if look == "f" else "lui"
+
+func to_scrigno() -> void:
+	if phase != "rotola": return
 	phase = "scrigno"; t = 0.0
-	set_shot("05_scrigno_mani_" + ("lei" if look == "f" else "lui"))
-	# il gesto: lo Scrigno pulsa finché non lo tocchi (niente didascalia, Marco via Engagement 12:17)
+	set_shot("a9_raccoglie_%s_0" % me_lk())
+	# lo Scrigno pulsa finché non lo clicchi (niente didascalia)
 
 # ------------------------------------------------------------------ (d) il Lanternaio, campo e controcampo
 func g(m: String, f: String) -> String: return f if look == "f" else m
@@ -247,8 +258,8 @@ func opening() -> Array:
 		L("Si è spenta di nuovo la Stella. Ogni Vigilia la stessa storia."),
 		L("Io ho troppo da fare. Ci pensi tu? Grazie, sapevo di poter contare su di te."),
 		# il gesto: lui ti chiude le mani sullo Scrigno, che si illumina da dentro
-		L("Questo è lo Scrigno della Vigilia. La cosa più preziosa che abbiamo.", me(), {"sfx": "sfx_fuoco_oro"}),
-		L("Ricorda ogni viaggio: dove vai, quanto corri, come freni. Ha dentro la luce della Stella.", me()),
+		L("Lo Scrigno della Vigilia. Ricorda ogni viaggio: dove vai, quanto corri, come freni.", me(), {"sfx": "sfx_fuoco_oro"}),
+		L("Quando la Stella si è spenta, la sua luce è finita qui dentro.", me()),
 		# la spia pulsa una volta
 		L("Non lo affidiamo a nessuno. Nemmeno ai regnanti. Anzi, a loro soprattutto no.", "04_scrigno"),
 		L("Stanotte lo affido a te."),
@@ -261,31 +272,36 @@ func questions() -> Array:
 			L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", "04_scrigno"),
 			L("I regnanti il premio lo prendono a ogni viaggio. Anche da fermi.")]},
 		{"id": "dove", "text": "Dove devo portarlo?", "reply": [
-			L("La prima è questa, la terra dei Banditori. Vince chi grida più forte: i capi, di solito.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]})]},
-		{"id": "portone", "text": "Chi apre il portone?", "reply": [
-			L("Mastro Toppa. Dietro il Congegno, davanti al portone. Lavora sempre per ieri.", "08_toppa_portone", {"then": ["10_toppa_volto", 1.6]}),
-			L(g("Da solo non lo smuovi. Ci vuole qualcuno che lui stia a sentire.", "Da sola non lo smuovi. Ci vuole qualcuno che lui stia a sentire."), "10_toppa_volto")]},
+			L("La prima è questa, la terra dei Banditori. Qui vince chi grida più forte.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]})]},
+		# un concetto per volta: uscita, portone, macchina davanti, a cosa serve, perché è chiuso, cosa fare (copione v18, §1)
+		{"id": "portone", "text": "Da dove si esce?", "reply": [
+			L("Per andare a Pero si esce da quel portone. Ma davanti c'è la macchina di Toppa.", "14_portone_congegno"),
+			L("Serve a riaccendere la Stella qui. Finché non la finisce, il portone resta chiuso.", "14_portone_congegno"),
+			L("Io ho i miei dubbi. Ma il portone lo apre solo lui.", "08_toppa_portone")]},   # v19 §0.1
 		{"id": "perche", "text": "Perché proprio io?", "reply": [
-			L(g("Eri l'unico con le mani libere. Goditela, non dura.", "Eri l'unica con le mani libere. Goditela, non dura.")),
-			L("E il primo giorno nessuno ti ha ancora spiegato che è impossibile. Approfittane.")]},
+			L("Perché qui nessuno sta a guardare le cose piccole ma importanti.")]},   # Marco, 16:56
 	]
 
 func closing() -> Array:
-	return [L("In cima al Curvo c'è Ser Grazio. Dice cose interessanti, spesso inutili. Ascoltalo.", "07_torre_curvo", {"tower": ["Il Curvo", "Ser Grazio, in cima"]}),
+	return [L("Toppa da solo non ce la fa. In cima al Curvo c'è Ser Grazio: cercalo.", "07_torre_curvo", {"tower": ["Il Curvo", "Ser Grazio, in cima"]}),
+		L("Corregge le virgole del regno. Anche le tue. Ma è il migliore che ho.", "07_torre_curvo"),
 		L("Gira, guarda, chiedi. Qui nessuno ascolta: se lo fai tu, sembrerai un genio.", "09_piazza_alto")]
 func closing_2() -> Array:
-	return [L("Io salgo a guardare quella luce. Tu, già che ci sei, prenota la cena.")]
+	return [L("Io salgo sulla Vedetta, a guardare quella luce. Se ti servo, sono lassù.")]
 
 func start_lanternaio() -> void:
 	if phase != "scrigno": return
 	phase = "lanternaio"
 	shot_r.modulate = Color.WHITE
+	set_shot("a9_raccoglie_%s_1" % me_lk(), false)   # lo afferra e la luce sale
 	Audio.sfx("sfx_raccolta")
 	var fl := ColorRect.new(); fl.color = Color(1.0, 0.86, 0.5, 0.55); fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(fl)
 	var ft := create_tween(); ft.tween_property(fl, "modulate:a", 0.0, 0.45); ft.tween_callback(fl.queue_free)
 	clear_stage()
 	for b in bars: b.visible = true
+	await get_tree().create_timer(1.2).timeout
+	if phase != "lanternaio": return
 	Audio.music_once("momento_lanternaio")
 	Audio.sfx("motivo_lanternaio")
 	set_shot("06_lanternaio")
@@ -306,8 +322,8 @@ func menu() -> void:
 func answered(action: String) -> void:
 	if phase != "lanternaio": return
 	if action == "vado":
-		# Riga uno: lui guarda l'orizzonte, poi l'ultima battuta e si parte
-		var r := Riga.new(1); add_child(r); move_child(skip_btn, -1)
+		# Capitolo I (al posto di Riga uno, Marco 16:58; titoli in attesa del suo ok), poi l'ultima battuta e si parte
+		var r := Capitolo.new("I", "La Cittadella delle Tre Torri", "Vigilia, ore diciotto."); add_child(r); move_child(skip_btn, -1)
 		r.finished.connect(func():
 			r.queue_free(); set_shot("06_lanternaio"); tower.hide_name()
 			dlg.say(closing_2(), go))
@@ -338,7 +354,7 @@ func skip() -> void:
 		"storia", "stella", "storia2":
 			# solo fino alla scelta: la scena del Lanternaio spiega dove andare (decisione del producer, 16/12)
 			to_choice()
-		"scrigno", "lanternaio":
+		"rotola", "scrigno", "lanternaio":
 			skipped = true; go()
 
 func go() -> void:

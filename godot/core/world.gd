@@ -76,6 +76,7 @@ func _ready() -> void:
 	cam_look = Vector3(L.start[0] + 0.5, 0.5, L.start[1] + 0.5)
 
 # la tela copre lo schermo in pixel fisici, ingrandita di k volte (intero)
+var ui_sc := 1.0
 func fit() -> void:
 	var vp := get_viewport()
 	var ft := vp.get_final_transform()
@@ -88,19 +89,22 @@ func fit() -> void:
 	else: dpr = DisplayServer.screen_get_scale()
 	k = maxi(maxi(1, int(round(minf(phys.x, phys.y) / TARGET_SHORT))), int(ceil(MIN_FIGURE_PT / 32.0 * dpr)))
 	scale = Vector2.ONE / sc
-	position = Vector2.ZERO
+	ui_sc = sc
+	# la tela è più grande di k pixel fisici per lato: così si può spostare di frazioni di pixel di gioco
+	# (camera a sottopixel, vedi sub_offset) senza scoprire i bordi
 	stretch_shrink = k
-	size = phys
+	size = phys + Vector2(2 * k, 2 * k)
+	position = Vector2(-k, -k) / sc
 	var vh: float = phys.y / k
 	cam_dist = (vh / PX) / (2.0 * tan(deg_to_rad(FOV) / 2.0))
 
 # da un punto del mondo alle coordinate dell'interfaccia
 func to_ui(p: Vector3) -> Vector2:
-	return cam.unproject_position(p) * k * scale.x
+	return cam.unproject_position(p) * k * scale.x + position
 
 # dall'interfaccia al pavimento (y = 0): per il tocca per andare
 func from_ui(ui: Vector2) -> Vector3:
-	var vp := ui / (k * scale.x)
+	var vp := (ui - position) / (k * scale.x)
 	var o := cam.project_ray_origin(vp); var d := cam.project_ray_normal(vp)
 	if absf(d.y) < 0.0001: return Vector3(-99, 0, -99)
 	var tt := -o.y / d.y
@@ -562,4 +566,8 @@ func tick(dt: float, hero: Vector3) -> void:
 	var snap := Vector3(round(cam_look.x * PX) / PX, cam_look.y, round(cam_look.z * PX / sin(PITCH)) * sin(PITCH) / PX)
 	cam.position = snap + Vector3(0, sin(PITCH) * cam_dist, cos(PITCH) * cam_dist)
 	cam.look_at(snap)
+	# camera a sottopixel: la scena si disegna sul pixel di gioco (niente tremolio dei pixel), poi la tela
+	# si sposta del resto in pixel fisici. A zoom k la camera scorre a passi di 1 pixel fisico, non di k.
+	var off := Vector2(-(cam_look.x - snap.x) * PX, -(cam_look.z - snap.z) * PX / sin(PITCH)) * k
+	position = (Vector2(-k, -k) + off.round()) / ui_sc
 	for l in layers: l[0].position.x = cols / 2.0 + (snap.x - cols / 2.0) * (1.0 - l[1])

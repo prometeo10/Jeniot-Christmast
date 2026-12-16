@@ -214,7 +214,7 @@ func _compagnia() -> void:
 		var nm := ("Tu" if id == "tu" else String(h.short))
 		if id == "tu" and Run.s.get("name", "") != "": nm = Run.s.name
 		txt(nm, 15, Kit.INK_TITLE, Game.cinzel, 104, y + 4, 170, 20)
-		txt(("Guida adesso." if lead else "Tocca per farti guidare."), 13, Kit.INK if lead else Kit.HINT, Game.serif_i, 104, y + 26, 170, 18)
+		txt(("Guida adesso." if lead else "Clicca per farti guidare."), 13, Kit.INK if lead else Kit.HINT, Game.serif_i, 104, y + 26, 170, 18)
 		txt(String(h.field.name), 13, Kit.INK, Game.serif, 104, y + 44, 170, 18)
 		hit(26, y - 2, 250, 68, _pick.bind(id))
 		y += 78.0
