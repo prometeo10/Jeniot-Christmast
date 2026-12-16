@@ -397,6 +397,32 @@ func objective_goal() -> Dictionary:
 	if not flags.has("dono"): return {"help": "Tavola, nome inciso, rotelle: cercali con Grazio alla guida"}
 	return toppa_at
 
+# la freccia segue la strada vera, non la linea d'aria (QA W-1): punta a una casella qualche passo avanti sul percorso
+var arrow_wp := Vector3.ZERO
+var arrow_wp_t := -1.0
+var arrow_wp_goal := Vector3(-99, 0, -99)
+func arrow_waypoint(goal: Vector3) -> Vector3:
+	if t < arrow_wp_t and goal == arrow_wp_goal: return arrow_wp
+	arrow_wp_t = t + 0.5; arrow_wp_goal = goal
+	var a := Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z)))
+	var b := Vector2i(int(floor(goal.x)), int(floor(goal.z)))
+	var pth := find_path(a, b)
+	if pth.is_empty(): arrow_wp = goal
+	else:
+		# la prima casella del percorso da cui la meta non si vede più in linea retta, al massimo 6 passi avanti
+		var k := mini(pth.size() - 1, 5)
+		for i in range(1, mini(pth.size(), 6)):
+			if not line_free(hero.position, pth[i]): k = i - 1; break
+		arrow_wp = goal if k >= pth.size() - 1 else pth[maxi(k, 0)]
+	return arrow_wp
+
+func line_free(a: Vector3, b: Vector3) -> bool:
+	var n := int(ceil(Vector2(b.x - a.x, b.z - a.z).length() * 3.0))
+	for i in range(1, n + 1):
+		var q := a.lerp(b, float(i) / float(n))
+		if world.is_solid(int(floor(q.x)), int(floor(q.z))): return false
+	return true
+
 func objective_help_text() -> String: return String(objective_goal().get("help", ""))
 
 func update_obj_arrow() -> void:
@@ -407,6 +433,7 @@ func update_obj_arrow() -> void:
 	if not obj_arrow.visible: return
 	var gp: Vector3 = gl.at
 	if Vector2(gp.x - hero.position.x, gp.z - hero.position.z).length() < 1.6: obj_arrow.visible = false; return
+	gp = arrow_waypoint(gp)
 	var sp := world.to_ui(gp + Vector3(0, 1.4, 0))
 	var vw := Kit.W() * Kit.s(); var vh := Kit.H() * Kit.s()
 	var m := Kit.u(28.0)
@@ -1784,6 +1811,17 @@ func update_procession(dt: float, b: bool) -> void:
 # ------------------------------------------------------------------ tocca per andare
 func tap(ui: Vector2) -> void:
 	if busy() or frozen > 0: return
+	# un tocco sulla freccia d'oro: si va verso l'obiettivo lungo la strada vera
+	if obj_arrow.visible and ui.distance_to(obj_arrow.position) < Kit.u(36.0):
+		var gl := objective_goal()
+		if gl.has("at"):
+			var gp: Vector3 = gl.at
+			path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(floor(gp.x)), int(floor(gp.z))))
+			path_target = {}
+			if not path.is_empty():
+				var fx := world.glow(Vector3(arrow_wp.x, 0.05, arrow_wp.z), Color("ffd23f"), 0.8, 0.7)
+				var tw := create_tween(); tw.tween_property(fx, "scale", Vector3(0.2, 0.2, 0.2), 0.5); tw.tween_callback(func(): world.remove(fx))
+				return
 	# un tocco su un personaggio o un oggetto: ci si va e si parla
 	var best := {}; var bd := 56.0
 	for tg in targets:
@@ -1799,9 +1837,21 @@ func tap(ui: Vector2) -> void:
 		goal = where(best); path_target = best; retargeted = false
 	else:
 		goal = world.from_ui(ui); path_target = {}
+	var from := Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z)))
+	path = find_path(from, Vector2i(int(floor(goal.x)), int(floor(goal.z))))
+	if path.is_empty() and path_target.is_empty():
+		# tocco su un muro (QA W-2): si va alla casella libera più vicina sulla linea fra il tocco e l'eroe
+		var n := int(ceil(Vector2(goal.x - hero.position.x, goal.z - hero.position.z).length() * 2.0))
+		for i in range(1, n):
+			var q := goal.lerp(hero.position, float(i) / float(n))
+			var qc := Vector2i(int(floor(q.x)), int(floor(q.z)))
+			if qc == from: break
+			if solid_cell(qc.x, qc.y): continue
+			path = find_path(from, qc)
+			if not path.is_empty(): goal = Vector3(qc.x + 0.5, 0, qc.y + 0.5); break
+	if path.is_empty() and path_target.is_empty(): return   # niente bagliore se non si va da nessuna parte
 	var tap_fx := world.glow(Vector3(goal.x, 0.05, goal.z), Color("ffd23f"), 0.8, 0.7)
 	var tw := create_tween(); tw.tween_property(tap_fx, "scale", Vector3(0.2, 0.2, 0.2), 0.5); tw.tween_callback(func(): world.remove(tap_fx))
-	path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(floor(goal.x)), int(floor(goal.z))))
 
 func find_path(a: Vector2i, b: Vector2i) -> Array:
 	if a == b: return []
