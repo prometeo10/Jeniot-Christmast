@@ -5,7 +5,7 @@ extends Control
 # (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v15, dialoghi/intro-canto-1-motore.md): lo affida all'Apprendista, poi un menu
 # di domande; la lanterna resta sua, lo Scrigno si illumina da dentro con la luce della Stella in campo e controcampo,
 # con le inquadrature sulle Tre Torri e il loro nome nel cartiglio; Riga uno; (e) il Canto I, sulla Terrazza.
-# Si va avanti con un tocco (o Spazio); «Salta» porta alla scelta e, dopo la scelta, dritto al gioco.
+# Si va avanti con un tocco (o Spazio). «Salta» prima della scelta porta solo alla scelta; nella scena del Lanternaio porta al gioco (con «Saltate pure»).
 # I primi piani sono della Grafica (assets/intro/): ogni inquadratura in tre formati, 16:9, telefono in verticale
 # e quadrato; si prende quello più vicino alla forma dello schermo e lo si ingrandisce a scala intera finché copre.
 # Musica: momento_stella (20 s: brilla fino a 6,7, tremola fino a 10, si spegne verso 12, cade 13,3-16,7),
@@ -145,8 +145,16 @@ func next() -> void:
 		"scrigno": start_lanternaio()
 
 # ------------------------------------------------------------------ (b) la Stella, in primi piani
+var waiting_audio := false
 func start_star() -> void:
 	clear_stage()
+	# il montaggio va a tempo di musica: se il primo pacchetto audio non è ancora arrivato, lo si aspetta (al massimo 6 s)
+	if not Audio.ready_for("momento_stella") and not waiting_audio:
+		waiting_audio = true
+		var t0 := Time.get_ticks_msec()
+		while not Audio.ready_for("momento_stella") and Time.get_ticks_msec() - t0 < 6000:
+			await get_tree().create_timer(0.2).timeout
+	if phase != "storia": return
 	phase = "stella"; t = 0.0
 	Audio.music_once("momento_stella")
 
@@ -314,7 +322,8 @@ func show_tower(title: String, sub: String) -> void:
 func skip() -> void:
 	match phase:
 		"storia", "stella", "storia2":
-			skipped = true; to_choice()
+			# solo fino alla scelta: la scena del Lanternaio spiega dove andare (decisione del producer, 16/12)
+			to_choice()
 		"scrigno", "lanternaio":
 			skipped = true; go()
 

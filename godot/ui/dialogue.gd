@@ -3,7 +3,7 @@ extends Control
 # Riquadro di dialogo. say(lines, done): ogni riga è {who, text} oppure {choices: [{text, action, reply}]}.
 # who vuoto = voce narrante, in corsivo e senza ritratto. Tocca ovunque o premi Spazio per andare avanti:
 # il primo tocco completa la riga, il secondo passa alla battuta dopo.
-# Le scelte (fino a cinque) sono tasti d'oro dentro il riquadro, uno per riga; una scelta con "spent": true
+# Le scelte (fino a sette, in due colonne se non stanno in altezza) sono tasti d'oro dentro il riquadro, uno per riga; una scelta con "spent": true
 # (domanda già fatta) resta al suo posto, spenta e non si tocca.
 # Una scelta con "silent": true è il «resta in silenzio»: l'Apprendista non dice niente.
 #
@@ -66,7 +66,7 @@ func _init() -> void:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; add_child(body)
 	cont = TextureRect.new(); cont_at = AtlasTexture.new(); cont_at.atlas = Game.tex("ui/dialogo/continua"); cont_at.region = Rect2(0, 0, 14, 12)
 	cont.texture = cont_at; cont.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; cont.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(cont)
-	for k in 5:
+	for k in 7:
 		var b := Kit.button("", choose.bind(k), 200, 52, 20)
 		b.visible = false; add_child(b); opts.append(b)
 	resized.connect(_layout)
@@ -129,6 +129,21 @@ func _layout() -> void:
 		var w := clampf(ceilf(wtxt) + 40.0, 160.0 if small else 200.0, tw)
 		var h := opt_h if wtxt + 40.0 <= w else opt_h + line_h
 		sizes.append(Vector2(w, h)); choices_h += h + (6.0 if small else 8.0)
+	# troppe scelte per l'altezza dello schermo (telefono orizzontale, menu lunghi): due colonne
+	var cols := 1
+	var room := Hp - sb - margin - 24.0 - (94.0 if tall else 70.0) - 30.0 - (lines_n * line_h if full != "" else 0.0) - (72.0 * ps * 0.6 if tall else 20.0)
+	if choosing.size() > 3 and choices_h > room:
+		cols = 2
+		var cw := floorf((tw - 8.0) / 2.0)
+		choices_h = 0.0
+		for k in sizes.size():
+			sizes[k] = Vector2(cw, opt_h if sizes[k].x <= cw else opt_h + line_h)
+		for r in range(0, sizes.size(), 2):
+			var hh: float = sizes[r].y
+			if r + 1 < sizes.size(): hh = maxf(hh, sizes[r + 1].y)
+			sizes[r].y = hh
+			if r + 1 < sizes.size(): sizes[r + 1].y = hh
+			choices_h += hh + (6.0 if small else 8.0)
 	if tall:
 		ty = 94.0 if not narr else 34.0
 		if not narr: ty = maxf(ty, 72.0 * ps * 0.4 + 16.0)   # sotto il ritratto che sporge dal riquadro
@@ -167,11 +182,21 @@ func _layout() -> void:
 	_art(cont, bx + bw - 26.0 - 28.0, by + bh - 22.0 - 24.0, 14, 12, 2.0)
 	# le scelte: tasti d'oro dentro il riquadro, uno per riga, sotto il testo
 	var y := by + ty + (lines_n * line_h if full != "" else 0.0) + 8.0
+	var y0 := y
 	for k in choosing.size():
 		var b: Button = opts[k]
+		# su una riga sola niente a capo: un'etichetta che va a capo da sola cresce e scivola sotto il bordo del tasto
+		var bl: Label = b.get_node("lbl")
+		bl.autowrap_mode = TextServer.AUTOWRAP_OFF if sizes[k].y <= opt_h else TextServer.AUTOWRAP_WORD_SMART
+		bl.size = Vector2.ZERO
 		Kit.resize_button(b, sizes[k].x * P, sizes[k].y * P)
-		b.position = Kit.uv(tx * P, y * P)
-		y += sizes[k].y + (6.0 if small else 8.0)
+		if cols == 2:
+			var yy := y0
+			for r in range(0, k - k % 2, 2): yy += sizes[r].y + (6.0 if small else 8.0)
+			b.position = Kit.uv((tx + (k % 2) * (sizes[k].x + 8.0)) * P, yy * P)
+		else:
+			b.position = Kit.uv(tx * P, y * P)
+			y += sizes[k].y + (6.0 if small else 8.0)
 	_art(veil, 0, Hp * 0.55, Wp, Hp * 0.45, 1.0)
 
 var pending: Array = []   # dialoghi arrivati mentre un altro era aperto: in fila, nessuno si perde
@@ -251,6 +276,7 @@ func ask(ch: Array) -> void:
 			var spent: bool = ch[k].get("spent", false)
 			opts[k].disabled = spent; opts[k].modulate.a = 0.4 if spent else 1.0
 	_layout()
+	call_deferred("_layout")   # le etichette dei tasti si rimisurano al frame dopo: secondo passaggio
 
 func choose(k: int) -> void:
 	if k >= choosing.size(): return
@@ -277,6 +303,7 @@ func close() -> void:
 func _gui_input(e: InputEvent) -> void:
 	if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		if choosing.is_empty(): advance()
+		elif choosing.size() == 1: choose(0)   # una sola scelta: un tocco ovunque la conferma, nessuno resta bloccato
 		accept_event()
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -288,3 +315,5 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.keycode == KEY_3: choose(2); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_4: choose(3); get_viewport().set_input_as_handled()
 		elif e.keycode == KEY_5: choose(4); get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_6: choose(5); get_viewport().set_input_as_handled()
+		elif e.keycode == KEY_7: choose(6); get_viewport().set_input_as_handled()

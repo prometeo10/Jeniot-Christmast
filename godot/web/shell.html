@@ -48,6 +48,27 @@ body { color: #e8edf4; background-color: #05080f; overflow: hidden; touch-action
 		<script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+// Audio su iPhone e iPad (Safari e Chrome, tutti WebKit): il contesto audio nasce sospeso e va ripreso
+// a ogni gesto finché non suona; un audio HTML muto in loop porta la sessione in "playback", così si sente
+// anche con il silenzioso o con la modalità silenziosa dell'iPad.
+(function () {
+	const ctxs = [];
+	const A = window.AudioContext || window.webkitAudioContext;
+	if (A) {
+		const W = function (...a) { const c = new A(...a); ctxs.push(c); return c; };
+		W.prototype = A.prototype;
+		window.AudioContext = W; window.webkitAudioContext = W;
+	}
+	const muto = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');
+	muto.loop = true; muto.setAttribute('playsinline', '');
+	const sblocca = () => {
+		try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+		if (muto.paused) muto.play().catch(() => {});
+		for (const c of ctxs) if (c.state !== 'running') c.resume().catch(() => {});
+	};
+	for (const ev of ['touchstart', 'touchend', 'pointerup', 'mousedown', 'keydown']) document.addEventListener(ev, sblocca, { capture: true, passive: true });
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) sblocca(); });
+})();
 const engine = new Engine(GODOT_CONFIG);
 
 (function () {

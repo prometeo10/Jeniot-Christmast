@@ -203,7 +203,7 @@ func _gui_input(e: InputEvent) -> void:
 				if i == 2: hint.text = "Hai guardato."; Audio.sfx("sfx_raccolta"); _later(0.6)
 				else:
 					errors += 1
-					hint.text = ["Guarda meglio.", "Meglio di così.", "Guarda gli spazi, non le lettere."][mini(errors - 1, 2)]
+					hint.text = ["Guarda meglio.", "No. E l'hai detto con sicurezza, che è peggio.", "Gli spazi. Le lettere le guardano tutti: per questo siamo messi così."][mini(errors - 1, 2)]
 					hint.add_theme_color_override("font_color", Game.GOLD)
 					var tw := create_tween(); var x0: float = nodes.img.position.x
 					tw.tween_property(nodes.img, "position:x", x0 + 8, 0.05); tw.tween_property(nodes.img, "position:x", x0, 0.05)

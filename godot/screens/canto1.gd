@@ -269,7 +269,7 @@ func make_targets() -> void:
 	add.call({"id": "sibilla", "pos": at([12, 21]), "reach": 1.2, "label": "Ascolta", "act": talk_sibilla})
 	add.call({"id": "toppa", "pos": at(C.toppa), "reach": 1.5, "priority": true, "label": "Parla", "act": talk_toppa})
 	add.call({"id": "grazio", "pos": at(C.grazio), "label": "Parla", "on": func(): return grazio != null, "act": talk_grazio})
-	add.call({"id": "finestra", "pos": at(C.stendardi_sala) + Vector3(0, 0, 0.4), "label": "Guarda", "on": func(): return grazio != null and flags.has("grazio_visto"), "act": banners})
+	add.call({"id": "finestra", "pos": at(C.stendardi_sala) + Vector3(0, 0, 0.4), "label": "Guarda", "on": func(): return grazio != null and flags.has("grazio_sfida"), "act": banners})
 	add.call({"id": "scivolo", "pos": at(L.slide.da), "reach": 1.2, "priority": true, "label": "Scivola", "on": func(): return "grazio" in Run.party and sliding < 0, "act": slide})
 	add.call({"id": "registro", "pos": at(C.registro), "label": func(): return "Leggi" if lens() else "Guarda", "act": registro})
 	add.call({"id": "tavola", "pos": at(C.tavola) + Vector3(0, 0, 0.2), "label": func(): return "Raccogli" if lens() else "Guarda", "on": func(): return not inv.has("tavola_di_legno"), "act": take_tavola})
@@ -484,14 +484,46 @@ func talk_sibilla() -> void:
 			later(0.4, func(): bubbles.pop(lanternaio, "Ha ragione. Infatti nessuno l'ascolta.", "lanternaio")))
 
 # ------------------------------------------------------------------ 11. Ser Grazio
+# Copione v4, ordine di Marco (16/12, 9:39): incontro, presentazione, menu di domande, sfida degli stendardi,
+# reclutamento (dialoghi/grazio-canto-1-motore.md). Il Lanternaio qui non c'è: è sulla Vedetta.
+const GRAZIO_Q := [
+	["fai", "Cosa fai quassù?", "Scrivo il regno. Gli altri lo gridano.", "Ogni insegna qui l'ho disegnata io. Se nessuno lo nota, ho lavorato bene."],
+	["stendardi", "Cos'hanno gli stendardi?", "Undici parole, tutte in grassetto. Quando tutto grida, non si sente niente.", "Una cosa importante per stendardo. Le altre in piccolo. Si chiama gerarchia."],
+	["nome", "Perché ti chiamano Grazio?", "Per le grazie: i piedini delle lettere. Le tengono in piedi, come certa gente.", "I capi le vogliono togliere, «più moderno». Poi si chiedono perché crolla tutto."],
+	["lanternaio", "Com'è lavorare col Lanternaio?", "Mi chiede «più grande». Poi «in grassetto». Poi «più grande e in grassetto».", "Il guaio è che sul resto ha ragione. Sulla tipografia, mai."],
+	["toppa", "E Mastro Toppa?", "Le sue macchine sono brutte e funzionano. Le scritte dei capi, il contrario.", "Se mi chiamava prima, il Congegno aveva un'insegna. E un piano in meno."],
+	["scrivere", "Come si scrive bene?", "Togli parole finché fa male. Poi togline un'altra.", "Poi lascia bianco intorno. Il bianco non costa niente: per questo i capi lo riempiono."],
+]
+
 func talk_grazio() -> void:
-	if flags.has("grazio_visto"):
-		say([w("grazio", "Guarda gli spazi, non le lettere.")], banners); return
+	if flags.has("grazio_sfida"):
+		say([w("grazio", "Guarda meglio.")], banners); return
+	if flags.has("grazio_visto"): return grazio_menu()
 	flags["grazio_visto"] = true
-	say([n("La Sala della Lanterna. L'unico posto ordinato e silenzioso della Cittadella."),
-		w("grazio", "Non scendo per quelle scale. Non con quegli stendardi."),
-		w("grazio", "Da questa finestra se ne vedono cinque. Uno ha gli spazi sbagliati. Si vede, se guardi."),
-		w("grazio", "Trovalo, e vengo con te.")], func(): gain_xp(Party.XP.talk, "ascolto"); banners())
+	say([w("grazio", "Non scendo per quelle scale. Non con quegli stendardi."),
+		w("grazio", "Ser Grazio, Maestro delle Lettere. Insegne, sigilli, stendardi: le scritte del regno.")], func():
+		gain_xp(Party.XP.talk, "ascolto"); grazio_menu())
+
+func grazio_menu() -> void:
+	var ch := [{"text": "Vieni con me?", "action": "vieni", "reply": []}]
+	for q in GRAZIO_Q:
+		ch.append({"text": q[1], "action": q[0], "spent": talked.has("grazio_" + q[0]), "reply": [w("grazio", q[2]), w("grazio", q[3])]})
+	var shown := Time.get_ticks_msec()
+	counts["grazio_menu"] = shown
+	later(14.0, func():
+		if grazio and int(counts.get("grazio_menu", 0)) == shown and dlg.is_open and not dlg.choosing.is_empty():
+			bubbles.pop(grazio, "Allora? Vieni, o devo spaziare anche l'attesa?", "grazio"))
+	say([{"choices": ch}], func(a):
+		counts["grazio_menu"] = 0
+		if a == "vieni":
+			grazio_sfida(); return
+		if a != "": talked["grazio_" + a] = true
+		grazio_menu())
+
+func grazio_sfida() -> void:
+	flags["grazio_sfida"] = true
+	say([w("grazio", "Da qui se ne vedono cinque. Uno ha gli spazi sbagliati. Gli altri quattro anche, ma meno."),
+		w("grazio", "Trovalo e vengo con te. Se non lo trovi, scendo a correggerli tutti. Ci vediamo a Pasqua.")], banners)
 
 func banners() -> void:
 	var gm := Gesto.new("stendardi"); overlay(gm)
@@ -499,21 +531,26 @@ func banners() -> void:
 
 func grazio_joins() -> void:
 	scripted = true
-	lanternaio.position = at(C.grazio) + Vector3(-1.4, 0, 0.6)
-	say([w("grazio", "Hai guardato."), w("lanternaio", "Firma qui, già che ci sei."),
-		{"choices": [{"text": "(Porgi lo Scrigno a Ser Grazio)", "silent": true, "reply": [n("Ser Grazio guarda il sigillo dello Scrigno."), w("grazio", "Quelle le ho incise io.")]}]},
-		w("grazio", "Io non firmo."), n("Tira fuori un tipometro d'ottone e misura il foglio."), n("..."),
-		w("grazio", "Ma vengo. Le misure tornano."), n("Guarda il marsupio. Non dice niente."),
+	say([w("grazio", "Hai guardato."), w("grazio", g("Sei il secondo nella storia. Il primo ero io.", "Sei la seconda nella storia. La prima ero io.")),
+		n("Gli porgi il foglio della Compagnia."),
+		w("grazio", "Chi ti manda? Il Lanternaio. È in ritardo anche per mandare la gente."),
+		n("Vede lo Scrigno nel marsupio, e il sigillo."),
+		w("grazio", "Quelle le ho incise io. L'unica cosa dritta della Cittadella."),
+		w("grazio", "Io non firmo. Disegno le firme degli altri: la mia verrebbe troppo bella."),
+		n("Tira fuori un tipometro d'ottone e lo appoggia sul foglio. Corpo, interlinea."),
+		w("grazio", "Ma vengo. Le misure tornano."), w("grazio", "Interlinea onesta. Rara."),
+		w("grazio", "Il foglio però lo rifacciamo. Margini da principianti."),
+		n("Guarda il marsupio. Non dice niente."),
 		w("grazio", "Le scale si scendono una riga alla volta. Dal bordo, non prima.")], func():
 		scripted = false
+		flags.erase("grazio_sfida")
 		Run.recruit("grazio"); ritratto("grazio_unito")
 		Audio.sfx("motivo_grazio")
 		world.remove(grazio); grazio = null
 		sync_followers()
 		gain_xp(Party.XP.recruit, "Ser Grazio")
-		place_lanternaio()
-		Run.note("Ser Grazio si è unito. Non firma niente, ma ha misurato il foglio: le misure tornano.")
-		toast("Ser Grazio si unisce", "Ti insegna Guarda meglio e Una riga alla volta: tocca il suo ritratto, o premi Q.")
+		Run.note("Ser Grazio, Maestro delle Lettere, si è unito. Non firma niente, ma ha misurato il foglio: le misure tornano.")
+		toast("Ser Grazio si unisce", "Ser Grazio ti insegna Guarda meglio e Una riga alla volta: tocca il suo ritratto, o premi Q.")
 		later(4.2, func(): toast("Lo stendardo Vigilia", "Dalla finestra della Sala si scende in piazza scivolando. Tocca Scivola."))
 		refresh_party(); set_objective(objective_text()); save())
 

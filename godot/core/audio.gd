@@ -42,8 +42,10 @@ func _fetch_pack() -> void:
 		req.queue_free()
 		if result == HTTPRequest.RESULT_SUCCESS and code == 200 and ProjectSettings.load_resource_pack("user://" + name):
 			cache.clear()
+			# il brano chiesto prima che il pacchetto arrivasse: se è in loop riparte (anche la scelta dell'eroe)
 			var st := state; state = ""
-			if st != "" and not st.begins_with("momento_"): music(st)
+			if st != "" and not once: music(st)
+			else: state = st
 			_fetch_pack()
 		else: push_warning("Audio non caricato: %s (%d, %d)" % [name, result, code]))
 	req.request(str(JavaScriptBridge.eval("new URL('%s', location.href).href" % name)))
@@ -73,8 +75,14 @@ func stream(name: String, loop := false) -> AudioStream:
 	return s
 
 # stato musicale: incrocio di due secondi; keep_pos tiene la posizione (le tre altezze della scala)
+var once := false   # lo stato attuale è un brano da una volta sola (music_once)
+
+# il brano c'è già (i pacchetti audio arrivano dopo l'avvio)
+func ready_for(name: String) -> bool: return ResourceLoader.exists("res://audio/%s.ogg" % name)
+
 func music(name: String, keep_pos := false, start_at := 0.0) -> void:
 	if name == state: return
+	once = false
 	var s := stream(name, true)
 	var old := players[cur]
 	var pos := old.get_playback_position() if keep_pos and old.playing else start_at
@@ -91,7 +99,7 @@ func stop_music() -> void: music("")
 
 # un brano che si suona una volta sola sul bus della musica (la caduta, il finale): ferma lo stato di zona
 func music_once(name: String) -> void:
-	state = name
+	state = name; once = true
 	var s := stream(name)
 	var old := players[cur]
 	cur = 1 - cur
