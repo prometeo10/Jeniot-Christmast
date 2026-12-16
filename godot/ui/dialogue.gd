@@ -115,11 +115,24 @@ func _layout() -> void:
 	body.text = full
 	body.size = Kit.uv(tw * P, 10)
 	var lines_n := maxi(1, body.get_line_count())
+	# le scelte: misurate prima, così il riquadro le contiene tutte (QA P1-1: sul telefono verticale
+	# "Vado." finiva fuori schermo). Sul telefono tasti più bassi e testo più piccolo.
+	var opt_pt := 16.0 if small else 20.0
+	var opt_h := 44.0 if small else 56.0
+	var ptpx := Kit.u(P)                                       # pixel veri per punto
+	var sizes := []
 	var choices_h := 0.0
-	for k in choosing.size(): choices_h += (52.0 if small else 56.0) + 8.0
+	for k in choosing.size():
+		var lbl: Label = opts[k].get_node("lbl")
+		lbl.add_theme_font_size_override("font_size", Kit.fs(opt_pt)); lbl.set_meta("pt", opt_pt)
+		var wtxt := Game.cinzel.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(opt_pt)).x / ptpx
+		var w := clampf(ceilf(wtxt) + 40.0, 160.0 if small else 200.0, tw)
+		var h := opt_h if wtxt + 40.0 <= w else opt_h + line_h
+		sizes.append(Vector2(w, h)); choices_h += h + (6.0 if small else 8.0)
 	if tall:
 		ty = 94.0 if not narr else 34.0
-		bh = ty + lines_n * line_h + 30.0 + choices_h
+		if not narr: ty = maxf(ty, 72.0 * ps * 0.4 + 16.0)   # sotto il ritratto che sporge dal riquadro
+		bh = ty + (lines_n * line_h if full != "" else 0.0) + 30.0 + choices_h
 		bh = maxf(bh, 200.0 if small else 268.0)
 	else:
 		ty = 70.0 if not narr else 34.0
@@ -156,13 +169,9 @@ func _layout() -> void:
 	var y := by + ty + (lines_n * line_h if full != "" else 0.0) + 8.0
 	for k in choosing.size():
 		var b: Button = opts[k]
-		var lbl: Label = b.get_node("lbl")
-		var wtxt := Game.cinzel.get_string_size(lbl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, Kit.fs(20)).x / P
-		var w := clampf(ceilf(wtxt) + 48.0, 200.0, tw)
-		var h := (52.0 if small else 56.0) if wtxt + 48.0 <= w else 84.0
-		Kit.resize_button(b, w * P, h * P)
+		Kit.resize_button(b, sizes[k].x * P, sizes[k].y * P)
 		b.position = Kit.uv(tx * P, y * P)
-		y += h + 8.0
+		y += sizes[k].y + (6.0 if small else 8.0)
 	_art(veil, 0, Hp * 0.55, Wp, Hp * 0.45, 1.0)
 
 var pending: Array = []   # dialoghi arrivati mentre un altro era aperto: in fila, nessuno si perde

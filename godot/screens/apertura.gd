@@ -278,11 +278,12 @@ func menu() -> void:
 	if phase != "lanternaio": return
 	set_shot("06_lanternaio"); tower.hide_name()
 	var ch := []
-	for q in questions():
-		ch.append({"text": q.text, "action": q.id, "reply": q.reply, "spent": q.id in asked})
 	var ready := true
 	for id in NEEDED: if not id in asked: ready = false
+	# «Vado.» in cima alla lista, appena c'è (QA P1-1)
 	if ready: ch.append({"text": "Vado.", "action": "vado", "reply": closing()})
+	for q in questions():
+		ch.append({"text": q.text, "action": q.id, "reply": q.reply, "spent": q.id in asked})
 	dlg.say([{"choices": ch}], answered)
 
 func answered(action: String) -> void:
