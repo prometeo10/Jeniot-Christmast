@@ -301,6 +301,7 @@ func close() -> void:
 		say(nx[0], nx[1])
 
 func _gui_input(e: InputEvent) -> void:
+	if Kit.emulated(e): accept_event(); return
 	if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		if choosing.is_empty(): advance()
 		elif choosing.size() == 1: choose(0)   # una sola scelta: un tocco ovunque la conferma, nessuno resta bloccato

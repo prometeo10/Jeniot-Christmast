@@ -287,7 +287,7 @@ func _pick(p: Vector2) -> int:
 	return best
 
 func _board_input(e: InputEvent) -> void:
-	if ended: return
+	if ended or Kit.emulated(e): return
 	if e is InputEventMouseMotion or e is InputEventScreenDrag: hover = _pick(e.position)
 	var released: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed) or (e is InputEventScreenTouch and not e.pressed)
 	var pressed: bool = (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or (e is InputEventScreenTouch and e.pressed)
@@ -471,13 +471,19 @@ func _draw_board() -> void:
 
 # ------------------------------------------------------------------ prove (?banco)
 func state_str() -> String:
-	return "%s saved=%d t=%d left=%s over=%s ended=%s" % [lid(), sim.saved(), sim.t, JSON.stringify(sim.left), sim.over, ended]
+	var wk := []   # omini che camminano, in punti CSS (1 unità della Folla = 1 punto CSS, vedi _fit)
+	for w in sim.walkers:
+		if w.st == "walk":
+			var q := _cell_to_ui(Vector2(w.x + 0.5, w.y + 0.4)) * scale
+			wk.append([w.i, int(q.x), int(q.y)])
+	return "%s saved=%d t=%d left=%s queued=%d paused=%s sel=%s over=%s ended=%s wk=%s" % [lid(), sim.saved(), sim.t, JSON.stringify(sim.left), sim.queued.size(), paused, selected, sim.over, ended, JSON.stringify(wk)]
 
 func test_cmd(a: Array) -> void:
 	match a[0]:
 		"give": _give(int(a[1]))
 		"sel": _select(a[1])
 		"fast": fast = true
+		"pause": paused = true; _refresh()
 		"next": _next()
 		"restart": _restart()
 		"level": _start_level(clampi(int(a[1]), 0, order.size() - 1))

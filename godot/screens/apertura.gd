@@ -351,6 +351,7 @@ func go() -> void:
 # ------------------------------------------------------------------ comandi
 func _gui_input(e: InputEvent) -> void:
 	if phase in ["scelta", "lanternaio", "via"]: return
+	if Kit.emulated(e): accept_event(); return
 	if (e is InputEventScreenTouch and not e.pressed) or (e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT):
 		next(); accept_event()
 

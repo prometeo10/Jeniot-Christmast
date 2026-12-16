@@ -179,6 +179,7 @@ func _process(dt: float) -> void:
 				nodes.legs.modulate.a = minf(0.6, nodes.legs.modulate.a + dt * 0.5)
 
 func _gui_input(e: InputEvent) -> void:
+	if Kit.emulated(e): accept_event(); return
 	var p := Vector2.ZERO; var pressed := false; var released := false; var moved := false
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT: p = e.position; pressed = e.pressed; released = not e.pressed
 	elif e is InputEventMouseMotion: p = e.position; moved = true

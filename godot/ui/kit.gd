@@ -26,6 +26,11 @@ static var dpr := 1.0
 static var phys := Vector2(540, 960)
 static var safe := [0.0, 0.0, 0.0, 0.0]   # margini sicuri (notch), in pixel disegnati: sinistra, alto, destra, basso
 
+# Ogni tocco arriva due volte: il tocco vero e il clic che Godot ne ricava (e, col mouse, il contrario).
+# Chi legge a mano clic e tocchi scarta la copia emulata, altrimenti un tocco vale doppio.
+static func emulated(e: InputEvent) -> bool:
+	return e.device == InputEvent.DEVICE_ID_EMULATION
+
 static func measure(vp: Viewport) -> void:
 	ft = vp.get_final_transform().get_scale().x
 	phys = Vector2(vp.get_visible_rect().size) * ft

@@ -22,6 +22,8 @@ var layer: CanvasLayer
 var busy := false
 
 func _ready() -> void:
+	# nessun tasto tiene il focus: altrimenti dopo un clic sul Diario ogni Spazio o Invio lo riapre
+	get_tree().node_added.connect(func(n: Node): if n is BaseButton: (n as BaseButton).focus_mode = Control.FOCUS_NONE)
 	cinzel = load("res://fonts/cinzel-latin-700-normal.woff2")
 	cinzel6 = load("res://fonts/cinzel-latin-600-normal.woff2")
 	inter = load("res://fonts/inter-latin-400-normal.woff2")

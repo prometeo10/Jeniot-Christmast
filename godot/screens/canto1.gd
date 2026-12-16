@@ -1965,7 +1965,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_Q:
 				if Run.party.size() > 1 and not busy():
 					var pp: Array = Run.party; lead_with(pp[(pp.find(Run.active) + 1) % pp.size()])
-			KEY_I, KEY_TAB, KEY_ESCAPE: open_diary()
+			KEY_I: open_diary()   # solo I: Esc e Tab si premono per altro e il Diario si apriva da solo
 	if e is InputEventScreenTouch:
 		if e.pressed and touch_id == -1 and not busy():
 			touch_id = e.index; touch_from = e.position; touch_t = Time.get_ticks_msec(); touch_moved = false
@@ -1978,8 +1978,9 @@ func _unhandled_input(e: InputEvent) -> void:
 			touch_moved = true; path.clear()
 			joy_base.position = touch_from - joy_base.size / 2; joy_base.visible = true
 		if touch_moved: move = d.normalized() * min(1.0, d.length() / 54.0) if d.length() > 8 else Vector2.ZERO
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and not DisplayServer.is_touchscreen_available():
-		tap(e.position)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed and not DisplayServer.is_touchscreen_available() and not Kit.emulated(e) \
+			and not ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false):
+		tap(e.position)   # col mouse il tocco emulato fa già il suo giro qui sopra
 
 # ------------------------------------------------------------------ banco di prova (solo con ?banco)
 var _js_cb
