@@ -263,7 +263,7 @@ func questions() -> Array:
 		{"id": "dove", "text": "Dove devo portarlo?", "reply": [
 			L("La prima è questa, la terra dei Banditori. Vince chi grida più forte: i capi, di solito.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]})]},
 		{"id": "portone", "text": "Chi apre il portone?", "reply": [
-			L("Mastro Toppa, là sotto. Fa prodigi su ordinazione. L'ordine arriva sempre per ieri.", "08_toppa_portone", {"then": ["10_toppa_volto", 1.6]}),
+			L("Mastro Toppa. Dietro il Congegno, davanti al portone. Lavora sempre per ieri.", "08_toppa_portone", {"then": ["10_toppa_volto", 1.6]}),
 			L(g("Da solo non lo smuovi. Ci vuole qualcuno che lui stia a sentire.", "Da sola non lo smuovi. Ci vuole qualcuno che lui stia a sentire."), "10_toppa_volto")]},
 		{"id": "perche", "text": "Perché proprio io?", "reply": [
 			L(g("Eri l'unico con le mani libere. Goditela, non dura.", "Eri l'unica con le mani libere. Goditela, non dura.")),

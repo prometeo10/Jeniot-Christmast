@@ -76,8 +76,8 @@ static func data() -> Dictionary:
 		"C": C,
 		"signora": {"at": P.signora.balcone, "talk_from": P.signora.si_parla_da, "elevation": float(P.signora.elevazione)},
 		"lanternaio": P.lanternaio,
-		# il momento di cuore: il cestino cala dal balcone a [12,14] e va portato a Toppa in [12,23]
-		"cestino": {"cala_a": [12, 14], "porta_a": [12, 23]},
+		# il momento di cuore: il cestino cala dal balcone a [12,14] e va portato a Toppa, dietro il Congegno davanti al portone
+		"cestino": {"cala_a": [12, 14], "porta_a": P.get("toppa", {}).get("casella", [12, 28])},
 		"slide": P.scivolo,
 		"photo": {},
 		# l'anello della Processione: le caselle p, in senso orario, a metà casella

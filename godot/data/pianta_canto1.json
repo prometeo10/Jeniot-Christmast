@@ -426,7 +426,7 @@
   ],
   "toppa": [
    12,
-   24
+   28
   ],
   "portone": [
    12,
@@ -462,9 +462,9 @@
   ],
   "nota": "il balcone sta sopra lo sbocco del Dritto: sotto si passa",
   "momento_di_cuore": {
-   "dove": "asse, fra il balcone [12,13] e il Congegno [12,24]",
+   "dove": "asse, fra il balcone [12,13] e Toppa [12,28]",
    "quando": "tappa 4 (2:45), dentro la tappa, senza tempo in piu",
-   "cosa": "la Signora cala un cestino con una corda dal balcone fino a [12,14]; l'Apprendista lo prende e lo porta a Toppa sotto il Congegno [12,23]",
+   "cosa": "la Signora cala un cestino con una corda dal balcone fino a [12,14]; l'Apprendista lo prende e lo porta a Toppa, gambe sotto il Congegno dal lato del portone [12,28]",
    "gesto": "prendere e portare (circa 15 s, sostituisce la camminata gia prevista sull'asse)",
    "battute": "in dialoghi/canto-1.md"
   }
@@ -489,8 +489,8 @@
   "l'archivio ha il ruolino delle Processioni (3,26), che allunga la finestra delle rotelle da 1,5 a 2 s. Minimo non e nel Canto I (decisione di Marco del 16/12): si incontra piu avanti, prima del Doge",
   "una sola salita obbligatoria: la scala del Curvo fino alla Sala; la scala dello Storto porta alla Vedetta ed e facoltativa",
   "il deposito del carillon e solo qui, nell'angolo sud-est",
-  "dietro il Congegno, riga 28, un passaggio porta al portone dai due corridoi di servizio",
-  "gesti (meccaniche, 'Un videogioco, non un racconto'): il timido [8,23] e la miccia [16,23] sono la coppia del sagrato; la scorciatoia dietro il Congegno si chiude con un braccio nuovo finche il puzzle non e risolto",
+  "dietro il Congegno, riga 28, il passaggio davanti al portone, dove spuntano le gambe di Toppa; ci si arriva dalle due corsie laterali",
+  "gesti (meccaniche, 'Un videogioco, non un racconto'): il timido [8,23] e la miccia [16,23] sono la coppia del sagrato; i bracci di Toppa tengono chiuso il portone (ai lati, [11,29] e [13,29]); la riga 28 resta libera",
   "16/12 mattina (feedback di Marco F1, F7, F8): tolti il Banditore, la foto ufficiale, l'inseguimento sul Dritto e il minigioco della caduta. Il Dritto e una discesa libera. La Banditrice del Curvo resta (sta ferma alla base del Curvo)"
  ],
  "nota_musica": "il campo musica e il nome esatto del file: sonoro/ogg/stato_<musica>.ogg, senza eccezioni",
@@ -527,7 +527,7 @@
    "testo": "Trova Mastro Toppa",
    "tipo": "principale",
    "da": "fine della scena del Lanternaio, Terrazza [12,4]",
-   "si_completa": "consegnando il cestino della Signora a Toppa, sotto il Congegno [12,23]; Toppa risponde 'Un attimo. Ci sono.' e non apre: senza aiuto non si va avanti"
+   "si_completa": "consegnando il cestino della Signora a Toppa, gambe sotto il Congegno dal lato del portone [12,28]; Toppa risponde 'Un attimo. Ci sono.' e non apre: senza aiuto non si va avanti"
   },
   {
    "testo": "Trova aiuto",
@@ -556,8 +556,33 @@
    "testo": "Aiuta la folla",
    "tipo": "principale",
    "da": "il dono pronto, portato a Toppa",
-   "si_completa": "puzzle risolto, Congegno [12,24]"
+   "si_completa": "puzzle risolto, da Toppa [12,28]"
   }
  ],
- "nota_obiettivi": "decisione di Marco del 16/12 alle 8:24: dopo l'intro ci sono due obiettivi in parallelo, Trova Mastro Toppa (principale) e Trova aiuto (secondario). Toppa si incontra quando si vuole, ma senza aiuto non apre. Vedetta, archivio, deposito e carillon restano facoltativi"
+ "nota_obiettivi": "decisione di Marco del 16/12 alle 8:24: dopo l'intro ci sono due obiettivi in parallelo, Trova Mastro Toppa (principale) e Trova aiuto (secondario). Toppa si incontra quando si vuole, ma senza aiuto non apre. Vedetta, archivio, deposito e carillon restano facoltativi",
+ "toppa": {
+  "casella": [
+   12,
+   28
+  ],
+  "si_parla_da": [
+   [
+    11,
+    28
+   ],
+   [
+    13,
+    28
+   ]
+  ],
+  "perche": "la camera guarda da sud: la faccia nord del Congegno (riga 24) e coperta dai tre piani e non si vede dalla piazza. Le gambe di Toppa spuntano dalla faccia SUD, verso la camera, davanti al portone [12,29], e li gli si parla",
+  "percorso": "dalla piazza, riga 24, si scende per una delle due corsie laterali del Congegno (colonne 7-8 o 16-17, righe 25-27) fino alla riga 28; la riga 28 resta tutta libera",
+  "bracci": "i bracci di Toppa NON stanno nella riga 28: si montano ai due lati del portone [11,29] e [13,29] e tengono chiuso solo il portone; si toccano ('Afferra') ma non bloccano nessun passaggio",
+  "guida": [
+   "dalla piazza si vedono una luce calda e le scintille che escono da sotto il Congegno sul lato del portone, e si sente un martelletto",
+   "un cavo a terra parte dallo sbocco del Dritto [12,14], gira intorno all'anello sul lato ovest e scende nella corsia [7,25]-[7,27] fino alle gambe: 'segui il cavo'",
+   "un portatore della Processione, finche Toppa non e trovato: 'Toppa? Dietro il Congegno, dal lato del portone. Si vedono le gambe.'",
+   "il Lanternaio: 'Toppa sta sotto il Congegno. Dal lato del portone.'"
+  ]
+ }
 }
