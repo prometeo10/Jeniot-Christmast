@@ -184,7 +184,7 @@ func add_fps_counter() -> void:
 	var cl := CanvasLayer.new(); cl.layer = 100; get_tree().root.add_child(cl)
 	var l := Label.new(); l.add_theme_color_override("font_color", Color("e8c872")); l.add_theme_font_size_override("font_size", 14)
 	l.add_theme_color_override("font_shadow_color", Color.BLACK); l.add_theme_constant_override("shadow_offset_y", 1)
-	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); l.offset_left = -90; l.offset_top = 70; l.offset_right = -8
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); l.offset_left = -110; l.offset_top = 90; l.offset_right = -12
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; cl.add_child(l)
 	var tm := Timer.new(); tm.wait_time = 0.5; tm.autostart = true; cl.add_child(tm)
 	tm.timeout.connect(func(): l.text = "%d fps" % Engine.get_frames_per_second())

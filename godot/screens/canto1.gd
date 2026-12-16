@@ -76,6 +76,7 @@ var area_lbl: Label
 var area_card: Cartiglio
 var clock_lbl: Label
 var objective: Label
+var obj_panel: Obiettivi
 var objective_help: Label   # la riga d'aiuto sotto l'obiettivo: dove andare, in parole (Marco 14:21)
 var obj_arrow: Polygon2D    # la freccia d'oro verso l'obiettivo, sul bordo dello schermo o sopra il punto
 var bag_btn: Button
@@ -437,7 +438,9 @@ func objective_help_text() -> String: return String(objective_goal().get("help",
 func update_obj_arrow() -> void:
 	var gl := objective_goal()
 	var ht := String(gl.get("help", "")) if objective.text != "" else ""
-	if objective_help.text != ht: objective_help.text = ht; objective_help.position.y = objective.position.y + objective.size.y + 2
+	if objective_help.text != ht:
+		objective_help.text = ht; objective_help.position.y = objective.position.y + objective.size.y + 2
+		obj_panel.set_goal(objective.text, ht, HELP2)
 	obj_arrow.visible = gl.has("at") and talked.has("intro") and not busy() and objective.text != ""
 	if not obj_arrow.visible: return
 	var gp: Vector3 = gl.at
@@ -1129,6 +1132,9 @@ func build_hud() -> void:
 	objective_help = Kit.text("", 14, Kit.BRASS, Game.serif_i, HORIZONTAL_ALIGNMENT_CENTER)
 	objective_help.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.07, 0.9)); objective_help.add_theme_constant_override("outline_size", 5)
 	objective_help.mouse_filter = Control.MOUSE_FILTER_IGNORE; hud.add_child(objective_help)
+	# il pannello della Grafica prende il posto della riga al centro; le due etichette restano come stato (banco)
+	objective.visible = false; objective_help.visible = false
+	obj_panel = Obiettivi.new(); hud.add_child(obj_panel)
 	obj_arrow = Polygon2D.new(); obj_arrow.polygon = PackedVector2Array([Vector2(14, 0), Vector2(-8, -10), Vector2(-3, 0), Vector2(-8, 10)])
 	obj_arrow.color = Color("e8c872"); obj_arrow.visible = false; hud.add_child(obj_arrow)
 	# a destra il Diario, un libro; il sigillo quando c'è una pagina nuova
@@ -1233,6 +1239,7 @@ func layout_hud() -> void:
 	Kit.place(lantern, sl + 12, st + 10, 48, 48)
 	Kit.place(flame, sl + 12 + 20, st + 10 + 17, 8, 12)
 	Kit.put(clock_lbl, sl + 64, st + 10, 70, 48)
+	obj_panel.position = Kit.uv(sl + 12, st + 10 + 48 + 8); obj_panel._build()
 	Kit.place(diary_icon, 0, 0, 48, 48); diary_icon.position = Vector2.ZERO
 	diary_btn.position = Kit.uv(W - sr - 12 - 48, st + 10); diary_btn.size = Kit.uv(48, 48)
 	Kit.place(diary_seal, 34, 6, 12, 12)
@@ -1398,6 +1405,9 @@ func set_objective(s: String) -> void:
 	objective_help.size = Vector2(objective_help.size.x, objective_help.get_minimum_size().y)
 	objective_help.position = Vector2(0, objective.position.y + objective.size.y + 2)
 	objective.modulate.a = 0.0; create_tween().tween_property(objective, "modulate:a", 1.0, 0.5)
+	obj_panel.set_goal(s, objective_help.text, HELP2)
+
+const HELP2 := "In cima al Curvo, a est. Si sale dalla porta d'argento."   # «Trova aiuto», l'obiettivo in parallelo
 
 func refresh_party() -> void:
 	for c in party_bar.get_children(): c.queue_free()
