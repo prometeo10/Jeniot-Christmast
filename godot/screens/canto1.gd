@@ -153,7 +153,14 @@ func _ready() -> void:
 	var m := RegEx.create_from_string("at=([0-9.]+),([0-9.]+)").search(q)
 	if m: hero.position = Vector3(float(m.get_string(1)), 0, float(m.get_string(2))); world.cam_look = hero.position
 	if q.contains("banco"): _test_api()
-	if q.contains("salta"):
+	# prove (solo con ?banco): ?puzzle=N apre la Folla della Vigilia al livello N, contato da 0 nell'ordine giocabile (senza Grazio niente 1b)
+	var mp := RegEx.create_from_string("puzzle=([0-9])").search(q)
+	if mp and q.contains("banco"):
+		var n := int(mp.get_string(1))
+		later(0.5, func():
+			start_puzzle()
+			for ch in get_children(): if ch is Folla and n > 0: ch.test_cmd(["level", str(n)]))
+	if q.contains("salta") or (mp and q.contains("banco")):
 		talked["intro"] = true; flags["piazza"] = true; flags["marsupio"] = true; flags["leggenda"] = true; chasing = false
 		place_lanternaio(); set_objective(objective_text()); refresh_bag(); return
 	if here.get("canto", 0) == 1: toast("Partita ripresa")

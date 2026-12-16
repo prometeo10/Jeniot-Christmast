@@ -455,6 +455,7 @@ func test_cmd(a: Array) -> void:
 		"fast": fast = true
 		"next": _next()
 		"restart": _restart()
+		"level": _start_level(clampi(int(a[1]), 0, order.size() - 1))
 		"auto":   # gioca il livello con il piano della soluzione (trig del simulatore)
 			var plans := {"1": [[7, 4, "taglia"], [11, 4, "scava"], [14, 8, "blocca"]], "1b": [[5, 5, "scala"]],
 				"2": [[7, 4, "taglia"], [10, 4, "scala"], [21, 1, "scava"]] if opts.get("grazio", false) else [[7, 4, "taglia"], [11, 7, "scava"], [8, 10, "blocca"]],
