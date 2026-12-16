@@ -268,11 +268,11 @@ func build_map() -> void:
 		fg.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; fg.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		fg.position = Vector3(f.at[0] + 0.5, f.y, f.at[1] + 0.5); fg.rotation.x = -PITCH; root3d.add_child(fg)
 
-# festoni (Grafica, 16/12): [x0, x1, z, "muro"|"corto"]; appesi fra due ganci con il bordo basso
+# festoni (Grafica, 16/12): [x0, x1, z, "muro"|"medio"|"corto"]; appesi fra due ganci con il bordo basso
 # sopra i 48 px del muro, così non coprono mai l'Apprendista. 3 fotogrammi a 2 fps (lampadine a turno).
 func build_festoons(list: Array) -> void:
 	for f in list:
-		var name: String = "festone_muro" if f[3] == "muro" else "festone_corto"
+		var name: String = "festone_" + str(f[3])
 		var sp := Sprite3D.new(); sp.texture = Game.tex(name); sp.hframes = 3
 		if sp.texture == null: continue
 		sp.pixel_size = 1.0 / PX; sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST

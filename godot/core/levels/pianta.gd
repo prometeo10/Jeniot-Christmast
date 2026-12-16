@@ -54,7 +54,7 @@ static func data() -> Dictionary:
 			"bracieri": [[4, 14], [1, 18]],
 			# festoni [x0, x1, z, tipo]: solo lungo i muri delle righe 14 e 24, mai sulla colonna 12 né sulle scale del Dritto.
 			# Riga 14: i muri nord della piazza e delle due ali. Riga 24: fra il muro e il Congegno, ai due lati del sagrato.
-			"festoni": [[6, 8, 14, "corto"], [17, 19, 14, "corto"], [3, 5, 14, "corto"], [20, 22, 14, "corto"],
+			"festoni": [[6, 9, 14, "medio"], [16, 19, 14, "medio"], [3, 5, 14, "corto"], [20, 22, 14, "corto"],
 				[7, 9, 25, "corto"], [16, 18, 25, "corto"]],
 			"foreground": [],
 		},
