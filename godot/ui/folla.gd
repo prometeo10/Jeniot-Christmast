@@ -459,7 +459,7 @@ func test_cmd(a: Array) -> void:
 		"auto":   # gioca il livello con il piano della soluzione (trig del simulatore)
 			var plans := {"1": [[7, 4, "taglia"], [11, 4, "scava"], [14, 8, "blocca"]], "1b": [[5, 5, "scala"]],
 				"2": [[7, 4, "taglia"], [10, 4, "scala"], [21, 1, "scava"]] if opts.get("grazio", false) else [[7, 4, "taglia"], [11, 7, "scava"], [8, 10, "blocca"]],
-				"3": [[7, 4, "taglia", 36], [12, 4, "scala"], [21, 1, "scava", 44]]}
+				"3": [[7, 4, "taglia", 36], [12, 4, "scala"], [21, 1, "scava", 44]] if opts.get("grazio", false) else [[7, 4, "taglia"], [11, 7, "scava"], [8, 10, "blocca"]]}
 			_restart()   # il piano vale dal primo passo
 			_auto = plans[lid()]; _auto_done = {}
 

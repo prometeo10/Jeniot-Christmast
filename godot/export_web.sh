@@ -11,4 +11,7 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 "$GODOT" --headless --export-release "Web" "$OUT/index.html"
 "$GODOT" --headless --export-pack "AudioCaduta" "$OUT/audio_caduta.pck"
 "$GODOT" --headless --export-pack "Audio" "$OUT/audio.pck"
+# la pagina d'attesa si porta dietro Stella e font: la cartella si può servire da sola
+mkdir -p "$OUT/shell"
+cp fonts/cinzel-latin-700-normal.woff2 fonts/inter-latin-400-italic.woff2 assets/stella_caduta.png "$OUT/shell/"
 ls -la "$OUT"

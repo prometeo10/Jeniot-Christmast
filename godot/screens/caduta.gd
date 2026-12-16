@@ -62,7 +62,7 @@ var slot := 0
 func setup(d: Dictionary) -> void: slot = int(d.get("slot", 0))
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bg := ColorRect.new(); bg.color = Game.INK; bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bg.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(bg)
 	rnd.seed = 4
 	for n in ["arena_terrazza", "apprendista_lui_inciampo", "apprendista_lei_inciampo", "apprendista_lui_presa", "apprendista_lei_presa",
@@ -350,7 +350,7 @@ func finish() -> void:
 		r.finished.connect(func(): Game.go("res://screens/canto1.gd", {"dalla_caduta": true, "presa": outcome})))
 
 # ------------------------------------------------------------------ comandi
-func _unhandled_input(e: InputEvent) -> void:
+func _input(e: InputEvent) -> void:
 	if phase == "scelta" and e is InputEventKey and e.pressed and not e.echo:
 		if e.keycode == KEY_LEFT: start_run("m")
 		elif e.keycode == KEY_RIGHT: start_run("f")

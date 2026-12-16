@@ -153,10 +153,14 @@ func _ready() -> void:
 	var m := RegEx.create_from_string("at=([0-9.]+),([0-9.]+)").search(q)
 	if m: hero.position = Vector3(float(m.get_string(1)), 0, float(m.get_string(2))); world.cam_look = hero.position
 	if q.contains("banco"): _test_api()
-	# prove (solo con ?banco): ?puzzle=N apre la Folla della Vigilia al livello N, contato da 0 nell'ordine giocabile (senza Grazio niente 1b)
+	_save_on_hide()
+	# prove (solo con ?banco): ?puzzle=N apre la Folla della Vigilia al livello N (0 = Prima sera, 1 = 1b, 2, 3), con Grazio in squadra
 	var mp := RegEx.create_from_string("puzzle=([0-9])").search(q)
 	if mp and q.contains("banco"):
 		var n := int(mp.get_string(1))
+		# come nel gioco vero: alla Folla si arriva sempre con Grazio e con il dono (4 livelli, 1b compreso)
+		if not "grazio" in Run.party: Run.recruit("grazio")
+		flags["dono"] = true
 		later(0.5, func():
 			start_puzzle()
 			for ch in get_children(): if ch is Folla and n > 0: ch.test_cmd(["level", str(n)]))
@@ -378,6 +382,7 @@ func edizione_buio() -> void:
 
 # ------------------------------------------------------------------ 7. Mastro Toppa
 func talk_toppa() -> void:
+	if flags.has("puzzle_fatto") or leaving: return   # nel finale Toppa non riapre la Folla
 	if flags.has("cestino_preso"): return give_cestino(true)
 	if flags.has("timido_segue"): return timido_scene()
 	var lead := []
@@ -400,6 +405,10 @@ func talk_toppa() -> void:
 	l2.append(w("toppa", bubbles.next_line("toppa", ["La serratura del portone l'ho fatta io. Vediamo se regge.",
 		"Ho fatto una macchina che compila il modulo. Adesso serve un modulo per la macchina.",
 		"C'è una cosa nel deposito. Non guardarla. Non è pronta."])))
+	if not flags.has("dono"):
+		# la Folla si apre solo dopo i sei obiettivi (meccaniche.md): prima Toppa rimanda all'obiettivo
+		l2.append(w("toppa", "Non ancora. Manca qualcosa. Lo vedi anche tu, in alto."))
+		say(l2); return
 	l2.append({"choices": [{"text": g("Sono pronto.", "Sono pronta."), "action": "puzzle", "reply": [w("toppa", "Ci sono.")]},
 		{"text": "Non ancora.", "reply": [w("toppa", "Un attimo, allora.")]},
 		{"text": "(Resta in silenzio)", "silent": true, "reply": [w("toppa", g("Non è pronto. Lo dico io per lui. Torna dopo.", "Non è pronta. Lo dico io per lei. Torna dopo."))]}]})
@@ -770,7 +779,7 @@ func live_scene() -> void:
 
 # ------------------------------------------------------------------ 16-18. il puzzle e il finale
 func start_puzzle() -> void:
-	if leaving: return
+	if leaving or flags.has("puzzle_fatto") or overlay_open: return
 	save()
 	set_objective("Aiuta la folla")
 	Audio.sfx("motivo_toppa")
@@ -978,12 +987,13 @@ func layout_hud() -> void:
 	Kit.put(area_lbl, sl + 12, st + 64, W - sl - sr - 24, Kit.pt(30))
 	# in basso a sinistra: marsupio e Scrigno
 	var by := H - sb - 16 - Kit.pt(16) - 56
-	bag_btn.position = Kit.uv(sl + 16, by); bag_btn.size = Kit.uv(56, 56)
+	var lw := maxf(76.0, Kit.pt(72))   # le etichette in punti veri: sul telefono in verticale sono più larghe
+	var bx := sl + maxf(16.0, lw / 2.0 - 28.0 + 8.0)   # l'etichetta MARSUPIO non tocca mai il bordo
+	bag_btn.position = Kit.uv(bx, by); bag_btn.size = Kit.uv(56, 56)
 	Kit.place(bag_btn.get_node("bg"), 0, 0, 56, 56); bag_btn.get_node("bg").position = Vector2.ZERO
 	var bi: TextureRect = bag_btn.get_node("ic"); bi.scale = Vector2.ONE * 2.0 * Kit.s(); bi.position = Kit.uv(6, 14); bi.size = Vector2(22, 14)
-	var lw := maxf(76.0, Kit.pt(72))   # le etichette in punti veri: sul telefono in verticale sono più larghe
-	Kit.put(bag_lbl, sl + 44 - lw / 2.0, by + 58, lw, Kit.pt(16))
-	var sx := sl + 16 + maxf(68.0, lw + 6.0)
+	Kit.put(bag_lbl, bx + 28 - lw / 2.0, by + 58, lw, Kit.pt(16))
+	var sx := bx + maxf(68.0, lw + 6.0)
 	Kit.place(scrigno_bg, sx, by, 56, 56)
 	scrigno_icon.scale = Vector2.ONE * 2.0 * Kit.s(); scrigno_icon.size = Vector2(24, 18); scrigno_icon.position = Kit.uv(sx + 4, by + 10)
 	scrigno_icon.pivot_offset = Vector2(12, 9)
@@ -991,7 +1001,9 @@ func layout_hud() -> void:
 	party_bar.position = Kit.uv(sl + 16, by - 12 - party_px()); party_bar.size = Kit.uv(200, party_px())
 	Kit.put(party_hint, sl + 16, by - 12 - party_px() - Kit.pt(18), 300, Kit.pt(16))
 	move_hint.position = Kit.uv(W / 2.0, H - sb - 130 - Kit.pt(60)) - Vector2(54, 0); move_hint.size = Vector2(108, 150)
-	move_hint_lbl.position = Vector2(54, 118) - Kit.uv(160, 0); move_hint_lbl.size = Kit.uv(320, Kit.pt(22))
+	move_hint_lbl.size = Kit.uv(320, Kit.pt(22))
+	# in verticale la riga va sopra il cerchio, così non copre le scritte di Marsupio e Scrigno
+	move_hint_lbl.position = (Vector2(54, -8) - Kit.uv(160, Kit.pt(22))) if H > W else (Vector2(54, 118) - Kit.uv(160, 0))
 	Kit.put(keys_hint, W - sr - 16 - 560, H - sb - 12 - Kit.pt(16), 560, Kit.pt(16))
 	if act_btn.visible: place_act_btn()
 	if bag_panel.visible: layout_bag()
@@ -1672,6 +1684,15 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # ------------------------------------------------------------------ banco di prova (solo con ?banco)
 var _js_cb
+# chiudere la scheda o passare a un'altra app salva subito (prima si perdeva fino a 8 s, e l'ora tornava indietro)
+var _hide_cb
+func _save_on_hide() -> void:
+	if not OS.has_feature("web"): return
+	_hide_cb = JavaScriptBridge.create_callback(func(_a): if not leaving: save())
+	var doc = JavaScriptBridge.get_interface("document"); var win = JavaScriptBridge.get_interface("window")
+	doc.addEventListener("visibilitychange", _hide_cb)
+	win.addEventListener("pagehide", _hide_cb)
+
 func _test_api() -> void:
 	_js_cb = JavaScriptBridge.create_callback(_test_cmd)
 	JavaScriptBridge.get_interface("window").gtest = _js_cb
