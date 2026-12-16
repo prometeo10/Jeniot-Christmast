@@ -548,7 +548,7 @@ func update_slide(dt: float) -> void:
 		sliding = -1.0
 		hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet"); hero.hframes = 6; hero.vframes = 3
 		hero.position = b
-		trail.clear()
+		trail.clear(); path.clear()
 		if not flags.has("foto"): start_photo()
 
 func start_photo() -> void:
@@ -1607,6 +1607,12 @@ func follow_path() -> Vector2:
 		return Vector2.ZERO
 	var nx: Vector3 = path[0]
 	var d := Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
+	if d.length() > 1.6:
+		# il percorso è stato calcolato da un'altra casella (per esempio a metà scivolo): lo si rifà da qui
+		var goal: Vector3 = path[path.size() - 1]
+		path = find_path(Vector2i(int(floor(hero.position.x)), int(floor(hero.position.z))), Vector2i(int(floor(goal.x)), int(floor(goal.z))))
+		if path.is_empty(): path_target = {}; return Vector2.ZERO
+		nx = path[0]; d = Vector2(nx.x - hero.position.x, nx.z - hero.position.z)
 	if d.length() < 0.12:
 		path.pop_front()
 		if path.is_empty(): path_target = {}; return Vector2.ZERO
@@ -1741,7 +1747,7 @@ func _test_cmd(args: Array) -> void:
 	var st := {"talked": talked.keys(), "flags": flags.keys(), "inv": inv.keys(), "party": Run.party, "busy": busy(),
 		"zone": zone_id, "pos": [snappedf(hero.position.x, 0.1), snappedf(hero.position.z, 0.1)], "near": nearest().get("id", ""), "targets": ts,
 		"chapter": Run.s.chapter, "xp": Run.s.xp, "choosing": dlg.is_open and not dlg.choosing.is_empty(), "gesto": gest,
-		"dlg": dlg.is_open, "line": dlg.full if dlg.is_open else "", "clock": clock_lbl.text, "objective": objective.text, "path": path.size(),
+		"dlg": dlg.is_open, "line": dlg.full if dlg.is_open else "", "clock": clock_lbl.text, "objective": objective.text, "path": path.size(), "dbg": [str(path[0]) if path.size() > 0 else "", blocked(hero.position.x, hero.position.z), frozen, chasing, sliding, move, overlay_open, busy()],
 		"music": Audio.state, "bowing": bowing, "photo": photo_t, "sliding": sliding, "albo": Run.s.albo, "name": Run.s.get("name", "")}
 	JavaScriptBridge.get_interface("window").gstate = JSON.stringify(st)
 
