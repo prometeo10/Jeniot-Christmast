@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bjwft0tcdu2j3"
-path="res://.godot/imported/03_folla_320.png-5700a4fb5d046db84cfdf0aaf826743b.ctex"
+uid="uid://qh88qg54t482"
+path="res://.godot/imported/a4_mani_piene_2_320.png-78503d4c1bc8da3441fba9f6c84fb87b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/03_folla_320.png"
-dest_files=["res://.godot/imported/03_folla_320.png-5700a4fb5d046db84cfdf0aaf826743b.ctex"]
+source_file="res://assets/intro/a4_mani_piene_2_320.png"
+dest_files=["res://.godot/imported/a4_mani_piene_2_320.png-78503d4c1bc8da3441fba9f6c84fb87b.ctex"]
 
 [params]
 

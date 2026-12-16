@@ -66,7 +66,7 @@ var short_arm := ""
 var music_hold := 0.0
 var step_t := 0.0
 var last_cell := Vector2i(-1, -1)
-const STEP_MAT := {"terrazza": "neve", "vedetta": "neve", "sala": "pietra", "scala_storto": "pietra", "scala_curvo": "pietra", "dritto": "cotto",
+const STEP_MAT := {"terrazza": "pietra", "vedetta": "pietra", "sala": "pietra", "scala_storto": "pietra", "scala_curvo": "pietra", "dritto": "cotto",
 	"piazza": "cotto", "laboratorio": "legno", "base_curvo": "pietra", "archivio": "legno", "deposito": "legno", "congegno": "cotto"}
 
 # interfaccia
@@ -143,7 +143,7 @@ func _ready() -> void:
 	world = World.new(L)
 	add_child(world)
 	populate(here)
-	snow_front = SnowFront.new(world); add_child(snow_front)
+	# niente neve davanti alla camera: scenario pulito (Marco, 16/12)
 	build_hud()
 	bubbles = Bubbles.new(world); add_child(bubbles)
 	dlg = DialogueBox.new(); add_child(dlg)
@@ -177,10 +177,10 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ popolare
 func populate(here: Dictionary) -> void:
-	var look := "apprendista_lei" if lei() else "apprendista_lui"
 	var start := at(L.start)
 	if here.get("canto", 0) == 1 and here.has("pos"): start = Vector3(here.pos[0], 0, here.pos[1])
-	hero = world.figure(look + "_sheet", start, 1.0, Vector2i(6, 3))
+	hero = world.figure(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet", start, 1.0, Vector2i(6, 3))
+	hero.texture = hero_sheet()
 	world.add_ghost(hero)
 	halo = world.glow(start + Vector3(0, 0.5, 0), Color("ffb45a"), 1.2, 0.5); halo.visible = false   # F2: niente alone sull'eroe
 	world.cam_look = start
@@ -248,8 +248,40 @@ func sync_followers() -> void:
 	for f in followers: world.remove(f)
 	followers = []
 	for id in Run.party:
-		if id == "tu": continue
-		followers.append(world.person(Party.HEROES[id].sprite, hero.position))
+		if id == Run.active: continue
+		var look: String = (("apprendista_lei" if lei() else "apprendista_lui") + "_24") if id == "tu" else Party.HEROES[id].sprite
+		followers.append(world.person(look, hero.position))
+
+# il foglio 6x3 (giù, su, lato; 2 respiro + 4 passi) di chi guida.
+# Per chi non ha ancora un foglio suo lo si ricava dal respiro: stessa posa, passo a sobbalzi.
+var sheets := {}
+func hero_sheet() -> Texture2D:
+	var id: String = Run.active
+	if id == "tu": return Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet")
+	var name: String = Party.HEROES[id].sprite
+	if ResourceLoader.exists("res://assets/%s_sheet.png" % name): return Game.tex(name + "_sheet")
+	if sheets.has(name): return sheets[name]
+	var idle := "res://assets/%s_idle.png" % name
+	var src: Image = (load(idle) as Texture2D).get_image() if ResourceLoader.exists(idle) else Game.tex(name).get_image()
+	src.convert(Image.FORMAT_RGBA8)
+	var fw := 24; var fh := 32
+	var nf := maxi(1, src.get_width() / fw)
+	var out := Image.create(fw * 6, fh * 3, false, Image.FORMAT_RGBA8)
+	for r in 3:
+		for c in 6:
+			var k: int = c % nf if c < 2 else 0
+			var dy: int = 0 if c < 2 else [0, -1, 0, -1][c - 2]
+			out.blit_rect(src, Rect2i(k * fw, 0, fw, fh), Vector2i(c * fw, r * fh + dy + (1 if c >= 2 else 0)))
+	sheets[name] = ImageTexture.create_from_image(out)
+	return sheets[name]
+
+# cambia chi guida: il personaggio sotto il dito diventa chi si è scelto, gli altri seguono
+func apply_leader() -> void:
+	if hero == null: return
+	hero.texture = hero_sheet(); hero.hframes = 6; hero.vframes = 3
+	for g in world.ghosts:
+		if g[0] == hero: g[1].texture = hero.texture; g[1].hframes = 6; g[1].vframes = 3; g[1].material_override.set_shader_parameter("texture_albedo", hero.texture)
+	sync_followers()
 
 # tutto ciò con cui si può interagire
 func make_targets() -> void:
@@ -276,13 +308,15 @@ func make_targets() -> void:
 	add.call({"id": "carillon", "pos": at(C.carillon), "label": "Guarda", "on": func(): return not flags.has("carillon"), "act": take_carillon})
 	add.call({"id": "signora", "pos": at(L.signora.talk_from), "reach": 1.3, "priority": true,
 		"label": func(): return "Dona" if flags.has("carillon") and not flags.has("carillon_dato") else "Parla",
-		"on": func(): return flags.has("piazza") and photo_t < 0, "act": talk_signora})
+		"on": func(): return flags.has("piazza") and photo_t < 0 and cestino == null, "act": talk_signora})   # col cestino appeso, il tocco va al cestino
 	add.call({"id": "carro", "fig": procession[0], "reach": 1.8, "priority": true, "label": "Prendi",
 		"on": func(): return not inv.has("rotelle") and bowing and bow_t <= grab_window() and photo_t < 0, "act": take_rotelle})
-	add.call({"id": "minimo", "fig": minimo, "label": "Parla", "on": func(): return minimo != null, "act": talk_minimo})
 	add.call({"id": "timido", "fig": timido, "label": "Parla", "on": func(): return timido != null and not flags.has("timido_segue"), "act": talk_timido})
-	add.call({"id": "cestino", "fig_fn": func(): return cestino, "label": "Prendi", "priority": true, "reach": 1.4,
-		"on": func(): return cestino != null and not dlg.is_open and cestino.position.y < 0.7, "act": take_cestino})
+	add.call({"id": "cestino", "fig_fn": func(): return cestino, "label": "Prendi", "priority": true, "reach": 2.2,
+		"on": func(): return cestino != null and cestino.position.y < 1.2, "act": take_cestino})
+	# i bracci che Toppa monta sulla scorciatoia: si vedono, si toccano, ma tengono (Marco 16/12: "devo afferrarlo")
+	add.call({"id": "braccio", "fig_fn": nearest_arm, "label": "Afferra", "reach": 2.4, "priority": true,
+		"on": func(): return not arms.is_empty() and not flags.has("puzzle_fatto"), "act": grab_arm})
 	add.call({"id": "miccia", "pos": at(C.miccia), "label": "Accendi", "on": func(): return flags.has("piazza"), "act": light_fuse})
 
 func lens() -> bool: return Run.active == "grazio"
@@ -316,7 +350,7 @@ func enter_piazza() -> void:
 	for b in banditori: b["walk_home"] = true
 	scripted = true
 	set_objective("")
-	bubbles.pop(signora, "Il Prodigio dell'anno. Uno a testa. Ve l'avevo detto che era utile.", "signora", 3.0)
+	bubbles.pop(signora, "Il Prodigio dell'anno. Uno a testa.", "signora", 3.0)
 	later(1.6, func():
 		var gm := Gesto.new("marsupio"); overlay(gm)
 		gm.done.connect(func(_r):
@@ -380,21 +414,28 @@ func talk_toppa() -> void:
 	var lead := []
 	if Run.active == "grazio" and not talked.has("grazio_congegno"):
 		talked["grazio_congegno"] = true
-		lead = [w("grazio", "Tre piani. Per una lanterna."), w("toppa", "Quattro, con la cantina."), w("grazio", "Mi gira la testa.")]
+		lead = [w("grazio", "Tre piani. Per una lanterna."), w("toppa", "Quattro, con la cantina."), w("grazio", "E nemmeno un'insegna.")]
 	if not talked.has("congegno"):
-		var l := [n("Il Congegno è alto tre piani e sigilla il portone. Da sotto spuntano due gambe, e il riflesso di due lenti spesse.")]
+		var l := [n("Un Congegno alto tre piani sigilla il portone. Da sotto: due gambe e due lenti spesse.")]
 		l.append_array(lead)
 		l.append_array([w("toppa", "Un attimo. Ci sono."),
-			{"choices": [{"text": "Ti serve una mano?", "reply": [w("toppa", "Come la vedi?"), n("Non aspetta la risposta.")]},
-				{"text": "Basterebbe aprire il portone.", "reply": [w("toppa", "Aprirlo? Me lo costruisco.")]},
+			{"choices": [{"text": "Mi apri il portone?", "reply": [w("toppa", "Aprirlo? Me lo costruisco.")]},
+				{"text": "Ti serve una mano?", "reply": [w("toppa", "Come la vedi?"), n("Non aspetta la risposta.")]},
 				{"text": "(Resta in silenzio)", "silent": true, "reply": [w("toppa", "Vuoi sapere se esco. No. Però grazie di averlo chiesto.")]}]},
-			w("toppa", "Lei l'ha chiesta qui. Da qui la riaccendo."), w("toppa", "Domanda. E chi non arriva al balcone?")])
+			w("toppa", "La Signora ha detto: riaccendiamola qui, stasera. Questo serve a quello."),
+			w("toppa", "Finché non è finito, il portone resta chiuso. Per sicurezza. Bacio le mani."),
+			w("toppa", "Domanda. La Stella sta in cima. E chi non ci arriva?")])
 		say(l, func():
-			Run.note("Il Congegno: lei l'ha chiesta qui, e lui la riaccende da qui. Da solo, da sotto.")
+			Run.note("Il Congegno: la Signora vuole la Stella riaccesa qui, stasera. Finché non è finito, il portone resta chiuso.")
 			trace_done("congegno", "traccia"))
 		return
 	var l2 := lead.duplicate()
-	l2.append(w("toppa", bubbles.next_line("toppa", ["La serratura del portone l'ho fatta io. Vediamo se regge.",
+	if not "grazio" in Run.party:
+		l2.append(w("toppa", "Domanda. Sei salito al Curvo? Lassù c'è uno che legge le mie misure."))
+	elif not flags.has("cuore") and not talked.has("toppa_ancora"):
+		talked["toppa_ancora"] = true
+		l2.append(w("toppa", "Ancora qui? Il portone è chiuso anche se mi guardi. Ci ho provato."))
+	else: l2.append(w("toppa", bubbles.next_line("toppa", ["La serratura del portone l'ho fatta io. Vediamo se regge.",
 		"Ho fatto una macchina che compila il modulo. Adesso serve un modulo per la macchina.",
 		"C'è una cosa nel deposito. Non guardarla. Non è pronta."])))
 	if not flags.has("dono"):
@@ -415,7 +456,7 @@ func talk_signora() -> void:
 	elif flags.has("carillon_dato"): lines.append(w("signora", "Lo tengo io. Non ditelo a nessuno."))
 	elif flags.has("stendardo_caduto"): flags.erase("stendardo_caduto"); lines.append(w("signora", "La gestiamo."))
 	else: lines.append(w("signora", bubbles.next_line("signora", ["Più grande di prima. Si può sempre.",
-		"Per domani, si può?"])))
+		"Per domani si può? Per stasera, intendo. Per un'ora fa."])))
 	var first := not talked.has("signora")
 	talked["signora"] = true
 	say(lines, func(): if first: gain_xp(Party.XP.talk, "ascolto"))
@@ -559,6 +600,7 @@ func slide() -> void:
 	if busy() or sliding >= 0: return
 	sliding = 0.0
 	ritratto("scivolato")
+	if Run.active != "tu": Run.set_active("tu"); apply_leader(); refresh_party()
 	hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_scivola"); hero.hframes = 2; hero.vframes = 1
 	path.clear()
 	Audio.sfx("sfx_scivolo")
@@ -577,7 +619,7 @@ func update_slide(dt: float) -> void:
 	for f in followers: f.position = p + Vector3(0, 0, -0.6)
 	if u >= 1.0:
 		sliding = -1.0
-		hero.texture = Game.tex(("apprendista_lei" if lei() else "apprendista_lui") + "_sheet"); hero.hframes = 6; hero.vframes = 3
+		hero.texture = hero_sheet(); hero.hframes = 6; hero.vframes = 3
 		hero.position = b
 		trail.clear(); path.clear()
 
@@ -638,7 +680,7 @@ func registro() -> void:
 	if not lens():
 		say([n("Un registro chiuso, la grafia minuscola."), n("Ser Grazio leggerebbe anche questo. Passagli la guida: tocca il suo ritratto, o premi Q." if "grazio" in Run.party else "Servirebbe un occhio più allenato del tuo.")]); return
 	if flags.has("cuore"):
-		say([n("«Ore 4:05, quello per lei. Quasi.»"), w("grazio", "Le quattro e cinque. Il deposito è accanto al Congegno.")]); return
+		say([n("«Ore 4:05, quello per lei. Quasi.»"), w("grazio", "«Quello per lei. Quasi.» Alle quattro e cinque. Sta nel deposito, accanto al Congegno.")]); return
 	var gm := Gesto.new("lente", {"lines": ["«Ore 3:12, stendardo del Dritto, aggiustato.»", "«Ore 2:40, fuochi della piazza, aggiustati.»", "«Ore 4:05, quello per lei. Quasi.»"]})
 	overlay(gm)
 	gm.done.connect(func(_r):
@@ -647,7 +689,7 @@ func registro() -> void:
 		Audio.sfx("sfx_martelletto_si_ferma")
 		Audio.music("stato_silenzio"); music_hold = t + 6.0
 		say([n("In fondo a ogni pagina, il disegno di due gambe sotto una macchina."), w("grazio", "Ogni riga è una notte. Nessuna è firmata."),
-			w("grazio", "Le quattro e cinque. Il deposito è accanto al Congegno.")], func():
+			w("grazio", "«Quello per lei. Quasi.» Alle quattro e cinque. Sta nel deposito, accanto al Congegno.")], func():
 			gain_xp(Party.XP.heart, "prova del cuore")
 			Run.note("Il registro delle notti: «Ore 3:12, stendardo del Dritto, aggiustato.» «Ore 2:40, fuochi della piazza, aggiustati.» «Ore 4:05, quello per lei. Quasi.»")
 			toast("La prova del cuore", "Ogni notte, da solo, aggiusta quello che la Cittadella rompe.")
@@ -748,8 +790,9 @@ func talk_lanternaio() -> void:
 		return
 	var lines := [w("lanternaio", "Qualcuno deve guardare la luce. Ho deciso io chi.")]
 	if "grazio" in Run.party: lines = [w("lanternaio", "Il portone lo apre solo chi l'ha chiuso. E lui non lo sa ancora.")]
-	var o := objective_text()
-	if o != "": lines.append(w("lanternaio", "Già che ci sei: " + o.split(" · ")[0].to_lower() + "."))
+	if not talked.has("congegno"): lines.append(w("lanternaio", "Già che ci sei: Toppa sta sotto il Congegno. Quello alto tre piani, non puoi sbagliare."))
+	elif not "grazio" in Run.party: lines.append(w("lanternaio", "Già che ci sei: Grazio sta in cima al Curvo. Sali piano, giudica anche i gradini."))
+	elif not flags.has("cestino_dato"): lines.append(w("lanternaio", "Già che ci sei: Toppa ha fame alle tre. Lo sa solo la Signora. E adesso io."))
 	say(lines)
 
 # ------------------------------------------------------------------ i gesti: miccia, timido, scorciatoia, scenette
@@ -786,6 +829,26 @@ func add_arm(i: int) -> void:
 	var a := world.figure("braccio_congegno", Vector3(12.5 + side * (3.0 - float(i / 2) * 0.4), 0.25 + float(i / 2) * 0.22, 28.5), 1.0)
 	a.flip_h = side > 0
 	arms.append(a)
+
+func nearest_arm() -> Sprite3D:
+	var best: Sprite3D = null; var bd := INF
+	for a in arms:
+		if not is_instance_valid(a): continue
+		var d := Vector2(a.position.x - hero.position.x, a.position.z - hero.position.z).length()
+		if d < bd: bd = d; best = a
+	return best
+
+func grab_arm() -> void:
+	var a := nearest_arm()
+	if a == null: return
+	Audio.sfx("sfx_scorciatoia")
+	var x0 := a.position.x
+	var tw := create_tween()
+	for i in 3: tw.tween_property(a, "position:x", x0 + 0.06, 0.05); tw.tween_property(a, "position:x", x0 - 0.06, 0.05)
+	tw.tween_property(a, "position:x", x0, 0.05)
+	var k := int(counts.get("presa", 0)); counts["presa"] = k + 1
+	say([n(["Lo tiri. Non si muove di un dito.", "Tiene. Toppa le cose le fa per tenere.", "Niente. Sotto il Congegno qualcuno ridacchia."][k % 3]),
+		w("toppa", ["Quello tiene chiuso il portone finché il Congegno non è finito. Per sicurezza.", "Domanda. Se lo togli, chi lo rimette? Io. Quindi no.", "Si apre quando ho finito. Aiutami, e finisco prima."][k % 3])])
 
 func shortcut_try() -> void:
 	var k := int(counts.get("arms", 0)); counts["arms"] = k + 1
@@ -885,7 +948,7 @@ func closing() -> void:
 		later(2.4, func():
 			var tail := func():
 				say([w("signora", "Il Prodigio dell'anno. Ve l'avevo detto che era utile."), w("sibilla", "Il consiglio di Sibilla: partite."),
-					w("lanternaio", "Un Canto. Facile. Oltre c'è il Vallo: lì non si passa per forza. Si passa per fiducia.")], func():
+					w("lanternaio", "Un Canto. Facile. Il prossimo è il Vallo: lì gridano tutti, e nessuno risponde.")], func():
 					var rg := Riga.new(2); overlay(rg)
 					rg.finished.connect(func():
 						say([w("lanternaio", "Il Vallo apre lunedì. Io arrivo un po' dopo.")], func():
@@ -1171,9 +1234,19 @@ func refresh_party() -> void:
 	var h: Dictionary = Party.HEROES[Run.active]
 	party_hint.text = ("Guidi tu" if Run.active == "tu" else "Guida %s · %s" % [h.short, h.field.name]).to_upper()
 
+# centri dei medaglioni in punti CSS, per le prove col tocco vero
+func party_rects() -> Array:
+	var r := []
+	var k := 1.0 / maxf(0.01, Kit.dpr)
+	for c in party_bar.get_children():
+		if c is Control and not c.is_queued_for_deletion():
+			var g: Rect2 = c.get_global_rect(); r.append([snappedf(g.get_center().x * k, 0.1), snappedf(g.get_center().y * k, 0.1), snappedf(g.size.x * k, 0.1)])
+	return r
+
 func lead_with(id: String) -> void:
 	if busy() or id == Run.active: return
-	Run.set_active(id); refresh_party()
+	Run.set_active(id); refresh_party(); apply_leader()
+	Audio.sfx("motivo_grazio" if id == "grazio" else "sfx_tasto")
 	if id == "grazio" and not flags.has("lens_tip"):
 		flags["lens_tip"] = true
 		toast("Guarda meglio", "Con Ser Grazio alla guida si leggono le scritte minuscole e si trovano le cose nascoste.")
@@ -1370,7 +1443,7 @@ func update_events(dt: float, b: bool) -> void:
 	# il momento di cuore: passando sotto il balcone, la Signora cala il cestino
 	if flags.has("marsupio") and not scripted and not dlg.is_open and not flags.has("cestino_cala") and photo_t < 0 and absf(p.x - at(L.cestino.cala_a).x) < 1.2 and absf(p.z - at(L.cestino.cala_a).z) < 1.0:
 		cestino_cala()
-	if cestino and flags.has("cestino_giu") and p.distance_to(cestino.position * Vector3(1, 0, 1)) < 0.8: take_cestino()
+	if cestino and flags.has("cestino_giu") and not busy() and p.distance_to(cestino.position * Vector3(1, 0, 1)) < 1.2: take_cestino()
 	if flags.has("cestino_preso") and p.distance_to(at(L.cestino.porta_a)) < 1.7: give_cestino()
 	# la scorciatoia dietro il Congegno
 	if not flags.has("puzzle_fatto") and r == 28 and (c == 8 or c == 16):
@@ -1541,12 +1614,13 @@ func cestino_cala() -> void:
 	var tw := create_tween()
 	tw.tween_property(cestino, "position:y", 0.55, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_callback(func():
+		flags["cestino_giu"] = true   # prendibile subito, anche se la battuta non si apre
 		say([w("signora", "Per lui. Alle tre ha sempre fame. Non dirgli che lo so.")], func():
-			flags["cestino_giu"] = true
 			toast("Il cestino", "Qualcosa di caldo. Portalo a Mastro Toppa, sotto il Congegno.")))
 
 func take_cestino() -> void:
-	flags["cestino_preso"] = true
+	if cestino == null or flags.has("cestino_preso"): return
+	flags["cestino_giu"] = true; flags["cestino_preso"] = true
 	world.remove(cestino); world.remove(corda); cestino = null; corda = null
 	Audio.sfx("sfx_marsupio")
 	cestino_mano = world.figure("cestino_in_mano", hero.position)
@@ -1723,7 +1797,7 @@ const OBJ := {"lanternaio": "con il Lanternaio", "banditore": "con il Banditore"
 	"targa": "la targa", "cartellone": "il cartellone", "cartello_sibilla": "il cartello", "stendardo_intero": "lo stendardo", "centrale": "il progetto", "quasi": "il banco", "archivio": "l'archivio", "ruolino": "il ruolino", "sibilla": "Sibilla",
 	"toppa": "con Toppa", "grazio": "con Ser Grazio", "finestra": "gli stendardi", "scivolo": "sullo stendardo", "registro": "il registro",
 	"tavola": "la tavola", "carillon": "sotto il telo", "signora": "con la Signora", "carro": "le rotelle", "minimo": "con Minimo",
-	"timido": "con il passante", "miccia": "la miccia", "cestino": "il cestino"}
+	"timido": "con il passante", "miccia": "la miccia", "cestino": "il cestino", "braccio": "il braccio"}
 
 func update_prompt() -> void:
 	var tg: Dictionary = {} if busy() else nearest()
@@ -1835,7 +1909,7 @@ func _test_cmd(args: Array) -> void:
 		"zone": zone_id, "pos": [snappedf(hero.position.x, 0.1), snappedf(hero.position.z, 0.1)], "near": nearest().get("id", ""), "targets": ts,
 		"chapter": Run.s.chapter, "xp": Run.s.xp, "choosing": dlg.is_open and not dlg.choosing.is_empty(), "gesto": gest,
 		"dlg": dlg.is_open, "line": dlg.full if dlg.is_open else "", "clock": clock_lbl.text, "objective": objective.text, "path": path.size(), "dbg": [str(path[0]) if path.size() > 0 else "", blocked(hero.position.x, hero.position.z), frozen, chasing, sliding, move, overlay_open, busy()],
-		"music": Audio.state, "bowing": bowing, "photo": photo_t, "sliding": sliding, "albo": Run.s.albo, "name": Run.s.get("name", "")}
+		"music": Audio.state, "bowing": bowing, "photo": photo_t, "sliding": sliding, "albo": Run.s.albo, "name": Run.s.get("name", ""), "active": Run.active, "partybtns": party_rects()}
 	JavaScriptBridge.get_interface("window").gstate = JSON.stringify(st)
 
 # attesa legata allo schermo: se si esce dal Canto, l'attesa sparisce con lui

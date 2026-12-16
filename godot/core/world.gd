@@ -140,6 +140,8 @@ func build_environment() -> void:
 	var qm := StandardMaterial3D.new(); qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; qm.albedo_color = Color(1, 1, 1, 0.85)
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	q.material = qm; snow.draw_pass_1 = q
+	# Marco 16/12: "tutta questa neve dà fastidio, teniamo lo scenario pulito". La neve resta spenta.
+	snow.emitting = false; snow.visible = false
 	root3d.add_child(snow)
 
 func set_light(name: String, instant := false) -> void:

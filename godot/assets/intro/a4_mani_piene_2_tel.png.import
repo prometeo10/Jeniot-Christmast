@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwaiw12ryrtr0"
-path="res://.godot/imported/04_scrigno_rotola_169.png-a50da70ba7ccbbc8f7826036c491ad7a.ctex"
+uid="uid://1plb37nxb7ch"
+path="res://.godot/imported/a4_mani_piene_2_tel.png-4de9aea5be93207a7ba510e490744275.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/04_scrigno_rotola_169.png"
-dest_files=["res://.godot/imported/04_scrigno_rotola_169.png-a50da70ba7ccbbc8f7826036c491ad7a.ctex"]
+source_file="res://assets/intro/a4_mani_piene_2_tel.png"
+dest_files=["res://.godot/imported/a4_mani_piene_2_tel.png-4de9aea5be93207a7ba510e490744275.ctex"]
 
 [params]
 

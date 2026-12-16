@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs14cddq7p6i8"
-path="res://.godot/imported/04_scrigno_rotola_tel.png-83ef03ad9e6f71cdbed75f76e3519174.ctex"
+uid="uid://dqo3nh7ku345s"
+path="res://.godot/imported/10_toppa_volto_tel.png-62941f4954ec8f061889a7bc3ef468ae.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/04_scrigno_rotola_tel.png"
-dest_files=["res://.godot/imported/04_scrigno_rotola_tel.png-83ef03ad9e6f71cdbed75f76e3519174.ctex"]
+source_file="res://assets/intro/10_toppa_volto_tel.png"
+dest_files=["res://.godot/imported/10_toppa_volto_tel.png-62941f4954ec8f061889a7bc3ef468ae.ctex"]
 
 [params]
 

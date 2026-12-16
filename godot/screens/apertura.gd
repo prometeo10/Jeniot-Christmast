@@ -1,7 +1,7 @@
 extends Control
 # L'apertura del gioco (F1 + F7, Marco 16/12): una scena non giocabile, tutta in primi piani.
 # (a) cartiglio «Vigilia, 17:59»; (b) la Stella brilla, sfarfalla, si spegne e cade, mentre la folla non alza
-# gli occhi; cartiglio «Una sola persona guardava in alto»; (c) «Chi sei, stasera?», lui o lei;
+# gli occhi; cartiglio «Avevano tutti le mani piene»; (c) «Chi sei, stasera?», lui o lei;
 # (d) l'Apprendista raccoglie lo Scrigno e arriva il Lanternaio (copione v15, dialoghi/intro-canto-1-motore.md): lo affida all'Apprendista, poi un menu
 # di domande; la lanterna resta sua, lo Scrigno si illumina da dentro con la luce della Stella in campo e controcampo,
 # con le inquadrature sulle Tre Torri e il loro nome nel cartiglio; Riga uno; (e) il Canto I, sulla Terrazza.
@@ -12,7 +12,7 @@ extends Control
 # momento_scelta_eroe in attesa della scelta, momento_lanternaio (poi la sua coda) per la scena del Lanternaio.
 
 const CARD_1 := "Vigilia, 17:59. Nella Cittadella delle Tre Torri tutti corrono. Nessuno guarda in alto."
-const CARD_2 := "Una sola persona guardava in alto. Era il suo primo giorno."
+const CARD_2 := "Avevano tutti le mani piene. Tranne una persona, al suo primo giorno."
 
 var slot := 0
 var phase := "storia"     # storia, stella, storia2, scelta, scrigno, lanternaio, via
@@ -166,19 +166,23 @@ func after_star() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	if phase == "scrigno": shot_r.modulate = Color.WHITE * (1.0 + 0.22 * maxf(0.0, sin(t * 3.2))); shot_r.modulate.a = 1.0
 	if phase == "stella":
 		# montaggio sui tempi della musica (sequenza della Grafica, leggimi.json intro_primi_piani):
 		# la Stella brilla, sfarfalla, la luce si stringe al centro, il guscio vuoto cade e incrina il vetro,
-		# lo Scrigno rotola con la fessura accesa, e intanto la folla non alza gli occhi
-		if t < 6.7: set_shot("01_stella_accesa")
-		elif t < 10.0: set_shot("01_stella_sfarfalla" if int(t * 2.4) % 2 == 0 else "01_stella_accesa")
-		elif t < 13.3: set_shot("01_stella_raccoglie")
+		# Terrazza in festa, la Stella sfarfalla e si spegne, il guscio cade, lo Scrigno fra le schegge, poi scivola dalle mani piene
+		# racconto in 6 quadri (storia, approvato da Marco 16/12 12:09; leggimi.json intro_primi_piani_2026_12_16)
+		if t < 4.0: set_shot("a1_terrazza_festa")
+		elif t < 8.0: set_shot("01_stella_accesa")
+		elif t < 10.3: set_shot("01_stella_sfarfalla" if int(t * 2.4) % 2 == 0 else "01_stella_accesa")
+		elif t < 12.4: set_shot("01_stella_raccoglie")
+		elif t < 13.3: set_shot("01_stella_spenta")
 		elif t < 15.0: set_shot("02_caduta_0")
 		elif t < 16.7:
 			if shot != "02_caduta_1": Audio.sfx("sfx_tocco")
 			set_shot("02_caduta_1")
-		elif t < 19.5: set_shot("04_scrigno_rotola")
-		elif t < 22.5: set_shot("03_folla")
+		elif t < 18.7: set_shot("04_scrigno")
+		elif t < 21.5: set_shot("a4_mani_piene_%d" % (mini(2, int((t - 18.7) / 0.25)) if t < 19.45 else 2))   # una mano ogni 0,25 s, poi resta l'ultima
 		else: after_star()
 	elif phase == "storia2" and t > 4.0: to_choice()
 
@@ -222,8 +226,8 @@ func pick(lk: String) -> void:
 	if skipped: return go()
 	# (d) l'Apprendista raccoglie lo Scrigno: la fessura gli illumina il viso
 	phase = "scrigno"; t = 0.0
-	set_shot("05_apprendista_" + ("lei" if look == "f" else "lui"))
-	caption("Lo raccogli. È tiepido. Dentro, la luce della Stella.")
+	set_shot("05_scrigno_mani_" + ("lei" if look == "f" else "lui"))
+	# il gesto: lo Scrigno pulsa finché non lo tocchi (niente didascalia, Marco via Engagement 12:17)
 
 # ------------------------------------------------------------------ (d) il Lanternaio, campo e controcampo
 func g(m: String, f: String) -> String: return f if look == "f" else m
@@ -231,9 +235,9 @@ func L(text: String, s := "06_lanternaio", extra := {}) -> Dictionary:
 	var d := {"who": "lanternaio", "text": text, "shot": s}; d.merge(extra); return d
 
 # La scena del Lanternaio (copione v14, approvato da Marco alle 8:31): un'apertura fissa in cui il Lanternaio
-# affida lo Scrigno, poi un menu di domande. Quelle già fatte si spengono; quando le tre necessarie sono fatte
+# affida lo Scrigno, poi un menu di domande. Quelle già fatte si spengono; quando la domanda necessaria è fatta
 # compare «Vado.» che porta alla chiusa (Riga uno in mezzo). Ogni risposta ha la sua inquadratura.
-const NEEDED := ["guadagno", "dove", "portone"]
+const NEEDED := ["portone"]   # ritmo: una sola domanda obbligatoria (Marco via Engagement, 16/12 12:17)
 var asked: Array = []
 
 func me() -> String: return "05_apprendista_" + ("lei" if look == "f" else "lui")
@@ -246,23 +250,23 @@ func opening() -> Array:
 		L("Questo è lo Scrigno della Vigilia. La cosa più preziosa che abbiamo.", me(), {"sfx": "sfx_fuoco_oro"}),
 		L("Ricorda ogni viaggio: dove vai, quanto corri, come freni. Ha dentro la luce della Stella.", me()),
 		# la spia pulsa una volta
-		L("Non lo affidiamo a nessuno. Nemmeno ai regnanti. Anzi, a loro soprattutto no.", "04_scrigno_rotola"),
+		L("Non lo affidiamo a nessuno. Nemmeno ai regnanti. Anzi, a loro soprattutto no.", "04_scrigno"),
 		L("Stanotte lo affido a te."),
+		L("Alla Forgia di Pero, entro mezzanotte. Cinque terre. Facile. Io ne avrei messe sei."),   # 5b (Dialoghi, 16/12)
 	]
 
 func questions() -> Array:
 	return [
 		{"id": "guadagno", "text": "E io cosa ci guadagno?", "reply": [
-			L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", "04_scrigno_rotola"),
+			L("Fai un bel viaggio e alla fine ti dà un premio. Quale, non l'ha mai detto nessuno.", "04_scrigno"),
 			L("I regnanti il premio lo prendono a ogni viaggio. Anche da fermi.")]},
 		{"id": "dove", "text": "Dove devo portarlo?", "reply": [
-			L("Alla Forgia di Pero, entro mezzanotte. Cinque terre. Facile. Io ne avrei messe sei.", "07_torre_dritto", {"tower": ["Il Dritto", "la torre di chi decide"]}),
 			L("La prima è questa, la terra dei Banditori. Vince chi grida più forte: i capi, di solito.", "07_torre_curvo", {"tower": ["Il Curvo", "la torre di chi parla"]})]},
 		{"id": "portone", "text": "Chi apre il portone?", "reply": [
-			L("Mastro Toppa, là sotto. Fa prodigi su ordinazione. L'ordine arriva sempre per ieri.", "08_toppa_portone"),
-			L(g("Da solo non lo smuovi. Ci vuole qualcuno che lui stia a sentire.", "Da sola non lo smuovi. Ci vuole qualcuno che lui stia a sentire."), "08_toppa_portone")]},
+			L("Mastro Toppa, là sotto. Fa prodigi su ordinazione. L'ordine arriva sempre per ieri.", "08_toppa_portone", {"then": ["10_toppa_volto", 1.6]}),
+			L(g("Da solo non lo smuovi. Ci vuole qualcuno che lui stia a sentire.", "Da sola non lo smuovi. Ci vuole qualcuno che lui stia a sentire."), "10_toppa_volto")]},
 		{"id": "perche", "text": "Perché proprio io?", "reply": [
-			L(g("Eri l'unico che guardava in alto. Gli altri guardavano chi gridava.", "Eri l'unica che guardava in alto. Gli altri guardavano chi gridava.")),
+			L(g("Eri l'unico con le mani libere. Goditela, non dura.", "Eri l'unica con le mani libere. Goditela, non dura.")),
 			L("E il primo giorno nessuno ti ha ancora spiegato che è impossibile. Approfittane.")]},
 	]
 
@@ -275,6 +279,11 @@ func closing_2() -> Array:
 func start_lanternaio() -> void:
 	if phase != "scrigno": return
 	phase = "lanternaio"
+	shot_r.modulate = Color.WHITE
+	Audio.sfx("sfx_raccolta")
+	var fl := ColorRect.new(); fl.color = Color(1.0, 0.86, 0.5, 0.55); fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); add_child(fl)
+	var ft := create_tween(); ft.tween_property(fl, "modulate:a", 0.0, 0.45); ft.tween_callback(fl.queue_free)
 	clear_stage()
 	for b in bars: b.visible = true
 	Audio.music_once("momento_lanternaio")
@@ -311,6 +320,11 @@ func _on_line(_who: String, _text: String) -> void:
 	var line: Dictionary = dlg.lines[dlg.i]
 	if line.has("shot"): set_shot(line.shot)
 	if line.has("sfx"): Audio.sfx(line.sfx)
+	if line.has("then"):
+		# stacco dentro la battuta: prima le gambe e il portone, poi il volto
+		var k := dlg.i
+		get_tree().create_timer(float(line.then[1])).timeout.connect(func():
+			if is_instance_valid(dlg) and dlg.is_open and dlg.i == k: set_shot(String(line.then[0])))
 	if line.has("tower"): show_tower(line.tower[0], line.tower[1])
 	else: tower.hide_name()
 

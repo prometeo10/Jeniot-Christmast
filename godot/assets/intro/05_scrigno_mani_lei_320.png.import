@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blywmh0dqif65"
-path="res://.godot/imported/03_folla_169.png-7250ff58d567cdbdafeddfa27daf83cf.ctex"
+uid="uid://brv27whyurm37"
+path="res://.godot/imported/05_scrigno_mani_lei_320.png-479081f5c768ec258d57c46c50f10831.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/intro/03_folla_169.png"
-dest_files=["res://.godot/imported/03_folla_169.png-7250ff58d567cdbdafeddfa27daf83cf.ctex"]
+source_file="res://assets/intro/05_scrigno_mani_lei_320.png"
+dest_files=["res://.godot/imported/05_scrigno_mani_lei_320.png-479081f5c768ec258d57c46c50f10831.ctex"]
 
 [params]
 
